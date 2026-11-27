@@ -1,0 +1,158 @@
+using Microsoft.EntityFrameworkCore;
+using RT_CareFlow.Domain.Entities;
+using RT_CareFlow.Domain.Interfaces;
+
+namespace RT_CareFlow.Infrastructure.Persistence;
+
+public class AppDbContext : DbContext, IAppDbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+
+    public DbSet<Pacient> Pacienti => Set<Pacient>();
+    public DbSet<Serie> Serie => Set<Serie>();
+    public DbSet<Kurz> Kurzy => Set<Kurz>();
+    public DbSet<Uzivatel> Uzivatele => Set<Uzivatel>();
+    public DbSet<Lokalita> Lokality => Set<Lokalita>();
+    public DbSet<Technika> Techniky => Set<Technika>();
+    public DbSet<Urychlovac> Urychlovace => Set<Urychlovac>();
+    public DbSet<OutboxZaznam> OutboxZaznamy => Set<OutboxZaznam>();
+    public DbSet<LuAktivita> LuAktivity => Set<LuAktivita>();
+    public DbSet<ApiKlic> ApiKlice => Set<ApiKlic>();
+
+    public new Task<int> SaveChangesAsync(CancellationToken ct = default) => base.SaveChangesAsync(ct);
+
+    protected override void OnModelCreating(ModelBuilder mb)
+    {
+        base.OnModelCreating(mb);
+
+        mb.Entity<Uzivatel>(e =>
+        {
+            e.ToTable("Uzivatel");
+            e.HasKey(x => x.UzivatelID);
+            e.Property(x => x.LastName).HasColumnName("Prijmeni").HasMaxLength(100).IsRequired();
+            e.Property(x => x.FirstName).HasColumnName("Jmeno").HasMaxLength(100).IsRequired();
+            e.Property(x => x.Role).HasConversion<string>().HasColumnType("VARCHAR(10)");
+            e.Property(x => x.ExternalID).HasMaxLength(50);
+            e.Ignore(x => x.FullName);
+            ConfigureAudit<Uzivatel>(e);
+        });
+
+        mb.Entity<Pacient>(e =>
+        {
+            e.ToTable("Pacient");
+            e.HasKey(x => x.PacientID);
+            e.Property(x => x.RodneCislo).HasColumnType("CHAR(10)").IsRequired();
+            e.Property(x => x.LastName).HasColumnName("Prijmeni").HasMaxLength(100).IsRequired();
+            e.Property(x => x.FirstName).HasColumnName("Jmeno").HasMaxLength(100).IsRequired();
+            e.HasIndex(x => x.RodneCislo).IsUnique();
+            e.Ignore(x => x.FullName);
+            ConfigureAudit<Pacient>(e);
+        });
+
+        mb.Entity<Lokalita>(e =>
+        {
+            e.ToTable("Lokalita");
+            e.HasKey(x => x.LokalitaID);
+            e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(100).IsRequired();
+            e.Property(x => x.Note).HasColumnName("Poznamka");
+            e.Property(x => x.ExternalID).HasMaxLength(50);
+            ConfigureAudit<Lokalita>(e);
+        });
+
+        mb.Entity<Technika>(e =>
+        {
+            e.ToTable("Technika");
+            e.HasKey(x => x.TechnikaID);
+            e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(100).IsRequired();
+            e.Property(x => x.Note).HasColumnName("Poznamka");
+            e.Property(x => x.PlanningDays).HasColumnName("PocetDnuPlanovani");
+            e.Property(x => x.RequiresVerification).HasColumnName("VyzadujeOvereni");
+            e.Property(x => x.ExternalID).HasMaxLength(50);
+            ConfigureAudit<Technika>(e);
+        });
+
+        mb.Entity<Urychlovac>(e =>
+        {
+            e.ToTable("Urychlovac");
+            e.HasKey(x => x.UrychlovacID);
+            e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(100).IsRequired();
+            e.Property(x => x.Note).HasColumnName("Poznamka");
+            e.Property(x => x.ExternalID).HasMaxLength(50);
+            ConfigureAudit<Urychlovac>(e);
+        });
+
+        mb.Entity<Serie>(e =>
+        {
+            e.ToTable("Serie");
+            e.HasKey(x => x.SerieID);
+            e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(255).IsRequired();
+            e.Property(x => x.Note).HasColumnName("Poznamka");
+            e.Ignore(x => x.OVS);
+
+            e.HasOne(x => x.Pacient).WithMany(p => p.Serie).HasForeignKey(x => x.PacientID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.StazeniUzivatel).WithMany().HasForeignKey(x => x.StazeniUzivatelID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.KonturaceUzivatel).WithMany().HasForeignKey(x => x.KonturaceUzivatelID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.PlanovaniUzivatel).WithMany().HasForeignKey(x => x.PlanovaniUzivatelID).OnDelete(DeleteBehavior.Restrict);
+
+            e.HasIndex(x => x.PacientID);
+            e.HasIndex(x => x.StazeniUzivatelID);
+            e.HasIndex(x => x.KonturaceUzivatelID);
+            e.HasIndex(x => x.PlanovaniUzivatelID);
+            ConfigureAudit<Serie>(e);
+        });
+
+        mb.Entity<Kurz>(e =>
+        {
+            e.ToTable("Kurz");
+            e.HasKey(x => x.KurzID);
+            e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(255).IsRequired();
+            e.Property(x => x.Note).HasColumnName("Poznamka");
+
+            e.HasOne(x => x.Serie).WithMany(s => s.Kurzy).HasForeignKey(x => x.SerieID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Lokalita).WithMany().HasForeignKey(x => x.LokalitaID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Technika).WithMany().HasForeignKey(x => x.TechnikaID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Urychlovac).WithMany().HasForeignKey(x => x.UrychlovacID).OnDelete(DeleteBehavior.Restrict);
+
+            e.HasIndex(x => x.SerieID);
+            ConfigureAudit<Kurz>(e);
+        });
+
+        mb.Entity<OutboxZaznam>(e =>
+        {
+            e.ToTable("OutboxZaznam");
+            e.HasKey(x => x.OutboxID);
+            e.Property(x => x.Action).HasMaxLength(50).IsRequired();
+            e.Property(x => x.Payload).IsRequired();
+            e.HasOne(x => x.Serie).WithMany().HasForeignKey(x => x.SerieID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Uzivatel).WithMany().HasForeignKey(x => x.UzivatelID).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        mb.Entity<LuAktivita>(e =>
+        {
+            e.ToTable("LuAktivita");
+            e.HasKey(x => x.LuAktivitaID);
+            e.Property(x => x.ActivityName).HasColumnName("Nazev").HasMaxLength(255);
+            e.Property(x => x.MachineId).HasMaxLength(50);
+            e.Property(x => x.PatientFirstName).HasMaxLength(100);
+            e.Property(x => x.AppointmentStatus).HasMaxLength(50);
+            e.Property(x => x.VytvorenoDatumCas).HasColumnType("DATETIME2(0)");
+        });
+
+        mb.Entity<ApiKlic>(e =>
+        {
+            e.ToTable("ApiKlic");
+            e.HasKey(x => x.ApiKlicID);
+            e.Property(x => x.Name).HasMaxLength(100).IsRequired();
+            e.Property(x => x.KeyHash).HasMaxLength(64).IsRequired();
+        });
+    }
+
+    private static void ConfigureAudit<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e)
+        where T : AuditableEntity
+    {
+        e.Property(x => x.VytvorenoKym).HasMaxLength(100).IsRequired();
+        e.Property(x => x.VytvorenoDatumCas).HasColumnType("DATETIME2(0)");
+        e.Property(x => x.ZmenenoKym).HasMaxLength(100);
+        e.Property(x => x.ZmenenoDatumCas).HasColumnType("DATETIME2(0)");
+    }
+}

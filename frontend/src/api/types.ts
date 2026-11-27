@@ -1,0 +1,86 @@
+export interface PagedResult<T> {
+  items: T[]
+  totalCount: number
+  page: number
+  pageSize: number
+}
+
+export interface WorkflowDateStepDto { done: boolean; datum?: string }
+export interface UzivatelRefDto { uzivatelID: number; fullName: string; role: string }
+export interface WorkflowUserStepDto { done: boolean; uzivatel?: UzivatelRefDto; datumCas?: string }
+export interface WorkflowDto {
+  step1CtSim: WorkflowDateStepDto
+  step2Stazeni: WorkflowUserStepDto
+  step3Konturace: WorkflowUserStepDto
+  step4Zakresleni: WorkflowDateStepDto
+  step5Planovani: WorkflowUserStepDto
+  completedSteps: number
+  totalSteps: number
+  zakresleniChybi: boolean
+  planovatChybi: boolean
+}
+
+export interface SerieListItemDto {
+  serieID: number
+  pacientID: number
+  pacientFullName: string
+  name: string
+  ctSimDatum?: string
+  zahajeniDatum?: string
+  ovs?: string
+  zakresleniDatum?: string
+  archivovano: boolean
+  odstraneno: boolean
+  workflow: WorkflowDto
+  vytvorenoKym: string
+  vytvorenoDatumCas: string
+  zmenenoKym?: string
+  zmenenoDatumCas?: string
+}
+
+export interface KurzDto {
+  kurzID: number
+  serieID: number
+  name: string
+  lokalitaID?: number
+  lokalitaName?: string
+  technikaID?: number
+  technikaName?: string
+  urychlovacID?: number
+  urychlovacName?: string
+  naplanovano: boolean
+  overeno: boolean
+  aktivni: boolean
+  note?: string
+}
+
+export interface SerieDetailDto extends SerieListItemDto {
+  note?: string
+  kurzy: KurzDto[]
+}
+
+export interface PacientDto {
+  pacientID: number
+  lastName: string
+  firstName: string
+  fullName: string
+}
+
+export interface PacientDetailDto extends PacientDto {
+  rodneCislo: string
+  serie: SerieListItemDto[]
+}
+
+export interface UzivatelDto {
+  uzivatelID: number
+  externalID?: string
+  lastName: string
+  firstName: string
+  fullName: string
+  role: 'Lekar' | 'Fyzik'
+  aktivni: boolean
+}
+
+export interface LokalitaDto { lokalitaID: number; name: string; aktivni: boolean }
+export interface TechnikaDto { technikaID: number; name: string; aktivni: boolean; requiresVerification: boolean }
+export interface UrychlovacDto { urychlovacID: number; name: string; aktivni: boolean }
