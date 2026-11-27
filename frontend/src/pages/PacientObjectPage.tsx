@@ -1,9 +1,9 @@
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
-  ObjectPage, ObjectPageSection, DynamicPageTitle,
+  ObjectPage, ObjectPageSection, ObjectPageTitle,
   Label, Text, BusyIndicator, MessageStrip,
-  Badge, Breadcrumbs, BreadcrumbsItem,
+  Tag, Breadcrumbs, BreadcrumbsItem,
   AnalyticalTable
 } from '@ui5/webcomponents-react'
 import api from '../api/client'
@@ -31,17 +31,17 @@ export default function PacientObjectPage() {
       accessor: 'workflow',
       width: 140,
       Cell: ({ value }: any) => (
-        <Badge colorScheme={value.completedSteps === value.totalSteps ? '8' : '1'}>
+        <Tag colorScheme={value.completedSteps === value.totalSteps ? '8' : '1'}>
           {value.completedSteps}/{value.totalSteps}
-        </Badge>
+        </Tag>
       )
     }
   ]
 
   return (
     <ObjectPage
-      headerTitle={
-        <DynamicPageTitle
+      titleArea={
+        <ObjectPageTitle
           breadcrumbs={
             <Breadcrumbs>
               <BreadcrumbsItem onClick={() => navigate('/pacienti')}>Pacienti</BreadcrumbsItem>
@@ -53,7 +53,7 @@ export default function PacientObjectPage() {
         />
       }
     >
-      <ObjectPageSection title="Série" id="serie">
+      <ObjectPageSection titleText="Série" id="serie">
         {pacient.serie.length === 0
           ? <Text>Žádné série</Text>
           : (

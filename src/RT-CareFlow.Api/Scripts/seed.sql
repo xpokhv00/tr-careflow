@@ -1,7 +1,7 @@
 -- Seed data: codebooks
 -- Applied by DatabaseInitialiser on startup (idempotent)
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Urychlovac WHERE Nazev = 'Elekta Versa HD')
+IF NOT EXISTS (SELECT 1 FROM dbo.Urychlovac)
 BEGIN
     INSERT INTO dbo.Urychlovac (Nazev, Aktivni, VytvorenoKym) VALUES
         ('Elekta Versa HD', 1, 'SYSTEM'),
@@ -11,7 +11,7 @@ BEGIN
 END
 GO
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Technika WHERE Nazev = '3D-CRT')
+IF NOT EXISTS (SELECT 1 FROM dbo.Technika)
 BEGIN
     INSERT INTO dbo.Technika (Nazev, PocetDnuPlanovani, Aktivni, VyzadujeOvereni, VytvorenoKym) VALUES
         ('3D-CRT',   3, 1, 0, 'SYSTEM'),
@@ -23,7 +23,7 @@ BEGIN
 END
 GO
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Lokalita WHERE Nazev = 'Prso')
+IF NOT EXISTS (SELECT 1 FROM dbo.Lokalita)
 BEGIN
     INSERT INTO dbo.Lokalita (Nazev, Aktivni, VytvorenoKym) VALUES
         ('Prso',                1, 'SYSTEM'),
@@ -35,5 +35,15 @@ BEGIN
         ('Břicho a pánev',      1, 'SYSTEM'),
         ('Kůže',                1, 'SYSTEM'),
         ('Lymfatické uzliny',   1, 'SYSTEM');
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Uzivatel WHERE ExternalID = 'lekar1')
+BEGIN
+    INSERT INTO dbo.Uzivatel (Prijmeni, Jmeno, Role, ExternalID, Aktivni, VytvorenoKym) VALUES
+        ('Novák',    'Jan',   'Lekar',  'lekar1',  1, 'SYSTEM'),
+        ('Horáková', 'Eva',   'Lekar',  'lekar2',  1, 'SYSTEM'),
+        ('Procházka','Tomáš', 'Fyzik',  'fyzik1',  1, 'SYSTEM'),
+        ('Marková',  'Petra', 'Fyzik',  'fyzik2',  1, 'SYSTEM');
 END
 GO

@@ -30,12 +30,12 @@ export default function PacientListPage() {
 
   return (
     <DynamicPage
-      headerTitle={
+      titleArea={
         <DynamicPageTitle
-          header={<Label style={{ fontSize: 20, fontWeight: 600 }}>Pacienti</Label>}
+          heading={<Label style={{ fontSize: 20, fontWeight: 600 }}>Pacienti</Label>}
         />
       }
-      headerContent={
+      headerArea={
         <DynamicPageHeader>
           <Input
             placeholder="Hledat pacienta..."

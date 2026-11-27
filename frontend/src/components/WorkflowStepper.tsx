@@ -47,7 +47,7 @@ export default function WorkflowStepper({ workflow: wf }: WorkflowStepperProps) 
       <ProgressIndicator
         value={pct}
         displayValue={`${wf.completedSteps}/${wf.totalSteps} kroků`}
-        state={pct === 100 ? 'Positive' : wf.zakresleniChybi || wf.planovatChybi ? 'Critical' : 'None'}
+        valueState={pct === 100 ? 'Positive' : wf.zakresleniChybi || wf.planovatChybi ? 'Critical' : 'None'}
         style={{ width: '100%' }}
       />
     </div>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   DynamicPage, DynamicPageTitle, DynamicPageHeader,
   AnalyticalTable, Label, Input, Button, FlexBox,
-  Badge, BusyIndicator, MessageStrip, Select, Option
+  Tag, BusyIndicator, MessageStrip, Select, Option
 } from '@ui5/webcomponents-react'
 import { useSerieList } from '../api/serie'
 
@@ -29,27 +29,27 @@ export default function SerieListPage() {
       accessor: 'workflow',
       width: 140,
       Cell: ({ value }: any) => (
-        <Badge colorScheme={
+        <Tag colorScheme={
           value.completedSteps === value.totalSteps ? '8' :
           value.zakresleniChybi || value.planovatChybi ? '2' : '1'
         }>
           {value.completedSteps}/{value.totalSteps}
-        </Badge>
+        </Tag>
       )
     },
     {
       Header: 'Stav',
       accessor: 'archivovano',
       width: 100,
-      Cell: ({ value }: any) => value ? <Badge colorScheme="1">Archiv</Badge> : <Badge colorScheme="8">Aktivní</Badge>
+      Cell: ({ value }: any) => value ? <Tag colorScheme="1">Archiv</Tag> : <Tag colorScheme="8">Aktivní</Tag>
     }
   ]
 
   return (
     <DynamicPage
-      headerTitle={
+      titleArea={
         <DynamicPageTitle
-          header={<Label style={{ fontSize: 20, fontWeight: 600 }}>Serie</Label>}
+          heading={<Label style={{ fontSize: 20, fontWeight: 600 }}>Serie</Label>}
           actionsBar={
             <FlexBox gap="8px">
               <Button icon="download" onClick={() => window.open('/api/v1/export/serie/xlsx')}>Export XLSX</Button>
@@ -58,7 +58,7 @@ export default function SerieListPage() {
           }
         />
       }
-      headerContent={
+      headerArea={
         <DynamicPageHeader>
           <FlexBox wrap="Wrap" gap="8px" alignItems="Center">
             <Input

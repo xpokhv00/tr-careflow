@@ -2,6 +2,20 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from './client'
 import type { PagedResult, SerieListItemDto, SerieDetailDto } from './types'
 
+export interface UpdateSerieRequest {
+  name: string
+  ctSimDatum?: string | null
+  stazeniUzivatelId?: number | null
+  stazenoDatumCas?: string | null
+  konturaceUzivatelId?: number | null
+  konturaceDatumCas?: string | null
+  zahajeniDatum?: string | null
+  zakresleniDatum?: string | null
+  planovaniUzivatelId?: number | null
+  planovaniDatumCas?: string | null
+  note?: string | null
+}
+
 export interface SerieListParams {
   page?: number
   pageSize?: number
@@ -40,6 +54,15 @@ export function useRestoreSerie() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => api.post(`/serie/${id}/restore`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
+  })
+}
+
+export function useUpdateSerie() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: UpdateSerieRequest }) =>
+      api.put<SerieDetailDto>(`/serie/${id}`, data).then(r => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
   })
 }
