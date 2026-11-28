@@ -1,8 +1,9 @@
 using RT_CareFlow.Domain.Events;
+using RT_CareFlow.Domain.Entities;
 
 namespace RT_CareFlow.Domain.Interfaces;
 
 public interface IWorkflowNotificationService
 {
-    Task EnqueueAsync(WorkflowStepAssignedEvent evt, CancellationToken ct = default);
+    void Stage(Serie series, WorkflowStepAssignedEvent evt);
 }

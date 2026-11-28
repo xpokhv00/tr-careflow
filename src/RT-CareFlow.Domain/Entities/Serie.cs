@@ -15,6 +15,8 @@ public class Serie : AuditableEntity
     public DateTime? KonturaceDatumCas { get; set; }
 
     public DateOnly? ZahajeniDatum { get; set; }
+    public int? ZahajeniUzivatelID { get; set; }
+    public DateTime? ZahajeniDatumCas { get; set; }
     public DateOnly? ZakresleniDatum { get; set; }
 
     public int? PlanovaniUzivatelID { get; set; }

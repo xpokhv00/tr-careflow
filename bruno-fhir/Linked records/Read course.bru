@@ -1,0 +1,28 @@
+meta {
+  name: Read course
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/ServiceRequest/{{linkedCourseId}}
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  if (!bru.getVar("linkedCourseId")) {
+    throw new Error("Run Find a linked course first");
+  }
+}
+
+tests {
+  test("Read course returns the referenced resource", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.resourceType).to.equal("ServiceRequest");
+    expect(body.id).to.equal(bru.getVar("linkedCourseId"));
+    expect(body.subject.reference).to.equal("Patient/" + bru.getVar("linkedPatientId"));
+    expect(body.basedOn.some(link => link.reference === "CarePlan/" + bru.getVar("linkedSeriesId"))).to.equal(true);
+  });
+}

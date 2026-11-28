@@ -1,0 +1,30 @@
+meta {
+  name: Delete disposable patient
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/Patient/{{testPatientId}}
+  body: none
+  auth: inherit
+}
+
+headers {
+  If-Match: W/"{{testPatientVersion}}"
+}
+
+script:pre-request {
+  const dataset = bru.getVar("testDataset") || "";
+  if (!/^bruno-[0-9]{13}-[0-9a-f]{13}$/.test(dataset) ||
+      bru.getVar("testPatientId") !== dataset + "-patient-1" ||
+      !bru.getVar("testPatientVersion")) {
+    throw new Error("Run Create disposable patient successfully first");
+  }
+}
+
+tests {
+  test("Deletes the disposable patient", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

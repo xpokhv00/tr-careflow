@@ -74,7 +74,7 @@ public class OutboxDispatcherService : BackgroundService
             try
             {
                 var evt = JsonSerializer.Deserialize<WorkflowStepAssignedEvent>(record.Payload);
-                var (subject, body) = BuildEmail(evt!, record.Action);
+                var (subject, body) = BuildEmail(evt! with { SerieID = record.SerieID }, record.Action);
 
                 await emailSender.SendAsync(email, subject, body, ct);
 

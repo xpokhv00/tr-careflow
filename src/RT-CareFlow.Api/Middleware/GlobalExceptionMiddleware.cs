@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using RT_CareFlow.Application.Common.Exceptions;
+using RT_CareFlow.Infrastructure.Fhir;
 using System.Text.Json;
 
 namespace RT_CareFlow.Api.Middleware;
@@ -40,6 +41,17 @@ public class GlobalExceptionMiddleware
         {
             context.Response.StatusCode = StatusCodes.Status423Locked;
             await context.Response.WriteAsJsonAsync(new { error = ex.Message, holder = ex.Holder });
+        }
+        catch (ClinicalConflictException ex)
+        {
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            await context.Response.WriteAsJsonAsync(new { error = ex.Message });
+        }
+        catch (Exception ex) when (ex is FhirRequestException or HttpRequestException)
+        {
+            _logger.LogError(ex, "Clinical store request failed");
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            await context.Response.WriteAsJsonAsync(new { error = "The clinical data store is currently unavailable." });
         }
         catch (KeyNotFoundException ex)
         {

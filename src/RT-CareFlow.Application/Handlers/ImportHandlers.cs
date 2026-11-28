@@ -420,7 +420,7 @@ public class ZpracovatImportHandler : IRequestHandler<ZpracovatImportCommand, IR
             z.SerieID = serieId;
             await _db.SaveChangesAsync(ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not (OperationCanceledException or ClinicalStoreException))
         {
             // Undo the unsaved additions so the error row can still be saved; the row stays retryable.
             if (novyKurz is not null) _db.Kurzy.Remove(novyKurz);

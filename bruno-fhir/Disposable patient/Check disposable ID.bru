@@ -1,0 +1,33 @@
+meta {
+  name: Check disposable ID
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/Patient/{{testPatientId}}
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  const nonce = Math.random().toString(16).slice(2).padEnd(13, "0");
+  const dataset = bru.getEnvVar("disposableDataset") || "bruno-" + Date.now() + "-" + nonce;
+  if (!/^bruno-[0-9]{13}-[0-9a-f]{13}$/.test(dataset)) {
+    throw new Error("Use a new disposable dataset of the form bruno-<13-digit timestamp>-<13 lowercase hex digits>");
+  }
+  bru.setVar("testDataset", dataset);
+  bru.setVar("testPatientId", dataset + "-patient-1");
+  bru.setVar("testPatientVersion", "");
+  bru.setVar("testPatientIdAvailable", false);
+}
+
+script:post-response {
+  bru.setVar("testPatientIdAvailable", res.getStatus() === 404);
+}
+
+tests {
+  test("The chosen disposable patient ID is unused", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

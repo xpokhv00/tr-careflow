@@ -1,0 +1,64 @@
+meta {
+  name: Create disposable patient
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/Patient/{{testPatientId}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/fhir+json
+  Prefer: return=representation
+  If-None-Match: *
+}
+
+body:json {
+  {
+    "resourceType": "Patient",
+    "id": "{{testPatientId}}",
+    "meta": {
+      "tag": [{ "system": "{{datasetSystem}}", "code": "{{testDataset}}" }]
+    },
+    "identifier": [
+      { "system": "{{recordIdSystem}}", "value": "{{testDataset}}:patient:1" },
+      { "system": "{{czechIdentifierSystem}}", "value": "000000/0000" }
+    ],
+    "name": [{ "family": "Bruno Smoke Test", "given": ["Synthetic"] }],
+    "active": true
+  }
+}
+
+script:pre-request {
+  const dataset = bru.getVar("testDataset") || "";
+  if (!/^bruno-[0-9]{13}-[0-9a-f]{13}$/.test(dataset) ||
+      bru.getVar("testPatientId") !== dataset + "-patient-1" ||
+      !bru.getVar("testPatientIdAvailable")) {
+    throw new Error("Run Check disposable ID successfully first");
+  }
+  bru.setVar("testPatientIdAvailable", false);
+}
+
+script:post-response {
+  if (res.getStatus() === 201 && res.getBody().id === bru.getVar("testPatientId")) {
+    bru.setVar("testPatientVersion", res.getBody().meta.versionId);
+  }
+}
+
+tests {
+  test("Creates an active synthetic patient with a new ID", function () {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.resourceType).to.equal("Patient");
+    expect(body.id).to.equal(bru.getVar("testPatientId"));
+    expect(body.active).to.equal(true);
+    expect(body.meta.tag).to.deep.include({
+      system: bru.getEnvVar("datasetSystem"),
+      code: bru.getVar("testDataset")
+    });
+    expect(body.meta.versionId).to.be.a("string").and.not.equal("");
+  });
+}

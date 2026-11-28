@@ -1,0 +1,36 @@
+meta {
+  name: Search by source patient ID
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/Patient?_tag={{datasetSystem}}|{{dataset}}&_count=10&identifier={{recordIdSystem}}|{{linkedPatientSourceId}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  _tag: {{datasetSystem}}|{{dataset}}
+  _count: 10
+  identifier: {{recordIdSystem}}|{{linkedPatientSourceId}}
+}
+
+script:pre-request {
+  const dataset = bru.getEnvVar("dataset");
+  const patientId = bru.getVar("linkedPatientId") || "";
+  const resourcePrefix = dataset + "-patient-";
+  const sourceId = patientId.slice(resourcePrefix.length);
+  if (!patientId.startsWith(resourcePrefix) || !/^[1-9][0-9]*$/.test(sourceId)) {
+    throw new Error("Run Find a linked course for the selected RT-CareFlow dataset first");
+  }
+  bru.setVar("linkedPatientSourceId", dataset + ":patient:" + sourceId);
+}
+
+tests {
+  test("Source identifier resolves to the linked patient", function () {
+    expect(res.getStatus()).to.equal(200);
+    const entries = res.getBody().entry || [];
+    expect(entries.map(entry => entry.resource.id)).to.deep.equal([bru.getVar("linkedPatientId")]);
+  });
+}

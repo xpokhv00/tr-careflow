@@ -1,0 +1,36 @@
+meta {
+  name: Read disposable patient
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/Patient/{{testPatientId}}
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  const dataset = bru.getVar("testDataset") || "";
+  if (!/^bruno-[0-9]{13}-[0-9a-f]{13}$/.test(dataset) ||
+      bru.getVar("testPatientId") !== dataset + "-patient-1" ||
+      !bru.getVar("testPatientVersion")) {
+    throw new Error("Run Create disposable patient successfully first");
+  }
+}
+
+tests {
+  test("Reads back the created patient and version", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.resourceType).to.equal("Patient");
+    expect(body.id).to.equal(bru.getVar("testPatientId"));
+    expect(body.active).to.equal(true);
+    expect(body.meta.tag).to.deep.include({
+      system: bru.getEnvVar("datasetSystem"),
+      code: bru.getVar("testDataset")
+    });
+    expect(body.meta.versionId).to.be.a("string").and.not.equal("");
+    expect(body.meta.versionId).to.equal(bru.getVar("testPatientVersion"));
+  });
+}

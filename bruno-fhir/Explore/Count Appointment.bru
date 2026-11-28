@@ -1,0 +1,27 @@
+meta {
+  name: Count Appointment
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/Appointment?_tag={{datasetSystem}}|{{dataset}}&_summary=count
+  body: none
+  auth: inherit
+}
+
+params:query {
+  _tag: {{datasetSystem}}|{{dataset}}
+  _summary: count
+}
+
+tests {
+  test("Returns the number of appointments in the selected dataset", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.resourceType).to.equal("Bundle");
+    expect(body.type).to.equal("searchset");
+    expect(Number.isInteger(body.total) && body.total >= 0).to.equal(true);
+    expect(body.entry || []).to.be.empty;
+  });
+}

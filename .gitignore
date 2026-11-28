@@ -33,3 +33,6 @@ appsettings.Development.json
 
 # CSV import shared folders (runtime data)
 src/RT-CareFlow.Api/import/
+
+# Local FHIR mode databases and migration workspace
+.local/

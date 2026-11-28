@@ -4,6 +4,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using RT_CareFlow.Application;
 using RT_CareFlow.Infrastructure;
+using RT_CareFlow.Infrastructure.Fhir;
 using RT_CareFlow.Infrastructure.Middleware;
 using RT_CareFlow.Infrastructure.Persistence;
 using System.Text;
@@ -89,6 +90,10 @@ using (var scope = app.Services.CreateScope())
     await init.InitialiseAsync();
 }
 
+var clinicalSync = app.Services.GetService<ClinicalSync>();
+if (clinicalSync is not null)
+    await clinicalSync.InitializeAsync();
+
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseCors();
 
@@ -105,6 +110,19 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<ApiKeyMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
+if (clinicalSync is not null)
+{
+    app.Use(async (context, next) =>
+    {
+        var path = context.Request.Path;
+        var appEndpoint = path.StartsWithSegments("/api/v1") && !path.StartsWithSegments("/api/v1/auth") &&
+            !path.StartsWithSegments("/api/v1/codebooks");
+        if (appEndpoint || path.StartsWithSegments("/public/v1"))
+            await clinicalSync.RunRequestAsync(() => next(context), context.RequestAborted);
+        else
+            await next(context);
+    });
+}
 app.MapControllers();
 
 app.Run();

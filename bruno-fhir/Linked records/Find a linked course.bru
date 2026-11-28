@@ -1,0 +1,35 @@
+meta {
+  name: Find a linked course
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/ServiceRequest?_tag={{datasetSystem}}|{{dataset}}&_count=10
+  body: none
+  auth: inherit
+}
+
+params:query {
+  _tag: {{datasetSystem}}|{{dataset}}
+  _count: 10
+}
+
+script:post-response {
+  const course = (res.getBody().entry || [])
+    .map(entry => entry.resource)
+    .find(resource => resource?.subject?.reference?.startsWith("Patient/") &&
+      resource?.basedOn?.[0]?.reference?.startsWith("CarePlan/"));
+
+  bru.setVar("linkedCourseId", course?.id || "");
+  bru.setVar("linkedPatientId", course?.subject.reference.slice("Patient/".length) || "");
+  bru.setVar("linkedSeriesId", course?.basedOn[0].reference.slice("CarePlan/".length) || "");
+}
+
+tests {
+  test("The dataset contains a course linked to a patient and series", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().type).to.equal("searchset");
+    expect(bru.getVar("linkedCourseId"), "Import a dataset containing a linked course first").to.not.equal("");
+  });
+}

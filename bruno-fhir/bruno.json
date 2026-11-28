@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "RT-CareFlow FHIR R4",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

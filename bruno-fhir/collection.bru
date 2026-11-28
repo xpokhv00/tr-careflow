@@ -1,0 +1,12 @@
+auth {
+  mode: basic
+}
+
+auth:basic {
+  username: {{fhirUsername}}
+  password: {{fhirPassword}}
+}
+
+headers {
+  Accept: application/fhir+json
+}

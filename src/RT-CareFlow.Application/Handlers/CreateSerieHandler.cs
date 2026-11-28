@@ -46,21 +46,20 @@ public class CreateSerieHandler : IRequestHandler<CreateSerieCommand, SerieDetai
         };
 
         _db.Serie.Add(serie);
+        StageNotifications(serie);
         await _db.SaveChangesAsync(ct);
-
-        await EnqueueNotificationsAsync(serie, ct);
 
         return await LoadDetailAsync(serie.SerieID, ct);
     }
 
-    private async Task EnqueueNotificationsAsync(Serie serie, CancellationToken ct)
+    private void StageNotifications(Serie serie)
     {
         if (serie.StazeniUzivatelID.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("stazeni", serie.SerieID, "", serie.Name, serie.StazeniUzivatelID.Value, "", "Fyzik", serie.StazenoDatumCas ?? DateTime.UtcNow), ct);
+            _notifications.Stage(serie, new WorkflowStepAssignedEvent("stazeni", serie.SerieID, "", serie.Name, serie.StazeniUzivatelID.Value, "", "Fyzik", serie.StazenoDatumCas ?? DateTime.UtcNow));
         if (serie.KonturaceUzivatelID.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("konturace", serie.SerieID, "", serie.Name, serie.KonturaceUzivatelID.Value, "", "Lekar", serie.KonturaceDatumCas ?? DateTime.UtcNow), ct);
+            _notifications.Stage(serie, new WorkflowStepAssignedEvent("konturace", serie.SerieID, "", serie.Name, serie.KonturaceUzivatelID.Value, "", "Lekar", serie.KonturaceDatumCas ?? DateTime.UtcNow));
         if (serie.PlanovaniUzivatelID.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("planovani", serie.SerieID, "", serie.Name, serie.PlanovaniUzivatelID.Value, "", "Fyzik", serie.PlanovaniDatumCas ?? DateTime.UtcNow), ct);
+            _notifications.Stage(serie, new WorkflowStepAssignedEvent("planovani", serie.SerieID, "", serie.Name, serie.PlanovaniUzivatelID.Value, "", "Fyzik", serie.PlanovaniDatumCas ?? DateTime.UtcNow));
     }
 
     private async Task<SerieDetailDto> LoadDetailAsync(int id, CancellationToken ct)
