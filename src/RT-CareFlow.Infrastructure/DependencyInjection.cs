@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using RT_CareFlow.Application.Common;
 using RT_CareFlow.Domain.Interfaces;
 using RT_CareFlow.Infrastructure.Middleware;
 using RT_CareFlow.Infrastructure.Persistence;
@@ -17,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IWorkflowNotificationService, WorkflowNotificationService>();
         services.AddScoped<IDatabaseInitialiser, DatabaseInitialiser>();
+        services.AddScoped<ILuAppointmentBatchWriter, LuAppointmentBatchWriter>();
         services.AddScoped<AuditInterceptor>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddHostedService<OutboxDispatcherService>();

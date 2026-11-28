@@ -134,11 +134,16 @@ public class AppDbContext : DbContext, IAppDbContext
         {
             e.ToTable("LuAktivita");
             e.HasKey(x => x.LuAktivitaID);
+            e.Property(x => x.AppointmentDateTime).HasPrecision(7);
             e.Property(x => x.ActivityName).HasColumnName("Nazev").HasMaxLength(255);
             e.Property(x => x.MachineId).HasMaxLength(50);
             e.Property(x => x.PatientFirstName).HasMaxLength(100);
             e.Property(x => x.AppointmentStatus).HasMaxLength(50);
             e.Property(x => x.VytvorenoDatumCas).HasColumnType("DATETIME2(0)");
+            e.HasIndex(x => new { x.AppointmentDateTime, x.ActivityName, x.DimPatientID, x.MachineId })
+                .HasDatabaseName("UX_LuAktivita_AriaAppointment")
+                .IsUnique()
+                .HasFilter("[IsAriaFeedAppointment] = 1");
         });
 
         mb.Entity<ApiKlic>(e =>
