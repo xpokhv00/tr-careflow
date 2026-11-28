@@ -1,29 +1,28 @@
+using System.Text;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using RT_CareFlow.Api.Middleware;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using RT_CareFlow.Api.Middleware;
+using RT_CareFlow.Api.OpenApi;
 using RT_CareFlow.Application;
 using RT_CareFlow.Infrastructure;
+using RT_CareFlow.Infrastructure.LegacyMigration;
 using RT_CareFlow.Infrastructure.Middleware;
 using RT_CareFlow.Infrastructure.Persistence;
-using System.Text;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-// Application + Infrastructure
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-// Controllers
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
-        o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
-        o.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
+        o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        o.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
     });
 
-// JWT Authentication
-var jwtSection = builder.Configuration.GetSection("Jwt");
+IConfigurationSection jwtSection = builder.Configuration.GetSection("Jwt");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -35,58 +34,40 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtSection["Issuer"],
             ValidAudience = jwtSection["Audience"],
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSection["Key"]!))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSection["Key"]!)),
         };
     });
 
 builder.Services.AddAuthorization();
 
-// Swagger — two docs
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
-{
-    c.SwaggerDoc("internal", new OpenApiInfo { Title = "RT-CareFlow Internal API", Version = "v1" });
-    c.SwaggerDoc("public", new OpenApiInfo { Title = "RT-CareFlow Public API", Version = "v1" });
+// Two Swagger documents: the internal API for the frontend (JWT) and the public API for external systems (API key).
+builder.Services.AddApiDocumentation();
 
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name = "Authorization", Type = SecuritySchemeType.Http,
-        Scheme = "Bearer", BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "JWT Bearer token for internal API"
-    });
-    c.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
-    {
-        Name = "X-Api-Key", Type = SecuritySchemeType.ApiKey,
-        In = ParameterLocation.Header,
-        Description = "API key for public API"
-    });
-
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
-        {
-            new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } },
-            Array.Empty<string>()
-        }
-    });
-    c.DocInclusionPredicate((docName, api) =>
-    {
-        if (api.GroupName is null) return docName == "internal";
-        return api.GroupName == docName;
-    });
-});
-
-// CORS
 builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
     p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader()));
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
-// DB initialisation on startup
-using (var scope = app.Services.CreateScope())
+// Export mode: write the OpenAPI documents and exit. Neither the database nor the server is started.
+if (app.Configuration[OpenApiExport.Option] is { Length: > 0 } exportFolder)
 {
-    var init = scope.ServiceProvider.GetRequiredService<IDatabaseInitialiser>();
-    await init.InitialiseAsync();
+    foreach (string path in await OpenApiExport.WriteAsync(app.Services, exportFolder))
+    {
+        Console.WriteLine($"OpenAPI document written to {path}");
+    }
+
+    return;
+}
+
+// The database is prepared, and the legacy data taken over, before the first request is served.
+// The seed runs last: it gives the treatment machines taken over from the old system their ARIA identifiers
+// and creates only the machines that are still missing, so seeding first would duplicate them.
+using (IServiceScope scope = app.Services.CreateScope())
+{
+    IDatabaseInitialiser init = scope.ServiceProvider.GetRequiredService<IDatabaseInitialiser>();
+    await init.InitialiseSchemaAsync();
+    await scope.ServiceProvider.GetRequiredService<ILegacyStartupMigration>().RunAsync();
+    await init.SeedAsync();
 }
 
 app.UseMiddleware<GlobalExceptionMiddleware>();

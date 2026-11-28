@@ -1,16 +1,9 @@
--- Seed data: codebooks
--- Applied by DatabaseInitialiser on startup (idempotent)
+-- Seed data: the ARIA identifiers of the treatment machines LU1-LU5 and demo users for local development.
+-- Codebooks, staff, patients, series and courses come from the legacy migration (see LegacyData/).
+-- Applied by DatabaseInitialiser on startup, after the legacy migration (idempotent).
 
-IF NOT EXISTS (SELECT 1 FROM dbo.Urychlovac)
-BEGIN
-    INSERT INTO dbo.Urychlovac (Nazev, Aktivni, VytvorenoKym) VALUES
-        ('Elekta Versa HD', 1, 'SYSTEM'),
-        ('Varian TrueBeam', 1, 'SYSTEM'),
-        ('Varian Clinac iX', 1, 'SYSTEM'),
-        ('Siemens Artiste', 1, 'SYSTEM');
-END
-GO
-
+-- The appointment feed names the machines by their ARIA identifier. A machine taken over from the old
+-- system gets its identifier here; a machine that does not exist at all is created.
 DECLARE @LuMachines TABLE (Nazev NVARCHAR(100), ExternalID NVARCHAR(50));
 INSERT INTO @LuMachines (Nazev, ExternalID) VALUES
     (N'LU1', N'TrueBeam_LU1'),
@@ -19,6 +12,7 @@ INSERT INTO @LuMachines (Nazev, ExternalID) VALUES
     (N'LU4', N'TrueBeam_LU4'),
     (N'LU5', N'TrueBeam_LU5');
 
+-- The old system has more machines of the same name (a retired one and its successor): the active one wins.
 UPDATE machine
 SET ExternalID = known.ExternalID, ZmenenoKym = N'SYSTEM', ZmenenoDatumCas = SYSDATETIME()
 FROM @LuMachines known
@@ -26,7 +20,7 @@ CROSS APPLY (
     SELECT TOP (1) UrychlovacID
     FROM dbo.Urychlovac
     WHERE Nazev = known.Nazev
-    ORDER BY UrychlovacID
+    ORDER BY Aktivni DESC, UrychlovacID
 ) candidate
 JOIN dbo.Urychlovac machine ON machine.UrychlovacID = candidate.UrychlovacID
 WHERE (machine.ExternalID IS NULL OR machine.ExternalID = N'')
@@ -38,33 +32,6 @@ FROM @LuMachines known
 WHERE NOT EXISTS (
     SELECT 1 FROM dbo.Urychlovac WHERE Nazev = known.Nazev OR ExternalID = known.ExternalID
 );
-GO
-
-IF NOT EXISTS (SELECT 1 FROM dbo.Technika)
-BEGIN
-    INSERT INTO dbo.Technika (Nazev, PocetDnuPlanovani, Aktivni, VyzadujeOvereni, VytvorenoKym) VALUES
-        ('3D-CRT',   3, 1, 0, 'SYSTEM'),
-        ('IMRT',     5, 1, 1, 'SYSTEM'),
-        ('VMAT',     5, 1, 1, 'SYSTEM'),
-        ('SBRT',     7, 1, 1, 'SYSTEM'),
-        ('SRS',     10, 1, 1, 'SYSTEM'),
-        ('Elektron', 2, 1, 0, 'SYSTEM');
-END
-GO
-
-IF NOT EXISTS (SELECT 1 FROM dbo.Lokalita)
-BEGIN
-    INSERT INTO dbo.Lokalita (Nazev, Aktivni, VytvorenoKym) VALUES
-        ('Prso',                1, 'SYSTEM'),
-        ('Plíce',               1, 'SYSTEM'),
-        ('Prostata',            1, 'SYSTEM'),
-        ('Hlava a krk',         1, 'SYSTEM'),
-        ('Mozek',               1, 'SYSTEM'),
-        ('Páteř',               1, 'SYSTEM'),
-        ('Břicho a pánev',      1, 'SYSTEM'),
-        ('Kůže',                1, 'SYSTEM'),
-        ('Lymfatické uzliny',   1, 'SYSTEM');
-END
 GO
 
 IF NOT EXISTS (SELECT 1 FROM dbo.Uzivatel WHERE ExternalID = 'lekar1')

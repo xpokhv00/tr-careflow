@@ -1,0 +1,38 @@
+@use '@carbon/react/scss/breakpoint' as *;
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.tiles {
+  display: grid;
+  gap: $spacing-05;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @include breakpoint(md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @include breakpoint(lg) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: $spacing-05;
+}
+
+.label {
+  @include type-style('body-compact-01');
+
+  color: $text-secondary;
+  overflow-wrap: anywhere;
+}
+
+.value {
+  @include type-style('heading-06');
+
+  font-variant-numeric: tabular-nums;
+}

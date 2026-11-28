@@ -1,0 +1,30 @@
+@use '@carbon/react/scss/config' as config with (
+  $font-path: '@ibm/plex'
+);
+@use '@carbon/react/scss/fonts' with (
+  $fonts: (
+    IBM-Plex-Mono: false,
+    IBM-Plex-Serif: false,
+  )
+);
+@use '@carbon/react';
+
+html,
+body,
+#root {
+  block-size: 100%;
+}
+
+// The fixed header is cleared by a top margin on the content. Without its own
+// formatting context that margin collapses through #root and makes the page
+// one header taller than the viewport.
+#root {
+  display: flow-root;
+}
+
+// A vertical Stack is a grid with an auto-sized column, so one wide child
+// (a table) would stretch every sibling beyond the container instead of
+// scrolling inside it.
+.#{config.$prefix}--stack-vertical {
+  grid-template-columns: minmax(0, 1fr);
+}

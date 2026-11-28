@@ -2,24 +2,47 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Queries;
+using RT_CareFlow.Domain.Entities;
 using RT_CareFlow.Domain.Enums;
 using RT_CareFlow.Domain.Interfaces;
 
 namespace RT_CareFlow.Application.Handlers;
 
+/// <summary>Computes the workload statistics of the department.</summary>
 public class GetStatisticsHandler : IRequestHandler<GetStatisticsQuery, StatisticsDto>
 {
     private readonly IAppDbContext _db;
-    public GetStatisticsHandler(IAppDbContext db) => _db = db;
 
+    /// <summary>Initializes a new instance of the <see cref="GetStatisticsHandler"/> class.</summary>
+    /// <param name="db">The database context.</param>
+    public GetStatisticsHandler(IAppDbContext db)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        _db = db;
+    }
+
+    /// <summary>
+    /// Counts the active courses per accelerator and per location, and the series per physicist and per
+    /// doctor. Deleted series and their courses are left out.
+    /// </summary>
+    /// <param name="q">The treatment start period of the counted series.</param>
+    /// <param name="ct">Token to cancel the operation.</param>
+    /// <returns>The four statistics, each ordered from the highest count.</returns>
     public async Task<StatisticsDto> Handle(GetStatisticsQuery q, CancellationToken ct)
     {
-        // Přístroje & Lokality: counted by number of active kurzy (courses carry these fields).
-        var kurzyQ = _db.Kurzy.Where(k => k.Aktivni && !k.Serie.Odstraneno);
-        if (q.ZahajeniOd.HasValue) kurzyQ = kurzyQ.Where(k => k.Serie.ZahajeniDatum >= q.ZahajeniOd.Value);
-        if (q.ZahajeniDo.HasValue) kurzyQ = kurzyQ.Where(k => k.Serie.ZahajeniDatum <= q.ZahajeniDo.Value);
+        // Accelerators and locations: counted by the number of active courses (the courses carry these fields).
+        IQueryable<Kurz> coursesQuery = _db.Kurzy.Where(k => k.Aktivni && !k.Serie.Odstraneno);
+        if (q.ZahajeniOd.HasValue)
+        {
+            coursesQuery = coursesQuery.Where(k => k.Serie.ZahajeniDatum >= q.ZahajeniOd.Value);
+        }
 
-        var pristroje = (await kurzyQ
+        if (q.ZahajeniDo.HasValue)
+        {
+            coursesQuery = coursesQuery.Where(k => k.Serie.ZahajeniDatum <= q.ZahajeniDo.Value);
+        }
+
+        List<StatItem> accelerators = (await coursesQuery
             .Where(k => k.UrychlovacID != null)
             .GroupBy(k => k.Urychlovac!.Name)
             .Select(g => new StatItem(g.Key, g.Count()))
@@ -27,7 +50,7 @@ public class GetStatisticsHandler : IRequestHandler<GetStatisticsQuery, Statisti
             .OrderByDescending(x => x.Count)
             .ToList();
 
-        var lokality = (await kurzyQ
+        List<StatItem> locations = (await coursesQuery
             .Where(k => k.LokalitaID != null)
             .GroupBy(k => k.Lokalita!.Name)
             .Select(g => new StatItem(g.Key, g.Count()))
@@ -35,50 +58,65 @@ public class GetStatisticsHandler : IRequestHandler<GetStatisticsQuery, Statisti
             .OrderByDescending(x => x.Count)
             .ToList();
 
-        // Fyzici & Lékaři: counted by number of distinct série they worked on.
-        var serieQ = _db.Serie.Where(s => !s.Odstraneno);
-        if (q.ZahajeniOd.HasValue) serieQ = serieQ.Where(s => s.ZahajeniDatum >= q.ZahajeniOd.Value);
-        if (q.ZahajeniDo.HasValue) serieQ = serieQ.Where(s => s.ZahajeniDatum <= q.ZahajeniDo.Value);
+        // Physicists and doctors: counted by the number of distinct series they worked on.
+        IQueryable<Serie> seriesQuery = _db.Serie.Where(s => !s.Odstraneno);
+        if (q.ZahajeniOd.HasValue)
+        {
+            seriesQuery = seriesQuery.Where(s => s.ZahajeniDatum >= q.ZahajeniOd.Value);
+        }
 
-        var serieRows = await serieQ
+        if (q.ZahajeniDo.HasValue)
+        {
+            seriesQuery = seriesQuery.Where(s => s.ZahajeniDatum <= q.ZahajeniDo.Value);
+        }
+
+        var seriesRows = await seriesQuery
             .Select(s => new { s.SerieID, s.StazeniUzivatelID, s.KonturaceUzivatelID, s.PlanovaniUzivatelID })
             .ToListAsync(ct);
 
         var users = await _db.Uzivatele
             .Select(u => new { u.UzivatelID, u.Role, u.LastName, u.FirstName })
             .ToListAsync(ct);
-        var nameById = users.ToDictionary(u => u.UzivatelID, u => $"{u.LastName} {u.FirstName}");
-        var roleById = users.ToDictionary(u => u.UzivatelID, u => u.Role);
+        Dictionary<int, string> nameById = users.ToDictionary(u => u.UzivatelID, u => $"{u.LastName} {u.FirstName}");
+        Dictionary<int, UzivatelRole> roleById = users.ToDictionary(u => u.UzivatelID, u => u.Role);
 
-        var fyzikSerie = new Dictionary<int, HashSet<int>>();
-        var lekarSerie = new Dictionary<int, HashSet<int>>();
+        var seriesByPhysicist = new Dictionary<int, HashSet<int>>();
+        var seriesByDoctor = new Dictionary<int, HashSet<int>>();
 
-        void Track(Dictionary<int, HashSet<int>> map, int? userId, int serieId)
+        static void Track(Dictionary<int, HashSet<int>> map, int? userId, int seriesId)
         {
-            if (userId is not int id) return;
-            if (!map.TryGetValue(id, out var set)) map[id] = set = new HashSet<int>();
-            set.Add(serieId);
+            if (userId is not int id)
+            {
+                return;
+            }
+
+            if (!map.TryGetValue(id, out HashSet<int>? set))
+            {
+                map[id] = set = [];
+            }
+
+            set.Add(seriesId);
         }
 
-        foreach (var r in serieRows)
+        foreach (var row in seriesRows)
         {
-            Track(fyzikSerie, r.StazeniUzivatelID, r.SerieID);
-            Track(fyzikSerie, r.PlanovaniUzivatelID, r.SerieID);
-            Track(lekarSerie, r.KonturaceUzivatelID, r.SerieID);
+            Track(seriesByPhysicist, row.StazeniUzivatelID, row.SerieID);
+            Track(seriesByPhysicist, row.PlanovaniUzivatelID, row.SerieID);
+            Track(seriesByDoctor, row.KonturaceUzivatelID, row.SerieID);
         }
 
-        var fyzici = fyzikSerie
-            .Where(kv => roleById.TryGetValue(kv.Key, out var role) && role == UzivatelRole.Fyzik)
-            .Select(kv => new StatItem(nameById.GetValueOrDefault(kv.Key, $"#{kv.Key}"), kv.Value.Count))
+        List<StatItem> physicists = seriesByPhysicist
+            .Where(pair => roleById.TryGetValue(pair.Key, out UzivatelRole role) && role == UzivatelRole.Fyzik)
+            .Select(pair => new StatItem(nameById.GetValueOrDefault(pair.Key, $"#{pair.Key}"), pair.Value.Count))
             .OrderByDescending(x => x.Count)
             .ToList();
 
-        var lekari = lekarSerie
-            .Where(kv => roleById.TryGetValue(kv.Key, out var role) && role == UzivatelRole.Lekar)
-            .Select(kv => new StatItem(nameById.GetValueOrDefault(kv.Key, $"#{kv.Key}"), kv.Value.Count))
+        List<StatItem> doctors = seriesByDoctor
+            .Where(pair => roleById.TryGetValue(pair.Key, out UzivatelRole role) && role == UzivatelRole.Lekar)
+            .Select(pair => new StatItem(nameById.GetValueOrDefault(pair.Key, $"#{pair.Key}"), pair.Value.Count))
             .OrderByDescending(x => x.Count)
             .ToList();
 
-        return new StatisticsDto(pristroje, lokality, fyzici, lekari);
+        return new StatisticsDto(accelerators, locations, physicists, doctors);
     }
 }

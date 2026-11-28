@@ -1,0 +1,864 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "RT-CareFlow Public API",
+    "version": "v1"
+  },
+  "paths": {
+    "/public/v1/serie": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Returns a list of active series records (paginated), newest first.",
+        "operationId": "Public_GetSerie",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "The number of series on a page.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "pacientId",
+            "in": "query",
+            "description": "Only series of this patient.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/v1/pacienti/{rodneCislo}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Looks up a patient by the birth number and returns the patient with the series that are not deleted.",
+        "operationId": "Public_GetPacientByCislo",
+        "parameters": [
+          {
+            "name": "rodneCislo",
+            "in": "path",
+            "description": "The birth number: 10 digits without the slash.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPacientDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPacientDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPacientDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/v1/lu-aktivity": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Inbound webhook: receives the appointments of the treatment machines from the external system (ARIA).\r\nThe body is an array of appointments. Rows of the appointment feed (with `activityNameENU` and\r\n`appointmentStatus`) are validated as a whole and applied incrementally: a new appointment is\r\nadded, a known one gets the new status, and sending the same batch again changes nothing.\r\nA batch in the older shape (only `activityName`) is stored as it comes.",
+        "operationId": "Public_PostLuAktivity",
+        "requestBody": {
+          "description": "The appointments of the batch.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LuAppointmentPayload"
+                }
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LuAppointmentPayload"
+                }
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LuAppointmentPayload"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuAktivityAcceptedDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuAktivityAcceptedDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuAktivityAcceptedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/v1/import/pacienti": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Receives patients (with their series / course) from an external system.\r\nBody is one object or an array of objects:\r\n{ \"patientId\", \"lastName\", \"firstName\", \"courseId\", \"ctSimDate\" }.\r\nRecords are only stored for operator review — nothing is created until confirmed\r\nvia POST /api/v1/importy/zpracovat. Re-sending the same data does not create duplicates.\r\nOptional header X-Request-Id identifies the batch/request in the import log.",
+        "operationId": "Public_PostImportPacienti",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "description": "The identifier of the batch chosen by the sender; one is generated when it is missing.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "One patient object or an array of them.",
+          "content": {
+            "application/json": {
+              "schema": { }
+            },
+            "text/json": {
+              "schema": { }
+            },
+            "application/*+json": {
+              "schema": { }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPrijemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPrijemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPrijemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiErrorResponse": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Gets the kind of error; `ValidationError` for a failed validation."
+          },
+          "error": {
+            "type": "string",
+            "description": "Gets the message of an error that is not tied to particular fields."
+          },
+          "holder": {
+            "type": "string",
+            "description": "Gets the name of the user who is editing the patient, when the request was refused (`423`)\r\nbecause that user holds the edit lock. It is missing when the caller's own lock has expired."
+          },
+          "title": {
+            "type": "string",
+            "description": "Gets the summary of a request the framework rejected before it reached the application."
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Gets the validation messages keyed by the name of the invalid field."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Body of an error response. Which members are present depends on the kind of error:\r\na failed validation has RT_CareFlow.Api.Contracts.ApiErrorResponse.Type and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors, any other error has RT_CareFlow.Api.Contracts.ApiErrorResponse.Error\r\n(a patient locked by somebody else also has RT_CareFlow.Api.Contracts.ApiErrorResponse.Holder),\r\nand a request the framework could not read has RT_CareFlow.Api.Contracts.ApiErrorResponse.Title and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors."
+      },
+      "ImportPrijemDto": {
+        "required": [
+          "aktualizovano",
+          "chybne",
+          "davkaID",
+          "ignorovano",
+          "importDavkaID",
+          "polozky",
+          "prijato",
+          "zdroj"
+        ],
+        "type": "object",
+        "properties": {
+          "importDavkaID": {
+            "type": "integer",
+            "description": "The identifier of the batch in the import history.",
+            "format": "int32"
+          },
+          "zdroj": {
+            "type": "string",
+            "description": "The source system."
+          },
+          "davkaID": {
+            "type": "string",
+            "description": "The batch identifier given by the sender, or the generated one."
+          },
+          "prijato": {
+            "type": "integer",
+            "description": "The number of records stored as new rows waiting for confirmation.",
+            "format": "int32"
+          },
+          "aktualizovano": {
+            "type": "integer",
+            "description": "The number of records that refreshed a row already waiting for confirmation.",
+            "format": "int32"
+          },
+          "ignorovano": {
+            "type": "integer",
+            "description": "The number of records ignored because the same record was already processed.",
+            "format": "int32"
+          },
+          "chybne": {
+            "type": "integer",
+            "description": "The number of records with invalid data.",
+            "format": "int32"
+          },
+          "polozky": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportPrijemVysledekDto"
+            },
+            "description": "The outcome of every record, in the order they were sent."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Receipt returned to the sender of a batch: the counters and the outcome of every record."
+      },
+      "ImportPrijemVysledek": {
+        "enum": [
+          "Prijato",
+          "Aktualizovano",
+          "Ignorovano",
+          "Chyba"
+        ],
+        "type": "string",
+        "description": "What happened to one record when a batch was received."
+      },
+      "ImportPrijemVysledekDto": {
+        "required": [
+          "vysledek"
+        ],
+        "type": "object",
+        "properties": {
+          "importZaznamID": {
+            "type": "integer",
+            "description": "The identifier of the import row that holds the record.",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "description": "The birth number of the record."
+          },
+          "courseId": {
+            "type": "string",
+            "description": "The course identifier of the record."
+          },
+          "vysledek": {
+            "$ref": "#/components/schemas/ImportPrijemVysledek"
+          },
+          "zprava": {
+            "type": "string",
+            "description": "The explanation of the outcome, for example the list of validation errors."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Per-item outcome returned to the sender when data is received."
+      },
+      "LuAktivityAcceptedDto": {
+        "required": [
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "description": "Number of stored activities.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Confirmation that a batch of machine activities was stored."
+      },
+      "LuAppointmentPayload": {
+        "type": "object",
+        "properties": {
+          "appointmentDateTime": {
+            "type": "string",
+            "description": "Gets the scheduled time of the appointment. The appointment feed requires ISO 8601 with an explicit\r\noffset, for example `2026-11-10T07:00:00+01:00`.",
+            "nullable": true
+          },
+          "dimPatientID": {
+            "type": "integer",
+            "description": "Gets the identifier of the patient in the external system; the appointment feed requires a positive number.",
+            "format": "int32",
+            "nullable": true
+          },
+          "machineId": {
+            "type": "string",
+            "description": "Gets the identifier of the treatment machine in the external system, for example `TrueBeam_LU1`;\r\nat most 50 characters.",
+            "nullable": true
+          },
+          "activityName": {
+            "type": "string",
+            "description": "Gets the name of the activity in the older shape of the request.",
+            "nullable": true
+          },
+          "activityNameENU": {
+            "type": "string",
+            "description": "Gets the name of the activity in the appointment feed; it has to be one of the names of the\r\nactivity codebook, for example `2_Daily Treatment`.",
+            "nullable": true
+          },
+          "appointmentStatus": {
+            "type": "string",
+            "description": "Gets the status of the appointment in the appointment feed: `Completed`, `In Progress` or `Open`.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "One appointment on a treatment machine as an external system sends it. Two shapes are accepted:\r\nthe appointment feed (RT_CareFlow.Application.DTOs.LuAppointmentPayload.ActivityNameENU and RT_CareFlow.Application.DTOs.LuAppointmentPayload.AppointmentStatus), whose rows\r\nare validated and update the stored appointment, and the older shape with RT_CareFlow.Application.DTOs.LuAppointmentPayload.ActivityName,\r\nwhose rows are stored as they come."
+      },
+      "PublicPacientDto": {
+        "required": [
+          "firstName",
+          "fullName",
+          "lastName",
+          "pacientID",
+          "rodneCislo",
+          "serie"
+        ],
+        "type": "object",
+        "properties": {
+          "pacientID": {
+            "type": "integer",
+            "description": "Identifier of the patient.",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "description": "National birth number of the patient."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "Surname."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "First name."
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Surname followed by the first name."
+          },
+          "serie": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SerieListItemDto"
+            },
+            "description": "The patient's series."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A patient with the series that are not deleted, as offered to external systems."
+      },
+      "SerieListItemDto": {
+        "required": [
+          "archivovano",
+          "name",
+          "odstraneno",
+          "pacientFullName",
+          "pacientID",
+          "rodneCislo",
+          "serieID",
+          "vytvorenoDatumCas",
+          "vytvorenoKym",
+          "workflow"
+        ],
+        "type": "object",
+        "properties": {
+          "serieID": {
+            "type": "integer",
+            "description": "The identifier of the series.",
+            "format": "int32"
+          },
+          "pacientID": {
+            "type": "integer",
+            "description": "The identifier of the patient.",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "description": "The birth number of the patient."
+          },
+          "pacientFullName": {
+            "type": "string",
+            "description": "The surname and first name of the patient."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the series, for example \"C1\"."
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "description": "The date of the CT simulation.",
+            "format": "date"
+          },
+          "zahajeniDatum": {
+            "type": "string",
+            "description": "The date when the treatment starts.",
+            "format": "date"
+          },
+          "ovs": {
+            "type": "string",
+            "description": "The planning deadline: the last working day before the treatment start.",
+            "format": "date"
+          },
+          "zakresleniDatum": {
+            "type": "string",
+            "description": "The date when the contours were drawn, or the day of the contouring when only that is recorded.",
+            "format": "date"
+          },
+          "archivovano": {
+            "type": "boolean",
+            "description": "Whether the series is archived."
+          },
+          "odstraneno": {
+            "type": "boolean",
+            "description": "Whether the series was deleted."
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowDto"
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "description": "Who created the series."
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the creation.",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "description": "Who last changed the series."
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the last change.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A series as shown in the work list."
+      },
+      "SerieListItemDtoPagedResult": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SerieListItemDto"
+            },
+            "description": "The items of the requested page."
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items in the whole list, across all pages.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page number, starting at 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "The requested number of items on a page.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a longer list together with the size of the whole list."
+      },
+      "UzivatelRefDto": {
+        "required": [
+          "fullName",
+          "role",
+          "uzivatelID"
+        ],
+        "type": "object",
+        "properties": {
+          "uzivatelID": {
+            "type": "integer",
+            "description": "The identifier of the worker.",
+            "format": "int32"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "The surname followed by the first name."
+          },
+          "role": {
+            "$ref": "#/components/schemas/UzivatelRole"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A short reference to a worker, used where only the name and the profession are shown."
+      },
+      "UzivatelRole": {
+        "enum": [
+          "Lekar",
+          "Fyzik"
+        ],
+        "type": "string",
+        "description": "Profession of a worker (RT_CareFlow.Domain.Entities.Uzivatel). It is stored in the database by name."
+      },
+      "WorkflowDateStepDto": {
+        "required": [
+          "done"
+        ],
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "description": "Whether the step is finished: the date is recorded."
+          },
+          "datum": {
+            "type": "string",
+            "description": "The date of the step.",
+            "format": "date"
+          },
+          "uzivatel": {
+            "$ref": "#/components/schemas/UzivatelRefDto"
+          },
+          "datumCas": {
+            "type": "string",
+            "description": "Gets the time when the step was recorded, when the step keeps track of it.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A workflow step that is finished by recording its date."
+      },
+      "WorkflowDto": {
+        "required": [
+          "completedSteps",
+          "planovatChybi",
+          "step1CtSim",
+          "step2Stazeni",
+          "step3Konturace",
+          "step4Zakresleni",
+          "step5Planovani",
+          "stepZahajeni",
+          "supportsStageActions",
+          "totalSteps",
+          "zakresleniChybi"
+        ],
+        "type": "object",
+        "properties": {
+          "step1CtSim": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
+          "step2Stazeni": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "step3Konturace": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "step4Zakresleni": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
+          "step5Planovani": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "stepZahajeni": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
+          "completedSteps": {
+            "type": "integer",
+            "description": "The number of finished stages out of TotalSteps.",
+            "format": "int32"
+          },
+          "totalSteps": {
+            "type": "integer",
+            "description": "The number of counted stages.",
+            "format": "int32"
+          },
+          "zakresleniChybi": {
+            "type": "boolean",
+            "description": "Warning: the treatment start is set but the contours are not drawn yet."
+          },
+          "planovatChybi": {
+            "type": "boolean",
+            "description": "Warning: the contours are drawn but no planning physicist is assigned."
+          },
+          "supportsStageActions": {
+            "type": "boolean",
+            "description": "Gets a value indicating whether the stages can be recorded one by one\r\n(`POST /api/v1/serie/{id}/workflow/{stage}`). It is always `true`; a client uses it to\r\ntell this API from an older one.",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "The preparation workflow of a series and the warnings shown in the work list. Four stages are counted:\r\ndownload, drawing of the contours, planning and treatment start. The CT simulation and the contouring\r\nare reported as well, but they are not counted."
+      },
+      "WorkflowUserStepDto": {
+        "required": [
+          "done"
+        ],
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "description": "Whether the step is finished."
+          },
+          "uzivatel": {
+            "$ref": "#/components/schemas/UzivatelRefDto"
+          },
+          "datumCas": {
+            "type": "string",
+            "description": "The time of the step.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A workflow step carried out by a worker at a certain time."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "JWT Bearer token for internal API",
+        "scheme": "Bearer",
+        "bearerFormat": "JWT"
+      },
+      "ApiKey": {
+        "type": "apiKey",
+        "description": "API key for public API",
+        "name": "X-Api-Key",
+        "in": "header"
+      }
+    }
+  },
+  "security": [
+    {
+      "Bearer": [ ]
+    }
+  ]
+}

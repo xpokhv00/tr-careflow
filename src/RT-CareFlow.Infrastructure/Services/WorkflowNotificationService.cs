@@ -5,12 +5,22 @@ using RT_CareFlow.Domain.Interfaces;
 
 namespace RT_CareFlow.Infrastructure.Services;
 
+/// <summary>
+/// Queues workflow notifications in the outbox table. <see cref="OutboxDispatcherService"/> delivers them later.
+/// </summary>
 public class WorkflowNotificationService : IWorkflowNotificationService
 {
     private readonly IAppDbContext _db;
 
-    public WorkflowNotificationService(IAppDbContext db) => _db = db;
+    /// <summary>Initializes a new instance of the <see cref="WorkflowNotificationService"/> class.</summary>
+    /// <param name="db">The database context.</param>
+    public WorkflowNotificationService(IAppDbContext db)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        _db = db;
+    }
 
+    /// <inheritdoc />
     public async Task EnqueueAsync(WorkflowStepAssignedEvent evt, CancellationToken ct = default)
     {
         var outbox = new OutboxZaznam
@@ -21,7 +31,7 @@ public class WorkflowNotificationService : IWorkflowNotificationService
             Payload = JsonSerializer.Serialize(evt),
             DeliveryAttempts = 0,
             Delivered = false,
-            DatumCas = DateTime.UtcNow
+            DatumCas = DateTime.UtcNow,
         };
 
         _db.OutboxZaznamy.Add(outbox);

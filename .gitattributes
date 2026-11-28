@@ -1,0 +1,22 @@
+# Auto detect text files and perform LF normalization
+# https://www.davidlaing.com/2012/09/19/customise-your-gitattributes-to-become-a-git-ninja/
+# inspired by https://github.com/dotnet/runtime/blob/master/.gitattributes
+
+*    text=auto
+
+*.cs text=auto diff=csharp
+*.vb text=auto
+
+*.props text=auto
+*.md text=auto eol=lf diff=markdown
+
+*.csproj text=auto
+*.vbproj text=auto
+*.sln text=auto eol=crlf
+
+
+*.sql text=auto
+*.sh text=auto eol=lf
+*.bat text=auto eol=crlf
+*.accdb binary
+*.mdb binary

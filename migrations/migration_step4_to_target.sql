@@ -156,7 +156,7 @@ BEGIN
     CREATE TABLE dbo.LuAktivita
     (
         LuAktivitaID            INT IDENTITY(1,1)   NOT NULL,
-        AppointmentDateTime     DATETIME2(0)        NOT NULL,
+        AppointmentDateTime     DATETIME2(7)        NOT NULL,
         ActivityStartDateTime   DATETIME2(0)        NULL,
         ActivityEndDateTime     DATETIME2(0)        NULL,
         Nazev                   NVARCHAR(255)       NULL,
@@ -165,10 +165,35 @@ BEGIN
         AppointmentStatus       NVARCHAR(50)        NULL,
         MachineId               NVARCHAR(50)        NULL,
         OncologistSer           INT                 NULL,
+        IsAriaFeedAppointment   BIT                 NOT NULL CONSTRAINT DF_LuAktivita_IsAriaFeedAppointment DEFAULT (0),
         VytvorenoDatumCas       DATETIME2(0)        NOT NULL DEFAULT (SYSDATETIME()),
         CONSTRAINT PK_LuAktivita PRIMARY KEY CLUSTERED (LuAktivitaID)
     );
 END
+GO
+
+-- The appointment feed (ARIA): timestamps keep their full precision, and a row that came through the
+-- validated feed is unique per appointment. The unique index is filtered, so sessions that modify the
+-- table need SET QUOTED_IDENTIFIER ON (the application default; with sqlcmd pass -I).
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.LuAktivita') AND name = N'AppointmentDateTime' AND scale < 7
+)
+    ALTER TABLE dbo.LuAktivita ALTER COLUMN AppointmentDateTime DATETIME2(7) NOT NULL;
+GO
+
+IF COL_LENGTH(N'dbo.LuAktivita', N'IsAriaFeedAppointment') IS NULL
+    ALTER TABLE dbo.LuAktivita ADD IsAriaFeedAppointment BIT NOT NULL
+        CONSTRAINT DF_LuAktivita_IsAriaFeedAppointment DEFAULT (0);
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.LuAktivita') AND name = N'UX_LuAktivita_AriaAppointment'
+)
+    CREATE UNIQUE NONCLUSTERED INDEX UX_LuAktivita_AriaAppointment
+        ON dbo.LuAktivita (AppointmentDateTime, Nazev, DimPatientID, MachineId)
+        WHERE IsAriaFeedAppointment = 1;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'ApiKlic' AND schema_id = SCHEMA_ID('dbo'))
@@ -253,6 +278,126 @@ BEGIN
 END
 GO
 
+-- =========================================================
+-- Legacy migration: identifier of each record in the old system (makes the migration repeatable)
+-- and the history of migration runs.
+-- The unique indexes are filtered, so sessions that modify these tables need
+-- SET QUOTED_IDENTIFIER ON (the application default; with sqlcmd pass -I).
+-- =========================================================
+
+IF COL_LENGTH('dbo.Uzivatel', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Uzivatel ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Pacient', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Pacient ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Lokalita', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Lokalita ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Technika', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Technika ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Urychlovac', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Urychlovac ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Serie', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Serie ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Kurz', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Kurz ADD LegacyID INT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Pacient_LegacyID' AND object_id = OBJECT_ID('dbo.Pacient'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Pacient_LegacyID ON dbo.Pacient (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Lokalita_LegacyID' AND object_id = OBJECT_ID('dbo.Lokalita'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Lokalita_LegacyID ON dbo.Lokalita (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Technika_LegacyID' AND object_id = OBJECT_ID('dbo.Technika'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Technika_LegacyID ON dbo.Technika (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Urychlovac_LegacyID' AND object_id = OBJECT_ID('dbo.Urychlovac'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Urychlovac_LegacyID ON dbo.Urychlovac (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Serie_LegacyID' AND object_id = OBJECT_ID('dbo.Serie'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Serie_LegacyID ON dbo.Serie (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Kurz_LegacyID' AND object_id = OBJECT_ID('dbo.Kurz'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Kurz_LegacyID ON dbo.Kurz (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Uzivatel_Role_LegacyID' AND object_id = OBJECT_ID('dbo.Uzivatel'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Uzivatel_Role_LegacyID ON dbo.Uzivatel (Role, LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'LegacyMigrationRun' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE dbo.LegacyMigrationRun
+    (
+        LegacyMigrationRunID    INT IDENTITY(1,1)   NOT NULL,
+        Source                  NVARCHAR(20)        NOT NULL,
+        SourceFormat            NVARCHAR(20)        NOT NULL,
+        SourceFiles             NVARCHAR(MAX)       NOT NULL,
+        Status                  NVARCHAR(30)        NOT NULL,
+        StartedAt               DATETIME2(0)        NOT NULL,
+        FinishedAt              DATETIME2(0)        NULL,
+        StartedBy               NVARCHAR(100)       NOT NULL,
+        EntitySummary           NVARCHAR(MAX)       NOT NULL,
+        Issues                  NVARCHAR(MAX)       NOT NULL,
+        ErrorMessage            NVARCHAR(MAX)       NULL,
+        CONSTRAINT PK_LegacyMigrationRun PRIMARY KEY CLUSTERED (LegacyMigrationRunID),
+        CONSTRAINT CK_LegacyMigrationRun_Source CHECK (Source IN ('Upload', 'Startup')),
+        CONSTRAINT CK_LegacyMigrationRun_Status CHECK (Status IN ('Completed', 'CompletedWithIssues', 'Failed'))
+    );
+    CREATE NONCLUSTERED INDEX IX_LegacyMigrationRun_StartedAt ON dbo.LegacyMigrationRun (StartedAt);
+END
+GO
+
+-- =========================================================
+-- Patient edit locks: one row per patient that somebody is editing. The lock is a lease that expires
+-- at ExpiresAt (UTC) unless its holder renews it.
+-- =========================================================
+
+IF OBJECT_ID(N'dbo.PatientEditLease', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.PatientEditLease
+    (
+        PatientId   INT                 NOT NULL CONSTRAINT PK_PatientEditLease PRIMARY KEY,
+        Token       UNIQUEIDENTIFIER    NOT NULL,
+        UserId      NVARCHAR(128)       NOT NULL,
+        Holder      NVARCHAR(256)       NOT NULL,
+        ExpiresAt   DATETIME2           NOT NULL,
+        CONSTRAINT FK_PatientEditLease_Pacient FOREIGN KEY (PatientId)
+            REFERENCES dbo.Pacient (PacientID) ON DELETE CASCADE
+    );
+END
+GO
+
+-- =========================================================
+-- Series workflow: who recorded the start of the treatment, and when.
+-- =========================================================
+
+IF COL_LENGTH(N'dbo.Serie', N'ZahajeniUzivatelID') IS NULL
+    ALTER TABLE dbo.Serie ADD ZahajeniUzivatelID INT NULL
+        CONSTRAINT FK_Serie_ZahajeniUzivatel REFERENCES dbo.Uzivatel (UzivatelID);
+GO
+
+IF COL_LENGTH(N'dbo.Serie', N'ZahajeniDatumCas') IS NULL
+    ALTER TABLE dbo.Serie ADD ZahajeniDatumCas DATETIME2 NULL;
+GO
+
+-- =========================================================
 -- 6. Add missing indexes if not present
 -- =========================================================
 

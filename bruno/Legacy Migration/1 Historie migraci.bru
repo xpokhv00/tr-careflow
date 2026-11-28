@@ -1,0 +1,20 @@
+meta {
+  name: 1 Historie migraci
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/legacy-migration/runs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Historie převodů dat ze starého systému (Access), nejnovější první.
+  První záznam vzniká při startu API z exportu v src/RT-CareFlow.Api/LegacyData.
+}

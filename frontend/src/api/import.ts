@@ -1,116 +1,114 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import api from './client'
-import type { PagedResult } from './types'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
+import { apiClient, getData } from './client';
+import { PACIENT_KEYS } from './pacient';
+import { SERIE_KEYS } from './serie';
+import type { PagedResult, Schemas } from './types';
 
-export type ImportStav = 'Prijato' | 'Zpracovano' | 'Duplicita' | 'Zamitnuto' | 'Chyba'
+const ZAZNAMY_PAGE_SIZE = 500;
+const DAVKY_PAGE_SIZE = 200;
+const REFETCH_INTERVAL_MS = 15_000;
 
-export interface ImportZaznamDto {
-  importZaznamID: number
-  zdroj: string
-  davkaID: string
-  importDavkaID?: number
-  rodneCislo: string
-  lastName: string
-  firstName: string
-  courseId: string
-  ctSimDatum?: string
-  stav: ImportStav
-  vysledek?: string
-  prijatoDatumCas: string
-  zpracovanoDatumCas?: string
-  zpracovalKym?: string
-  pacientID?: number
-  serieID?: number
-  pacientExistuje: boolean
-  serieExistuje: boolean
-}
+const IMPORT_KEYS = {
+  all: ['importy'],
+  zaznamy: (stav: ImportStav | undefined) =>
+    ['importy', 'zaznamy', stav ?? 'all'] as const,
+  davky: ['importy', 'davky'],
+} as const;
 
-export interface ImportDavkaDto {
-  importDavkaID: number
-  zdroj: string
-  typ: 'API' | 'CSV'
-  davkaID: string
-  prijatoDatumCas: string
-  stav: 'Prijato' | 'CastecneChyba' | 'Chyba'
-  pocetZaznamu: number
-  pocetNovych: number
-  pocetAktualizovanych: number
-  pocetIgnorovanych: number
-  pocetChyb: number
-  chyba?: string
-  souborAkce?: string
-  pocetCekajicich: number
-}
+export type ImportStav = Schemas['ImportStav'];
 
-export interface ImportZpracovaniVysledekDto {
-  importZaznamID: number
-  stav: ImportStav | 'NotFound'
-  vysledek?: string
-  pacientID?: number
-  serieID?: number
-}
+export type ImportDavkaStav = Schemas['ImportDavkaStav'];
 
-const KEY = ['importy']
+export type ImportDavkaTyp = Schemas['ImportDavkaTyp'];
 
-export function useImportList(stav?: string) {
+export type ImportZaznam = Schemas['ImportZaznamDto'];
+
+export type ImportDavka = Schemas['ImportDavkaDto'];
+
+export type ImportZpracovaniVysledek = Schemas['ImportZpracovaniVysledekDto'];
+
+type ImportAction = 'zpracovat' | 'zamitnout';
+
+export function useImportList(
+  stav?: ImportStav
+): UseQueryResult<PagedResult<ImportZaznam>> {
   return useQuery({
-    queryKey: [...KEY, 'zaznamy', stav ?? 'vse'],
-    queryFn: () => api.get<PagedResult<ImportZaznamDto>>('/importy', {
-      params: { stav: stav || undefined, pageSize: 500 }
-    }).then(r => r.data),
-    // New records keep arriving from ARIA / the CSV folder — refresh while the page is open.
-    refetchInterval: 15_000
-  })
+    queryKey: IMPORT_KEYS.zaznamy(stav),
+    queryFn: () =>
+      apiClient
+        .get<PagedResult<ImportZaznam>>('/importy', {
+          params: { stav, pageSize: ZAZNAMY_PAGE_SIZE },
+        })
+        .then(getData),
+    refetchInterval: REFETCH_INTERVAL_MS,
+  });
 }
 
-export function useImportDavky() {
+export function useImportDavky(): UseQueryResult<PagedResult<ImportDavka>> {
   return useQuery({
-    queryKey: [...KEY, 'davky'],
-    queryFn: () => api.get<PagedResult<ImportDavkaDto>>('/importy/davky', { params: { pageSize: 200 } }).then(r => r.data),
-    refetchInterval: 15_000
-  })
+    queryKey: IMPORT_KEYS.davky,
+    queryFn: () =>
+      apiClient
+        .get<PagedResult<ImportDavka>>('/importy/davky', {
+          params: { pageSize: DAVKY_PAGE_SIZE },
+        })
+        .then(getData),
+    refetchInterval: REFETCH_INTERVAL_MS,
+  });
 }
 
-function useImportAction(path: string) {
-  const qc = useQueryClient()
+export function useRefreshImports(): () => Promise<void> {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: IMPORT_KEYS.all });
+}
+
+export function useZpracovatImport(): UseMutationResult<
+  Array<ImportZpracovaniVysledek>,
+  Error,
+  Array<number>
+> {
+  return useImportAction('zpracovat');
+}
+
+export function useZamitnoutImport(): UseMutationResult<
+  Array<ImportZpracovaniVysledek>,
+  Error,
+  Array<number>
+> {
+  return useImportAction('zamitnout');
+}
+
+export function useNacistDavkuZnovu(): UseMutationResult<
+  ImportDavka,
+  Error,
+  number
+> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (ids: number[]) =>
-      api.post<ImportZpracovaniVysledekDto[]>(`/importy/${path}`, { ids }).then(r => r.data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: KEY })
-      // New patients/series may have been created.
-      qc.invalidateQueries({ queryKey: ['pacienti'] })
-      qc.invalidateQueries({ queryKey: ['serie'] })
-    }
-  })
+    mutationFn: (importDavkaId: number) =>
+      apiClient
+        .post<ImportDavka>(`/importy/davky/${importDavkaId}/znovu`)
+        .then(getData),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: IMPORT_KEYS.all }),
+  });
 }
 
-export const useZpracovatImport = () => useImportAction('zpracovat')
-export const useZamitnoutImport = () => useImportAction('zamitnout')
-
-export function useNacistDavkuZnovu() {
-  const qc = useQueryClient()
+function useImportAction(
+  action: ImportAction
+): UseMutationResult<Array<ImportZpracovaniVysledek>, Error, Array<number>> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post<ImportDavkaDto>(`/importy/davky/${id}/znovu`).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY })
-  })
-}
-
-/** courseId "C2.1" belongs to serie "C2" — same rule as the backend. */
-export const serieFromCourse = (courseId: string) => {
-  const dot = courseId.indexOf('.')
-  return dot > 0 ? courseId.slice(0, dot) : courseId
-}
-
-/** Server timestamps are UTC without a zone marker — show them in local time. */
-export function fmtDateTime(value?: string) {
-  if (!value) return '–'
-  const d = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : value + 'Z')
-  return d.toLocaleString('cs-CZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-}
-
-export function fmtDate(value?: string) {
-  if (!value) return '–'
-  const [y, m, d] = value.split('-')
-  return `${d}.${m}.${y}`
+    mutationFn: (ids: Array<number>) =>
+      apiClient
+        .post<Array<ImportZpracovaniVysledek>>(`/importy/${action}`, { ids })
+        .then(getData),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: IMPORT_KEYS.all }),
+        queryClient.invalidateQueries({ queryKey: PACIENT_KEYS.all }),
+        queryClient.invalidateQueries({ queryKey: SERIE_KEYS.all }),
+      ]),
+  });
 }

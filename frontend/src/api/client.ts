@@ -1,24 +1,65 @@
-import axios from 'axios'
-import { patientEditSession } from './patientEditSession'
+import axios, { isAxiosError } from 'axios';
+import type {
+  AxiosError,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from 'axios';
+import { getApiErrorLockHolder } from './apiError';
+import { pacientEditLockStore } from './pacientEditLockStore';
+import { sessionStore } from './session';
 
-const api = axios.create({ baseURL: '/api/v1' })
+const API_BASE_URL = '/api/v1';
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_LOCKED = 423;
+const PACIENT_EDIT_TOKEN_HEADER = 'X-Patient-Edit-Token';
+const EDIT_LOCK_PATH_SEGMENT = '/edit-lock/';
+const WRITE_METHODS = ['post', 'put', 'patch', 'delete'];
 
-api.interceptors.request.use(config => {
-  const token = localStorage.getItem('token')
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  const edit = patientEditSession.current
-  if (edit?.ready && /^(post|put|patch|delete)$/.test(config.method ?? '') && !config.url?.includes('/edit-lock/')) {
-    config.headers['X-Patient-Edit-Token'] = edit.token
+export const apiClient = axios.create({ baseURL: API_BASE_URL });
+
+apiClient.interceptors.request.use((config) => {
+  const session = sessionStore.get();
+  if (session) {
+    config.headers.Authorization = `Bearer ${session.token}`;
   }
-  return config
-})
-
-api.interceptors.response.use(response => response, error => {
-  const edit = patientEditSession.current
-  if (edit && error.response?.status === 423 && error.config?.headers?.['X-Patient-Edit-Token'] === edit.token) {
-    edit.lost(error.response.data.error)
+  const editLock = pacientEditLockStore.get();
+  if (editLock && isPacientWrite(config)) {
+    config.headers.set(PACIENT_EDIT_TOKEN_HEADER, editLock.token);
   }
-  return Promise.reject(error)
-})
+  return config;
+});
 
-export default api
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (isAxiosError(error)) {
+      handleErrorResponse(error);
+    }
+    return Promise.reject(error);
+  }
+);
+
+export function getData<Data>(response: AxiosResponse<Data>): Data {
+  return response.data;
+}
+
+function isPacientWrite({ method, url }: InternalAxiosRequestConfig): boolean {
+  return (
+    WRITE_METHODS.includes(method?.toLowerCase() ?? '') &&
+    !url?.includes(EDIT_LOCK_PATH_SEGMENT)
+  );
+}
+
+function handleErrorResponse(error: AxiosError): void {
+  const status = error.response?.status;
+  if (status === HTTP_UNAUTHORIZED) {
+    sessionStore.clear();
+    pacientEditLockStore.clear();
+  }
+  const editToken: unknown = error.config?.headers.get(
+    PACIENT_EDIT_TOKEN_HEADER
+  );
+  if (status === HTTP_LOCKED && typeof editToken === 'string') {
+    pacientEditLockStore.reportLost(editToken, getApiErrorLockHolder(error));
+  }
+}

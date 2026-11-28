@@ -1,21 +1,18 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ThemeProvider } from '@ui5/webcomponents-react'
-import App from './App'
-import '@ui5/webcomponents-react/dist/Assets'
-import '@ui5/webcomponents-fiori/dist/Assets'
+import './index.scss';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } }
-})
+const ROOT_ELEMENT_ID = 'root';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <App />
-      </ThemeProvider>
-    </QueryClientProvider>
-  </React.StrictMode>
-)
+const rootElement = document.getElementById(ROOT_ELEMENT_ID);
+
+if (!rootElement) {
+  throw new Error(`Element #${ROOT_ELEMENT_ID} is missing in index.html`);
+}
+
+createRoot(rootElement).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);

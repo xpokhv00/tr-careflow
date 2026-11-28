@@ -1,0 +1,31 @@
+@use '@carbon/react/scss/breakpoint' as *;
+@use '@carbon/react/scss/theme' as *;
+
+.layout {
+  display: grid;
+  block-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pane {
+  overflow: auto;
+  min-inline-size: 0;
+}
+
+.withDetail {
+  .master {
+    display: none;
+  }
+
+  @include breakpoint(lg) {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+
+    .master {
+      display: block;
+    }
+
+    .detail {
+      border-inline-start: 1px solid $border-subtle;
+    }
+  }
+}

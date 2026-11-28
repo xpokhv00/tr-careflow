@@ -1,0 +1,24 @@
+meta {
+  name: 3 Prevest data
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/legacy-migration/runs
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  files: @file()
+}
+
+docs {
+  Převede data ze starého systému. Převod lze opakovat: již převedené záznamy se nezdvojí,
+  nové se doplní a záznamy upravené v RT-CareFlow se nepřepíší (viz docs/legacy-migration.md).
+}

@@ -1,11 +1,31 @@
-import { useQuery } from '@tanstack/react-query'
-import api from './client'
-import type { LuDashboardDto } from './types'
+import { useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { apiClient, getData } from './client';
+import type { QueryOf, Schemas } from './types';
 
-export function useLuDashboard(date: string) {
+export const LU_DASHBOARD_KEYS = {
+  all: ['luDashboard'],
+  day: (params: LuDashboardParams) => ['luDashboard', 'day', params] as const,
+} as const;
+
+export type LuDashboard = Schemas['LuDashboardDto'];
+
+export type LuDashboardKpis = Schemas['LuDashboardKpisDto'];
+
+export type LuDashboardMachine = Schemas['LuDashboardMachineDto'];
+
+export type LuDashboardDay = Schemas['LuDashboardDayDto'];
+
+type LuDashboardParams = QueryOf<'LuDashboard_Get'>;
+
+export function useLuDashboard(
+  params: LuDashboardParams
+): UseQueryResult<LuDashboard> {
   return useQuery({
-    queryKey: ['lu-dashboard', date],
-    queryFn: ({ signal }) => api.get<LuDashboardDto>('/lu-dashboard', { params: { date }, signal })
-      .then(response => response.data)
-  })
+    queryKey: LU_DASHBOARD_KEYS.day(params),
+    queryFn: ({ signal }) =>
+      apiClient
+        .get<LuDashboard>('/lu-dashboard', { params, signal })
+        .then(getData),
+  });
 }
