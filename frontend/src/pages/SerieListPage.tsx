@@ -12,6 +12,8 @@ import { useSerieList, useCreateSerie } from '../api/serie'
 import { usePacientDetail, usePacientPickerList } from '../api/pacient'
 import { useUzivatele } from '../api/codebooks'
 import { useSerieStatusAction } from '../components/useSerieStatusAction'
+import FilterComboBox from '../components/FilterComboBox'
+import UserFilter from '../components/UserFilter'
 import { nextIdentifier } from '../components/nextIdentifier'
 import { usePatientEditLock } from '../components/usePatientEditLock'
 
@@ -38,7 +40,12 @@ async function downloadWithAuth(path: string, filename: string) {
 interface NewSerieForm { pacientId: string; name: string | null; ctSimDatum: string }
 const emptyForm = (): NewSerieForm => ({ pacientId: '', name: null, ctSimDatum: '' })
 
-type StavFilter = 'active' | 'all' | 'archived'
+const stavOptions = [
+  { value: 'active', text: 'Aktivní' },
+  { value: 'archived', text: 'Archivované' },
+] as const
+
+type StavFilter = '' | typeof stavOptions[number]['value']
 
 interface FilterForm {
   search: string
@@ -52,7 +59,7 @@ interface FilterForm {
 }
 
 const defaultFilter: FilterForm = {
-  search: '', stav: 'active',
+  search: '', stav: '',
   stazeniUzivatelId: '', planovaniUzivatelId: '',
   zahajeniOd: '', zahajeniDo: '',
   kPlanovani: false, urgentOvs: false
@@ -296,12 +303,8 @@ export default function SerieListPage() {
             </div>
             <div>
               <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Stav</div>
-              <Select key={`stav-${filters.stav}`}
-                onChange={(e: any) => setF('stav')(e.detail.selectedOption.value as StavFilter)}>
-                <Option value="active" selected={filters.stav === 'active'}>Aktivní</Option>
-                <Option value="all" selected={filters.stav === 'all'}>Vše</Option>
-                <Option value="archived" selected={filters.stav === 'archived'}>Archivované</Option>
-              </Select>
+              <FilterComboBox key={`stav-${rangeKey}`} label="Stav" options={stavOptions}
+                value={filters.stav} onChange={setF('stav')} />
             </div>
             <div>
               <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Zahájení (od – do)</div>
@@ -319,28 +322,10 @@ export default function SerieListPage() {
                 }}
               />
             </div>
-            <div>
-              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Fyzik stažení</div>
-              <Select key={`stazeni-${filters.stazeniUzivatelId}`}
-                onChange={(e: any) => setF('stazeniUzivatelId')(e.detail.selectedOption.value)}>
-                <Option value="" selected={filters.stazeniUzivatelId === ''}>— všichni —</Option>
-                {fyzici.map(f => (
-                  <Option key={f.uzivatelID} value={String(f.uzivatelID)}
-                    selected={filters.stazeniUzivatelId === String(f.uzivatelID)}>{f.fullName}</Option>
-                ))}
-              </Select>
-            </div>
-            <div>
-              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Fyzik plánování</div>
-              <Select key={`planovani-${filters.planovaniUzivatelId}`}
-                onChange={(e: any) => setF('planovaniUzivatelId')(e.detail.selectedOption.value)}>
-                <Option value="" selected={filters.planovaniUzivatelId === ''}>— všichni —</Option>
-                {fyzici.map(f => (
-                  <Option key={f.uzivatelID} value={String(f.uzivatelID)}
-                    selected={filters.planovaniUzivatelId === String(f.uzivatelID)}>{f.fullName}</Option>
-                ))}
-              </Select>
-            </div>
+            <UserFilter key={`stazeni-${rangeKey}`} label="Fyzik stažení" users={fyzici}
+              value={filters.stazeniUzivatelId} onChange={setF('stazeniUzivatelId')} />
+            <UserFilter key={`planovani-${rangeKey}`} label="Fyzik plánování" users={fyzici}
+              value={filters.planovaniUzivatelId} onChange={setF('planovaniUzivatelId')} />
             <Button design="Transparent" onClick={clearFilters}>Zrušit filtry</Button>
           </div>
         </div>

@@ -3,17 +3,24 @@ import { useNavigate } from 'react-router-dom'
 import {
   AnalyticalTable, Label, Input, Button, ToggleButton, FlexBox,
   ObjectStatus, BusyIndicator, MessageStrip,
-  Select, Option, CheckBox, DateRangePicker
+  CheckBox, DateRangePicker
 } from '@ui5/webcomponents-react'
 import { useSerieList } from '../api/serie'
 import { useUzivatele } from '../api/codebooks'
 import { useQuery } from '@tanstack/react-query'
 import api from '../api/client'
 import { useSerieStatusAction } from '../components/useSerieStatusAction'
+import FilterComboBox from '../components/FilterComboBox'
+import UserFilter from '../components/UserFilter'
 
 const PAGE_SIZE = 25
 
-type StavFilter = 'all' | 'aktivni' | 'archivovane'
+const stavOptions = [
+  { value: 'aktivni', text: 'Aktivní' },
+  { value: 'archivovane', text: 'Archivované' },
+] as const
+
+type StavFilter = '' | typeof stavOptions[number]['value']
 
 interface FilterForm {
   search: string
@@ -31,7 +38,7 @@ interface FilterForm {
 
 const defaultFilter: FilterForm = {
   search: '',
-  stav: 'all',
+  stav: '',
   stazeniUzivatelId: '',
   konturaceUzivatelId: '',
   planovaniUzivatelId: '',
@@ -195,35 +202,13 @@ export default function PacientListPage() {
           </div>
           <div>
             <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Stav</div>
-            <Select key={`stav-${filters.stav}`}
-              onChange={(e: any) => setF('stav')(e.detail.selectedOption.value as StavFilter)}>
-              <Option value="all" selected={filters.stav === 'all'}>Vše</Option>
-              <Option value="aktivni" selected={filters.stav === 'aktivni'}>Aktivní</Option>
-              <Option value="archivovane" selected={filters.stav === 'archivovane'}>Archivované</Option>
-            </Select>
+            <FilterComboBox key={`stav-${resetKey}`} label="Stav" options={stavOptions}
+              value={filters.stav} onChange={setF('stav')} />
           </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Staženo</div>
-            <Select key={`stazeni-${filters.stazeniUzivatelId}`}
-              onChange={(e: any) => setF('stazeniUzivatelId')(e.detail.selectedOption.value)}>
-              <Option value="" selected={filters.stazeniUzivatelId === ''}>— všichni —</Option>
-              {fyzici.map(f => (
-                <Option key={f.uzivatelID} value={String(f.uzivatelID)}
-                  selected={filters.stazeniUzivatelId === String(f.uzivatelID)}>{f.fullName}</Option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Plánující lékař</div>
-            <Select key={`konturace-${filters.konturaceUzivatelId}`}
-              onChange={(e: any) => setF('konturaceUzivatelId')(e.detail.selectedOption.value)}>
-              <Option value="" selected={filters.konturaceUzivatelId === ''}>— všichni —</Option>
-              {lekari.map(l => (
-                <Option key={l.uzivatelID} value={String(l.uzivatelID)}
-                  selected={filters.konturaceUzivatelId === String(l.uzivatelID)}>{l.fullName}</Option>
-              ))}
-            </Select>
-          </div>
+          <UserFilter key={`stazeni-${resetKey}`} label="Staženo" users={fyzici}
+            value={filters.stazeniUzivatelId} onChange={setF('stazeniUzivatelId')} />
+          <UserFilter key={`konturace-${resetKey}`} label="Plánující lékař" users={lekari}
+            value={filters.konturaceUzivatelId} onChange={setF('konturaceUzivatelId')} />
           <div>
             <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Simulace (od – do)</div>
             <DateRangePicker key={`ctSim-${resetKey}`} formatPattern="yyyy-MM-dd"
@@ -239,17 +224,8 @@ export default function PacientListPage() {
             <DateRangePicker key={`zakresleni-${resetKey}`} formatPattern="yyyy-MM-dd"
               placeholder="od – do" style={{ width: 160 }} onChange={setRange('zakresleniOd', 'zakresleniDo')} />
           </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Plánuje</div>
-            <Select key={`planovani-${filters.planovaniUzivatelId}`}
-              onChange={(e: any) => setF('planovaniUzivatelId')(e.detail.selectedOption.value)}>
-              <Option value="" selected={filters.planovaniUzivatelId === ''}>— všichni —</Option>
-              {fyzici.map(f => (
-                <Option key={f.uzivatelID} value={String(f.uzivatelID)}
-                  selected={filters.planovaniUzivatelId === String(f.uzivatelID)}>{f.fullName}</Option>
-              ))}
-            </Select>
-          </div>
+          <UserFilter key={`planovani-${resetKey}`} label="Plánuje" users={fyzici}
+            value={filters.planovaniUzivatelId} onChange={setF('planovaniUzivatelId')} />
           <Button design="Transparent" onClick={clearFilters}>Zrušit filtry</Button>
         </div>
       </div>
