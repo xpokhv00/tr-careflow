@@ -1,0 +1,5 @@
+﻿.serie-detail-pane {
+  /* UI5 writes inline flex values to both panes when the divider moves. */
+  flex: 1 1 0 !important;
+  flex-direction: column;
+}

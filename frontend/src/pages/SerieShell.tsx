@@ -1,8 +1,9 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { Button, FlexBox, SplitterElement, SplitterLayout } from '@ui5/webcomponents-react'
 import '@ui5/webcomponents-icons/dist/decline.js'
 import SerieListPage from './SerieListPage'
+import './SerieShell.css'
 
 const compactLayout = '(max-width: 960px)'
 
@@ -39,8 +40,9 @@ export default function SerieShell() {
       {hasDetail && (
         <SplitterElement
           key="detail"
+          className="serie-detail-pane"
+          size="0px"
           minSize={compact ? 0 : 400}
-          style={{ flexDirection: 'column' }}
         >
           <FlexBox
             justifyContent="End"
