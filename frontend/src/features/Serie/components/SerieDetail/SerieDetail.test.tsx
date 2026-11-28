@@ -30,6 +30,7 @@ describe('SerieDetail', () => {
         .getAllByRole('heading', { level: 4 })
         .map((heading) => heading.textContent)
     ).toEqual(['Workflow', 'Základní informace', 'Poznámka', 'Kurzy', 'Audit']);
+    expect(screen.getByText('Kroky workflow')).toBeVisible();
     expect(screen.getByText('Editor kurzů')).toBeVisible();
   });
 
@@ -55,7 +56,7 @@ describe('SerieDetail', () => {
     ]);
   });
 
-  it('should show who did each workflow step and when, as it was entered', () => {
+  it('should show who did the download, the drawing and the planning and when, as it was entered', () => {
     renderDetail(
       mockSerieDetail({
         workflow: mockWorkflow({
@@ -73,6 +74,11 @@ describe('SerieDetail', () => {
             },
             datumCas: '2026-03-04T14:00:00',
           },
+          step5Planovani: {
+            done: true,
+            uzivatel: { uzivatelID: 1, fullName: 'Novák Jan', role: 'Fyzik' },
+            datumCas: '2026-03-10T07:00:00',
+          },
         }),
       })
     );
@@ -80,11 +86,47 @@ describe('SerieDetail', () => {
     expect(getDefinitions('Workflow')).toEqual([
       'StaženíNovák Jan',
       'Datum stažení03.03.2026 08:15',
-      'KonturaceDvořák Karel',
-      'Datum konturace04.03.2026 14:00',
+      'Lékař pro zakresleníDvořák Karel',
+      'PlánováníNovák Jan',
+      'Datum plánování10.03.2026 07:00',
+    ]);
+  });
+
+  it('should show a dash for the workflow stages that nobody did yet', () => {
+    renderDetail(mockSerieDetail());
+
+    expect(getDefinitions('Workflow')).toEqual([
+      'Stažení–',
+      'Datum stažení–',
+      'Lékař pro zakreslení–',
       'Plánování–',
       'Datum plánování–',
     ]);
+  });
+
+  it('should say who is editing the patient when the lock could not be taken', () => {
+    renderDetail(mockSerieDetail(), {
+      lockFailure: { reason: 'heldByOther', holder: 'Novák Jan' },
+    });
+
+    expect(
+      screen.getByText('Pacienta právě upravuje Novák Jan.')
+    ).toBeVisible();
+  });
+
+  it('should say that the series could not be refreshed', () => {
+    renderDetail(mockSerieDetail(), { hasRefreshError: true });
+
+    expect(screen.getByText('Chyba při načítání dat')).toBeVisible();
+  });
+
+  it('should not allow editing or changing the status while it is disabled', () => {
+    renderDetail(mockSerieDetail({ archivovano: false }), {
+      isEditDisabled: true,
+    });
+
+    expect(screen.getByRole('button', { name: 'Upravit' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Archivovat' })).toBeDisabled();
   });
 
   it('should show the audit trail with server times converted to local time', () => {
@@ -172,7 +214,11 @@ function renderDetail(
   renderWithProviders(
     <SerieDetail
       serie={serie}
+      workflow={<p>Kroky workflow</p>}
       kurzy={<p>Editor kurzů</p>}
+      lockFailure={undefined}
+      hasRefreshError={false}
+      isEditDisabled={false}
       onClose={vi.fn()}
       onEdit={vi.fn()}
       onToggleStatus={vi.fn()}

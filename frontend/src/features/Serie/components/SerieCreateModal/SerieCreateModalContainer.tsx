@@ -40,7 +40,9 @@ export const SerieCreateModalContainer: React.FC<
       () => ({ name: undefined, hasError: true })
     );
 
-  const preparePacient = async (pacient: Pacient | undefined): Promise<void> => {
+  const preparePacient = async (
+    pacient: Pacient | undefined
+  ): Promise<void> => {
     setSelectedPacient(pacient);
     setSuggestion(NO_SUGGESTION);
     setIsPreparing(true);

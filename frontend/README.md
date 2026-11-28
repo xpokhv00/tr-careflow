@@ -42,7 +42,7 @@ frontend/
     features/
       Auth/                       session provider, login page, route guard
       Serie/                      list, detail pane, courses editor, workflow stepper
-      Pacient/ Codebooks/ Statistics/ Import/ LegacyMigration/
+      Pacient/ Codebooks/ Statistics/ LuDashboard/ Import/ LegacyMigration/
     shared/
       components/                 generic components composed from Carbon
       utils/                      generic pure functions
@@ -60,6 +60,7 @@ presentational components), `hooks/`, `utils/`, `test/mocks/`.
 | `/serie`, `/serie/:id`       | series list, with the detail pane     |
 | `/pacienti`, `/pacienti/:id` | patients                              |
 | `/statistika`                | statistics                            |
+| `/provoz-lu`                 | dashboard of the machines LU1–LU5     |
 | `/ciselniky`                 | codebooks                             |
 | `/import`                    | import of patients from other systems |
 | `/migrace`                   | migration of data from the old system |

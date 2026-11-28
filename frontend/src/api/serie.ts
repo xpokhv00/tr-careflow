@@ -19,8 +19,6 @@ export const SERIE_KEYS = {
   detail: (serieId: number) => ['serie', 'detail', serieId] as const,
 } as const;
 
-export type WorkflowUserStep = Schemas['WorkflowUserStepDto'];
-
 export type Workflow = Schemas['WorkflowDto'];
 
 export type SerieListItem = Schemas['SerieListItemDto'];
@@ -40,7 +38,7 @@ export type UpdateSerieVariables = {
 
 export type SerieWorkflowStage = Schemas['SerieWorkflowStage'];
 
-export type RecordSerieStageVariables = {
+type RecordSerieStageVariables = {
   serieId: number;
   stage: SerieWorkflowStage;
   request: Schemas['WorkflowStageRequest'];

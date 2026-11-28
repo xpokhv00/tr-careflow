@@ -34,7 +34,7 @@ type AcquireOptions = {
   onLost?: () => void;
 };
 
-export type PacientEditLockControl = PacientEditLockState & {
+type PacientEditLockControl = PacientEditLockState & {
   acquire: (pacientId: number, options?: AcquireOptions) => Promise<boolean>;
   release: () => Promise<void>;
 };

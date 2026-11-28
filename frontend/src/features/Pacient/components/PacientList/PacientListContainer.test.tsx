@@ -4,6 +4,12 @@ import type { HttpHandler } from 'msw';
 import { Route, Routes, useParams } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { mockCreatePacient, mockPacient } from '../../../../test/mocks/pacient';
+import {
+  mockAcquirePacientEditLock,
+  mockPacientEditLockRequests,
+  mockPacientLockedBy,
+  mockReleasePacientEditLock,
+} from '../../../../test/mocks/pacientEditLock';
 import { mockPagedResult } from '../../../../test/mocks/paging';
 import {
   mockArchiveSerie,
@@ -195,17 +201,21 @@ describe('PacientListContainer', () => {
   });
 
   describe('when the user archives a series', () => {
-    it('should ask for confirmation, archive it and reload the list', async () => {
+    it('should lock the patient, ask for confirmation, archive the series and reload the list', async () => {
+      const onRelease = vi.fn();
       renderList([
         mockGetSerieList({
           result: mockPagedResult([
             mockSerieListItem({
               serieID: 5,
+              pacientID: 7,
               name: 'C1',
               pacientFullName: 'Svoboda Petr',
             }),
           ]),
         }),
+        mockAcquirePacientEditLock({ pacientId: 7 }),
+        mockReleasePacientEditLock({ pacientId: 7, onRequest: onRelease }),
         mockArchiveSerie({ serieId: 5 }),
         mockGetSerieList({
           result: mockPagedResult([
@@ -224,12 +234,43 @@ describe('PacientListContainer', () => {
           name: 'Archivovat sérii C1, Svoboda Petr',
         })
       );
-      expect(screen.getByRole('dialog')).toHaveTextContent(
+      expect(await screen.findByRole('dialog')).toHaveTextContent(
         'Archivovat sérii C1 (Svoboda Petr)?'
       );
       await userEvent.click(screen.getByRole('button', { name: 'Archivovat' }));
 
       expect(await screen.findByText('Archiv')).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(onRelease).toHaveBeenCalledOnce());
+    });
+
+    it('should say who is editing the patient and ask nothing when the patient is locked', async () => {
+      renderList([
+        mockGetSerieList({
+          result: mockPagedResult([
+            mockSerieListItem({
+              serieID: 5,
+              pacientID: 7,
+              name: 'C1',
+              pacientFullName: 'Svoboda Petr',
+            }),
+          ]),
+        }),
+        mockAcquirePacientEditLock({
+          pacientId: 7,
+          ...mockPacientLockedBy('Novák Jan'),
+        }),
+      ]);
+
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: 'Archivovat sérii C1, Svoboda Petr',
+        })
+      );
+
+      expect(
+        await screen.findByText('Pacienta právě upravuje Novák Jan.')
+      ).toBeVisible();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
@@ -244,6 +285,7 @@ describe('PacientListContainer', () => {
             }),
           ]),
         }),
+        mockAcquirePacientEditLock(),
         mockArchiveSerie({ serieId: 5, status: 500 }),
       ]);
 
@@ -252,7 +294,9 @@ describe('PacientListContainer', () => {
           name: 'Archivovat sérii C1, Svoboda Petr',
         })
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Archivovat' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Archivovat' })
+      );
 
       expect(await screen.findByText('Změna stavu se nezdařila')).toBeVisible();
       expect(screen.getByRole('dialog')).toBeVisible();
@@ -281,6 +325,7 @@ describe('PacientListContainer', () => {
               { totalCount: 26, page: 2, pageSize: 25 }
             ),
           }),
+          ...mockPacientEditLockRequests(),
           mockArchiveSerie({ serieId: 26 }),
           mockGetSerieList({ result: firstPage, onRequest, maxUsageCount: 2 }),
         ]);
@@ -300,7 +345,7 @@ describe('PacientListContainer', () => {
           })
         );
         await userEvent.click(
-          screen.getByRole('button', { name: 'Archivovat' })
+          await screen.findByRole('button', { name: 'Archivovat' })
         );
 
         expect(await screen.findByText('Černá')).toBeVisible();
@@ -328,6 +373,7 @@ describe('PacientListContainer', () => {
             }),
           ]),
         }),
+        ...mockPacientEditLockRequests(),
         mockRestoreSerie({ serieId: 5, onRequest }),
         mockGetSerieList({
           result: mockPagedResult([
@@ -345,7 +391,9 @@ describe('PacientListContainer', () => {
           name: 'Obnovit sérii C1, Černá Eva',
         })
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Obnovit' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Obnovit' })
+      );
 
       expect(
         await screen.findByRole('button', {

@@ -64,13 +64,14 @@ export const PacientListContainer: React.FC<PacientListContainerProps> = ({
         lekari={lekari.data ?? []}
         result={serieList.data}
         selectedPacientId={selectedPacientId}
+        lockFailure={statusAction.lockFailure}
         hasLoadError={serieList.isError}
         onFiltersChange={handleFiltersChange}
         onFiltersClear={() => handleFiltersChange(DEFAULT_PACIENT_FILTERS)}
         onPagingChange={setPaging}
         onCreate={() => setIsCreateOpen(true)}
         onOpen={({ pacientID }) => openDetail(pacientID)}
-        onToggleStatus={statusAction.request}
+        onToggleStatus={(serie) => void statusAction.request(serie)}
       />
       {isCreateOpen && (
         <PacientCreateModalContainer

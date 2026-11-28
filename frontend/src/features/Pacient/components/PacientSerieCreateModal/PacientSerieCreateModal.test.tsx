@@ -9,13 +9,21 @@ type ModalOverrides = Partial<
 >;
 
 describe('PacientSerieCreateModal', () => {
-  it('should name the patient and not allow saving until the series has a name', async () => {
-    renderModal();
+  it('should name the patient and offer the suggested name of the series', () => {
+    renderModal({ suggestedName: 'C3' });
 
     expect(screen.getByRole('heading', { name: 'Nová série' })).toBeVisible();
     expect(screen.getByText('Svoboda Petr')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Uložit' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Název série' })).toHaveValue(
+      'C3'
+    );
+    expect(screen.getByRole('button', { name: 'Uložit' })).toBeEnabled();
+  });
 
+  it('should not allow saving a series without a name', async () => {
+    renderModal({ suggestedName: 'C3' });
+
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Název série' }));
     await userEvent.type(
       screen.getByRole('textbox', { name: 'Název série' }),
       '  '
@@ -24,11 +32,30 @@ describe('PacientSerieCreateModal', () => {
     expect(screen.getByRole('button', { name: 'Uložit' })).toBeDisabled();
   });
 
+  describe('when the name could not be suggested', () => {
+    it('should say so and wait for a name typed by the user', () => {
+      renderModal({ suggestedName: undefined });
+
+      expect(
+        screen.getByText(
+          'Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.'
+        )
+      ).toBeVisible();
+      expect(screen.getByRole('textbox', { name: 'Název série' })).toHaveValue(
+        ''
+      );
+      expect(screen.getByRole('button', { name: 'Uložit' })).toBeDisabled();
+    });
+  });
+
   describe('when the user fills in the form and saves', () => {
     it('should submit the patient, the trimmed name and the CT sim date', async () => {
       const onSubmit = vi.fn();
-      renderModal({ onSubmit });
+      renderModal({ suggestedName: 'C3', onSubmit });
 
+      await userEvent.clear(
+        screen.getByRole('textbox', { name: 'Název série' })
+      );
       await userEvent.type(
         screen.getByRole('textbox', { name: 'Název série' }),
         ' C2 '
@@ -46,14 +73,10 @@ describe('PacientSerieCreateModal', () => {
       });
     });
 
-    it('should submit no CT sim date when it was left empty', async () => {
+    it('should submit the suggested name and no CT sim date when the form was left as it is', async () => {
       const onSubmit = vi.fn();
-      renderModal({ onSubmit });
+      renderModal({ suggestedName: 'C1', onSubmit });
 
-      await userEvent.type(
-        screen.getByRole('textbox', { name: 'Název série' }),
-        'C1'
-      );
       await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
 
       expect(onSubmit).toHaveBeenCalledWith({
@@ -91,6 +114,7 @@ function renderModal(overrides: ModalOverrides = {}): void {
   renderWithProviders(
     <PacientSerieCreateModal
       pacient={{ pacientID: 4, fullName: 'Svoboda Petr' }}
+      suggestedName="C1"
       isSaving={false}
       errorMessages={undefined}
       onSubmit={vi.fn()}

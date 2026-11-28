@@ -74,7 +74,7 @@ describe('SerieTable', () => {
       '18.03.2026',
       '05.03.2026',
       '–',
-      '3/5',
+      '3/4',
       'Aktivní',
     ]);
   });
@@ -110,7 +110,7 @@ describe('SerieTable', () => {
       renderTable([
         mockSerieListItem({
           ovs: '2026-03-08',
-          workflow: mockWorkflow({ completedSteps: 5 }),
+          workflow: mockWorkflow({ completedSteps: 4 }),
         }),
       ]);
 
@@ -128,6 +128,25 @@ describe('SerieTable', () => {
       ]);
 
       expect(screen.getByText('Nezakresleno')).toBeVisible();
+    });
+
+    it('should show the day of the contouring as the drawing date instead of a warning', () => {
+      renderTable([
+        mockSerieListItem({
+          pacientFullName: 'Svoboda Petr',
+          zahajeniDatum: '2026-03-20',
+          zakresleniDatum: '2026-03-04',
+          workflow: mockWorkflow({
+            step3Konturace: { done: true, datumCas: '2026-03-04T14:00:00' },
+            step4Zakresleni: { done: true, datum: '2026-03-04' },
+            stepZahajeni: { done: true, datum: '2026-03-20' },
+            completedSteps: 2,
+          }),
+        }),
+      ]);
+
+      expect(getCells('Svoboda Petr')[8]).toBe('04.03.2026');
+      expect(screen.queryByText('Nezakresleno')).not.toBeInTheDocument();
     });
 
     it('should say the series waits for planning', () => {

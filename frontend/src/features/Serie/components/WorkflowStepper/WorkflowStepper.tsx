@@ -81,7 +81,11 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
         ))}
       </ProgressIndicator>
       {recordableStages.length > 0 && (
-        <div className={styles.actions}>
+        <div
+          role="group"
+          aria-label={t('WorkflowActions')}
+          className={styles.actions}
+        >
           {recordableStages.map((stage) => (
             <Button
               key={stage}

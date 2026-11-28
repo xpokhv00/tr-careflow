@@ -32,9 +32,7 @@ describe('SerieEditModal', () => {
     renderModal(mockSerieDetail());
 
     expect(
-      screen
-        .getAllByRole('textbox')
-        .map((field) => field.getAttribute('id'))
+      screen.getAllByRole('textbox').map((field) => field.getAttribute('id'))
     ).toEqual(['serie-edit-name', 'serie-edit-ct-sim', 'serie-edit-note']);
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });

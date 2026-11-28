@@ -87,4 +87,24 @@ describe('CodebookSelect', () => {
       expect(onChange).toHaveBeenCalledWith(undefined);
     });
   });
+
+  it('should show the value without offering a change when it is read-only', () => {
+    renderWithProviders(
+      <CodebookSelect
+        id="lokalita"
+        labelText="Lokalita"
+        emptyText="— žádná —"
+        options={options}
+        value={7}
+        readOnly
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('combobox', { name: 'Lokalita' })).toHaveValue('7');
+    expect(screen.getByRole('combobox', { name: 'Lokalita' })).toHaveAttribute(
+      'aria-readonly',
+      'true'
+    );
+  });
 });

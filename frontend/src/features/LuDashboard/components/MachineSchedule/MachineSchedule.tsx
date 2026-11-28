@@ -15,7 +15,7 @@ import { ScheduleDay } from './ScheduleDay';
 type MachineScheduleProps = {
   selectedDate: string;
   dates: Array<string>;
-  machines: Array<LuDashboardMachine>;
+  machines: Array<Pick<LuDashboardMachine, 'machineId' | 'days'>>;
 };
 
 export const MachineSchedule: React.FC<MachineScheduleProps> = ({

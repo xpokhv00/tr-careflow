@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { Route, Routes, useParams } from 'react-router';
@@ -8,6 +8,11 @@ import {
   mockGetPacientDetail,
   mockPacientDetail,
 } from '../../../../test/mocks/pacient';
+import {
+  mockAcquirePacientEditLock,
+  mockPacientLockedBy,
+  mockReleasePacientEditLock,
+} from '../../../../test/mocks/pacientEditLock';
 import {
   mockCreateSerie,
   mockSerieDetail,
@@ -152,23 +157,34 @@ describe('PacientDetailContainer', () => {
   });
 
   describe('when the user creates a series', () => {
-    it('should save it for the patient and open the detail of the series', async () => {
+    it('should lock the patient, suggest the next name, save the series and open its detail', async () => {
       const onRequest = vi.fn();
+      const onRelease = vi.fn();
+      const existing = mockSerieListItem({
+        serieID: 8,
+        pacientID: 4,
+        name: 'C1',
+      });
       const pacient = mockPacientDetail({ pacientID: 4, serie: [] });
+      const refreshed = { ...pacient, serie: [existing] };
       const created = mockSerieDetail({ serieID: 9, pacientID: 4, name: 'C2' });
       renderDetail(4, [
         mockGetPacientDetail({ result: pacient }),
+        mockAcquirePacientEditLock({ pacientId: 4 }),
+        mockGetPacientDetail({ result: refreshed }),
         mockCreateSerie({ result: created, onRequest }),
-        mockGetPacientDetail({ result: { ...pacient, serie: [created] } }),
+        mockGetPacientDetail({
+          result: { ...pacient, serie: [existing, created] },
+        }),
+        mockReleasePacientEditLock({ pacientId: 4, onRequest: onRelease }),
       ]);
 
       await userEvent.click(
         await screen.findByRole('button', { name: 'Nová série' })
       );
-      await userEvent.type(
-        screen.getByRole('textbox', { name: 'Název série' }),
-        'C2'
-      );
+      expect(
+        await screen.findByRole('textbox', { name: 'Název série' })
+      ).toHaveValue('C2');
       await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
 
       expect(await screen.findByText('Detail série 9')).toBeVisible();
@@ -176,18 +192,43 @@ describe('PacientDetailContainer', () => {
         query: {},
         body: { pacientId: 4, name: 'C2', ctSimDatum: null },
       });
+      await waitFor(() => expect(onRelease).toHaveBeenCalledOnce());
     });
 
-    it('should keep the dialog open and show the API message when saving fails', async () => {
+    it('should let the user type the name when the patient cannot be refreshed for the suggestion', async () => {
       renderDetail(4, [
         mockGetPacientDetail({
           result: mockPacientDetail({ pacientID: 4, serie: [] }),
         }),
+        mockAcquirePacientEditLock({ pacientId: 4 }),
+        mockGetPacientDetail({ pacientId: 4, status: 500 }),
+      ]);
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Nová série' })
+      );
+
+      expect(
+        await screen.findByText(
+          'Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.'
+        )
+      ).toBeVisible();
+      expect(screen.getByRole('textbox', { name: 'Název série' })).toHaveValue(
+        ''
+      );
+    });
+
+    it('should keep the dialog open and show the API message when saving fails', async () => {
+      const pacient = mockPacientDetail({ pacientID: 4, serie: [] });
+      renderDetail(4, [
+        mockGetPacientDetail({ result: pacient }),
+        mockAcquirePacientEditLock({ pacientId: 4 }),
+        mockGetPacientDetail({ result: pacient }),
         mockCreateSerie({
           status: 400,
           errorBody: {
             type: 'ValidationError',
-            errors: { Name: ['Série C2 už u pacienta existuje'] },
+            errors: { Name: ['Série C1 už u pacienta existuje'] },
           },
         }),
       ]);
@@ -195,26 +236,77 @@ describe('PacientDetailContainer', () => {
       await userEvent.click(
         await screen.findByRole('button', { name: 'Nová série' })
       );
-      await userEvent.type(
-        screen.getByRole('textbox', { name: 'Název série' }),
-        'C2'
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Uložit' })
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
 
       expect(
-        await screen.findByText('Série C2 už u pacienta existuje')
+        await screen.findByText('Série C1 už u pacienta existuje')
       ).toBeVisible();
       expect(screen.getByRole('dialog')).toBeVisible();
     });
 
-    it('should close the dialog when the user cancels', async () => {
-      renderDetail(1, [mockGetPacientDetail()]);
+    it('should close the dialog and release the lock when the user cancels', async () => {
+      const onRelease = vi.fn();
+      renderDetail(1, [
+        mockGetPacientDetail(),
+        mockAcquirePacientEditLock({ pacientId: 1 }),
+        mockGetPacientDetail(),
+        mockReleasePacientEditLock({ pacientId: 1, onRequest: onRelease }),
+      ]);
 
       await userEvent.click(
         await screen.findByRole('button', { name: 'Nová série' })
       );
-      await userEvent.click(screen.getByRole('button', { name: 'Zrušit' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Zrušit' })
+      );
 
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(onRelease).toHaveBeenCalledOnce());
+      expect(screen.getByRole('button', { name: 'Nová série' })).toBeEnabled();
+    });
+
+    it('should say who is editing the patient and open nothing when the patient is locked', async () => {
+      renderDetail(4, [
+        mockGetPacientDetail({
+          result: mockPacientDetail({ pacientID: 4, serie: [] }),
+        }),
+        mockAcquirePacientEditLock({
+          pacientId: 4,
+          ...mockPacientLockedBy('Novák Jan'),
+        }),
+      ]);
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Nová série' })
+      );
+
+      expect(
+        await screen.findByText('Pacienta právě upravuje Novák Jan.')
+      ).toBeVisible();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('should close the dialog and say who is editing the patient when the lock is lost while saving', async () => {
+      const pacient = mockPacientDetail({ pacientID: 4, serie: [] });
+      renderDetail(4, [
+        mockGetPacientDetail({ result: pacient }),
+        mockAcquirePacientEditLock({ pacientId: 4 }),
+        mockGetPacientDetail({ result: pacient }),
+        mockCreateSerie(mockPacientLockedBy('Horáková Eva')),
+      ]);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Nová série' })
+      );
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Uložit' })
+      );
+
+      expect(
+        await screen.findByText('Pacienta právě upravuje Horáková Eva.')
+      ).toBeVisible();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });

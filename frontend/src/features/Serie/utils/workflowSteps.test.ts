@@ -99,7 +99,11 @@ describe('workflowSteps', () => {
           stepZahajeni: {
             done: true,
             datum: '2026-03-20',
-            uzivatel: { uzivatelID: 2, fullName: 'Dvořák Karel', role: 'Lekar' },
+            uzivatel: {
+              uzivatelID: 2,
+              fullName: 'Dvořák Karel',
+              role: 'Lekar',
+            },
             datumCas: '2026-03-20T09:30:00',
           },
         })

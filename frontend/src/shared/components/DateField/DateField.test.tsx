@@ -69,4 +69,19 @@ describe('DateField', () => {
       expect(onChange).toHaveBeenLastCalledWith(undefined);
     });
   });
+
+  it('should not accept a date while it is disabled', () => {
+    renderWithProviders(
+      <DateField
+        id="ct-sim"
+        labelText="CT Sim datum"
+        value="2026-03-09"
+        disabled
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByLabelText('CT Sim datum')).toBeDisabled();
+    expect(screen.getByLabelText('CT Sim datum')).toHaveValue('09.03.2026');
+  });
 });

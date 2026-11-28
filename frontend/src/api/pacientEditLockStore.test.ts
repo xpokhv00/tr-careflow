@@ -57,9 +57,9 @@ describe('pacientEditLockStore', () => {
       pacientEditLockStore.reserve(lock, vi.fn());
       pacientEditLockStore.confirm(lock);
 
-      expect(
-        pacientEditLockStore.release({ patientId: 7, token: 'abc' })
-      ).toBe(false);
+      expect(pacientEditLockStore.release({ patientId: 7, token: 'abc' })).toBe(
+        false
+      );
 
       expect(pacientEditLockStore.get()).toBe(lock);
     });

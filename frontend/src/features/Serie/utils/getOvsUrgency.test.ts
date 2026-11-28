@@ -20,7 +20,7 @@ describe('getOvsUrgency', () => {
   );
 
   it('should not rate a series whose workflow is finished', () => {
-    const workflow = mockWorkflow({ completedSteps: 5, totalSteps: 5 });
+    const workflow = mockWorkflow({ completedSteps: 4, totalSteps: 4 });
 
     expect(getOvsUrgency({ ovs: '2026-03-01', workflow }, today)).toBe('none');
   });

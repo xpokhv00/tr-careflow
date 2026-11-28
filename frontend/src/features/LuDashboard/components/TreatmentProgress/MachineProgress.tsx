@@ -7,7 +7,10 @@ import styles from './TreatmentProgress.module.scss';
 const IDLE_PROGRESS_MAX = 1;
 
 type MachineProgressProps = {
-  machine: LuDashboardMachine;
+  machine: Pick<
+    LuDashboardMachine,
+    'machineId' | 'completedPatients' | 'remainingPatients'
+  >;
 };
 
 export const MachineProgress: React.FC<MachineProgressProps> = ({

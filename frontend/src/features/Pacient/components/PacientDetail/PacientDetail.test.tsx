@@ -59,9 +59,9 @@ describe('PacientDetail', () => {
       'C1',
       '02.03.2026',
       '20.03.2026',
-      '3/5',
+      '3/4',
     ]);
-    expect(getCells('C2')).toEqual(['', 'C2', '–', '–', '0/5']);
+    expect(getCells('C2')).toEqual(['', 'C2', '–', '–', '0/4']);
   });
 
   it('should say the patient has no series', () => {
@@ -177,6 +177,22 @@ describe('PacientDetail', () => {
     expect(onCreateSerie).toHaveBeenCalledOnce();
   });
 
+  it('should say who is editing the patient when the lock could not be taken', () => {
+    renderDetail(mockPacientDetail(), {
+      lockFailure: { reason: 'heldByOther', holder: 'Novák Jan' },
+    });
+
+    expect(
+      screen.getByText('Pacienta právě upravuje Novák Jan.')
+    ).toBeVisible();
+  });
+
+  it('should not allow creating a series while it is disabled', () => {
+    renderDetail(mockPacientDetail(), { isCreateSerieDisabled: true });
+
+    expect(screen.getByRole('button', { name: 'Nová série' })).toBeDisabled();
+  });
+
   it('should ask to close the detail', async () => {
     const onClose = vi.fn();
     renderDetail(mockPacientDetail(), { onClose });
@@ -199,6 +215,8 @@ function renderDetail(
       expandedSerieId={undefined}
       expandedKurzy={undefined}
       hasKurzyError={false}
+      lockFailure={undefined}
+      isCreateSerieDisabled={false}
       onClose={vi.fn()}
       onCreateSerie={vi.fn()}
       onToggleKurzy={vi.fn()}

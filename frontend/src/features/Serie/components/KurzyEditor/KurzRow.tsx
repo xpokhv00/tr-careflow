@@ -45,10 +45,16 @@ export const KurzRow: React.FC<KurzRowProps> = ({
   const { t } = useSerieTranslation();
   const { kurzID: id, name } = kurz;
 
+  const handleChange = (changes: KurzChanges): void => {
+    if (isEditable) {
+      onChange(changes);
+    }
+  };
+
   const handleNameBlur = (event: React.FocusEvent<HTMLInputElement>): void => {
     const nextName = event.target.value.trim();
     if (nextName !== '' && nextName !== name) {
-      onChange({ name: nextName });
+      handleChange({ name: nextName });
     }
   };
 
@@ -77,7 +83,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           readOnly={!isEditable}
           options={options.lokality}
           value={kurz.lokalitaID}
-          onChange={(lokalitaId) => onChange({ lokalitaID: lokalitaId })}
+          onChange={(lokalitaId) => handleChange({ lokalitaID: lokalitaId })}
         />
       </TableCell>
       <TableCell className={styles.fieldCell}>
@@ -90,7 +96,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           readOnly={!isEditable}
           options={options.techniky}
           value={kurz.technikaID}
-          onChange={(technikaId) => onChange({ technikaID: technikaId })}
+          onChange={(technikaId) => handleChange({ technikaID: technikaId })}
         />
       </TableCell>
       <TableCell className={styles.fieldCell}>
@@ -103,7 +109,9 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           readOnly={!isEditable}
           options={options.urychlovace}
           value={kurz.urychlovacID}
-          onChange={(urychlovacId) => onChange({ urychlovacID: urychlovacId })}
+          onChange={(urychlovacId) =>
+            handleChange({ urychlovacID: urychlovacId })
+          }
         />
       </TableCell>
       <TableCell>
@@ -113,7 +121,9 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           hideLabel
           readOnly={!isEditable}
           checked={kurz.naplanovano}
-          onChange={(_event, { checked }) => onChange({ naplanovano: checked })}
+          onChange={(_event, { checked }) =>
+            handleChange({ naplanovano: checked })
+          }
         />
       </TableCell>
       <TableCell>
@@ -124,7 +134,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           readOnly={!isEditable}
           checked={kurz.overeno}
           disabled={!canBeVerified}
-          onChange={(_event, { checked }) => onChange({ overeno: checked })}
+          onChange={(_event, { checked }) => handleChange({ overeno: checked })}
         />
       </TableCell>
       <TableCell>

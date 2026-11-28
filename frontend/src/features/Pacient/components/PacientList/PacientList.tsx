@@ -1,5 +1,6 @@
 import { DataTableSkeleton, Stack } from '@carbon/react';
 import type { Uzivatel } from '../../../../api/codebooks';
+import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { SerieListItem } from '../../../../api/serie';
 import type { PagedResult } from '../../../../api/types';
 import { usePacientTranslation } from '../../../../i18n/hooks';
@@ -7,6 +8,7 @@ import { ErrorNotification } from '../../../../shared/components/ErrorNotificati
 import { TablePagination } from '../../../../shared/components/TablePagination/TablePagination';
 import type { SeriePaging } from '../../../Serie/utils/serieFilters';
 import type { PacientFilterValues } from '../../utils/pacientFilters';
+import { PacientEditLockNotification } from '../PacientEditLockNotification/PacientEditLockNotification';
 import { PacientFilters } from './PacientFilters';
 import styles from './PacientList.module.scss';
 import { PacientTable } from './PacientTable';
@@ -21,6 +23,7 @@ type PacientListProps = {
   lekari: Array<Uzivatel>;
   result: PagedResult<SerieListItem> | undefined;
   selectedPacientId: number | undefined;
+  lockFailure: PacientEditLockFailure | undefined;
   hasLoadError: boolean;
   onFiltersChange: (filters: PacientFilterValues) => void;
   onFiltersClear: () => void;
@@ -37,6 +40,7 @@ export const PacientList: React.FC<PacientListProps> = ({
   lekari,
   result,
   selectedPacientId,
+  lockFailure,
   hasLoadError,
   onFiltersChange,
   onFiltersClear,
@@ -56,6 +60,7 @@ export const PacientList: React.FC<PacientListProps> = ({
         onChange={onFiltersChange}
         onClear={onFiltersClear}
       />
+      {lockFailure && <PacientEditLockNotification failure={lockFailure} />}
       {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
       {!result && !hasLoadError && (
         <DataTableSkeleton

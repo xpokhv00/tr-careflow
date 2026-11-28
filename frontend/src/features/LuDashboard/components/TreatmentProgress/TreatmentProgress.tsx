@@ -8,7 +8,12 @@ import { MachineProgress } from './MachineProgress';
 
 type TreatmentProgressProps = {
   date: string;
-  machines: Array<LuDashboardMachine>;
+  machines: Array<
+    Pick<
+      LuDashboardMachine,
+      'machineId' | 'completedPatients' | 'remainingPatients'
+    >
+  >;
 };
 
 export const TreatmentProgress: React.FC<TreatmentProgressProps> = ({

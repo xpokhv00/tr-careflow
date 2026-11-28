@@ -12,13 +12,15 @@ import { renderHookWithProviders } from '../test/renderWithProviders';
 import { server } from '../test/server';
 import { apiClient } from './client';
 import { usePacientEditLock } from './pacientEditLock';
-import type { PacientEditLockControl } from './pacientEditLock';
 import { pacientEditLockStore } from './pacientEditLockStore';
 
 const RENEWAL_INTERVAL_MS = 20_000;
 const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-type LockHook = RenderHookResult<PacientEditLockControl, undefined>;
+type LockHook = RenderHookResult<
+  ReturnType<typeof usePacientEditLock>,
+  undefined
+>;
 
 describe('usePacientEditLock', () => {
   it('should hold no lock until one is acquired', () => {
@@ -221,7 +223,9 @@ describe('usePacientEditLock', () => {
       });
       await act(() => result.current.acquire(7, { onLost }));
 
-      await act(() => apiClient.post('/serie/5/archive').catch(() => undefined));
+      await act(() =>
+        apiClient.post('/serie/5/archive').catch(() => undefined)
+      );
 
       expect(onLost).toHaveBeenCalledOnce();
       expect(result.current.isHeld).toBe(false);
@@ -247,7 +251,9 @@ describe('usePacientEditLock', () => {
       });
       await act(() => result.current.acquire(7));
 
-      await act(() => apiClient.post('/serie/5/archive').catch(() => undefined));
+      await act(() =>
+        apiClient.post('/serie/5/archive').catch(() => undefined)
+      );
 
       expect(result.current.failure).toEqual({ reason: 'expired' });
     });

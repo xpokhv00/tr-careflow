@@ -14,9 +14,9 @@ describe('suggestedNames', () => {
     });
 
     it('should ignore series that are not numbered', () => {
-      expect(
-        getNextSerieName([{ name: 'C1' }, { name: 'Paliativní' }])
-      ).toBe('C2');
+      expect(getNextSerieName([{ name: 'C1' }, { name: 'Paliativní' }])).toBe(
+        'C2'
+      );
     });
   });
 

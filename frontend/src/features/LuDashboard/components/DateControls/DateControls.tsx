@@ -30,7 +30,7 @@ export const DateControls: React.FC<DateControlsProps> = ({
       aria-label={t('DateControls')}
       className={styles.controls}
     >
-      <div>
+      <div className={styles.field}>
         <DateField
           id={DATE_FIELD_ID}
           labelText={t('DashboardDate')}
