@@ -311,7 +311,7 @@ export default function SerieObjectPage() {
         </ObjectPageSection>
 
         <ObjectPageSection titleText="Kurzy" id="kurzy">
-          <KurzyEditor serieId={serieId} />
+          <KurzyEditor key={serieId} serieId={serieId} serieName={serie.name} />
         </ObjectPageSection>
 
         <ObjectPageSection titleText="Audit" id="audit">

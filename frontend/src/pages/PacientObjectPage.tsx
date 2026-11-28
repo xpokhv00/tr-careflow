@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import {
   ObjectPage, ObjectPageSection, ObjectPageTitle,
   Label, Text, Button, BusyIndicator, MessageStrip,
@@ -8,9 +7,9 @@ import {
   AnalyticalTable, FlexBox,
   Dialog, Form, FormGroup, FormItem, Input, DatePicker
 } from '@ui5/webcomponents-react'
-import api from '../api/client'
+import { usePacientDetail } from '../api/pacient'
 import { useCreateSerie } from '../api/serie'
-import type { PacientDetailDto } from '../api/types'
+import { nextIdentifier } from '../components/nextIdentifier'
 
 interface NewSerieForm { name: string; ctSimDatum: string }
 const emptyForm = (): NewSerieForm => ({ name: '', ctSimDatum: '' })
@@ -21,20 +20,20 @@ export default function PacientObjectPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [form, setForm] = useState<NewSerieForm>(emptyForm())
 
-  const { data: pacient, isLoading, isError } = useQuery({
-    queryKey: ['pacienti', id],
-    queryFn: () => api.get<PacientDetailDto>(`/pacienti/${id}`).then(r => r.data),
-    enabled: !!id
-  })
+  const { data: pacient, isLoading, isError } = usePacientDetail(id)
 
   const createMutation = useCreateSerie()
 
-  const openCreate = () => { setForm(emptyForm()); setCreateOpen(true) }
+  const openCreate = () => {
+    createMutation.reset()
+    setForm({ ...emptyForm(), name: pacient ? nextIdentifier('C', pacient.serie) : '' })
+    setCreateOpen(true)
+  }
 
   const handleSave = async () => {
     const result = await createMutation.mutateAsync({
       pacientId: Number(id),
-      name: form.name,
+      name: form.name.trim(),
       ctSimDatum: form.ctSimDatum || null
     })
     setCreateOpen(false)

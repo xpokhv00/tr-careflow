@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import '@ui5/webcomponents-icons/dist/edit.js'
+import { nextIdentifier } from './nextIdentifier'
 import {
   Button, Label, Text, CheckBox, Input, Select, Option, FlexBox, BusyIndicator, Tag,
   Dialog, MessageStrip, TextArea
@@ -215,11 +216,12 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
   )
 }
 
-export default function KurzyEditor({ serieId }: { serieId: number }) {
+export default function KurzyEditor({ serieId, serieName }: { serieId: number; serieName: string }) {
   const [showArchived, setShowArchived] = useState(false)
+  const [newKurzName, setNewKurzName] = useState<string | null>(null)
 
-  const { data: active = [], isLoading } = useKurzList(serieId, false)
-  const { data: archived = [] } = useKurzList(serieId, true)
+  const { data: active = [], isLoading, isFetching: loadingActive, isError: activeError } = useKurzList(serieId, false)
+  const { data: archived = [], isFetching: loadingArchived, isError: archivedError } = useKurzList(serieId, true)
   const { data: lokality = [] } = useLokality()
   const { data: techniky = [] } = useTechniky()
   const { data: urychlovace = [] } = useUrychlovace()
@@ -229,17 +231,51 @@ export default function KurzyEditor({ serieId }: { serieId: number }) {
   const deleteMutation = useDeleteKurz(serieId)
   const restoreMutation = useRestoreKurz(serieId)
 
-  const handleAdd = () => createMutation.mutate({
-    serieId, name: 'Nový kurz', naplanovano: false, overeno: false
-  })
+  const openCreate = () => {
+    createMutation.reset()
+    setNewKurzName(activeError || archivedError ? '' : nextIdentifier(serieName.trim() + '.', [...active, ...archived]))
+  }
+
+  const handleAdd = () => {
+    const name = newKurzName?.trim()
+    if (!name || createMutation.isPending) return
+    createMutation.mutate(
+      { serieId, name, naplanovano: false, overeno: false },
+      { onSuccess: () => setNewKurzName(null) }
+    )
+  }
 
   if (isLoading) return <BusyIndicator active style={{ display: 'block', margin: '20px auto' }} />
 
   return (
     <FlexBox direction="Column" gap="12px">
+      <Dialog
+        open={newKurzName !== null}
+        headerText="Nový kurz"
+        initialFocus="new-kurz-name"
+        onBeforeClose={event => { if (createMutation.isPending) event.preventDefault() }}
+        onClose={() => setNewKurzName(null)}
+        footer={
+          <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
+            <Button disabled={createMutation.isPending} onClick={() => setNewKurzName(null)}>Zrušit</Button>
+            <Button design="Emphasized" disabled={createMutation.isPending || !newKurzName?.trim()} onClick={handleAdd}>
+              {createMutation.isPending ? 'Ukládání…' : 'Uložit'}
+            </Button>
+          </FlexBox>
+        }
+      >
+        <FlexBox direction="Column" gap="8px" style={{ width: 'min(320px, 75vw)' }}>
+          <Label for="new-kurz-name" required>Název kurzu</Label>
+          <Input id="new-kurz-name" value={newKurzName ?? ''} onInput={event => setNewKurzName(event.target.value)} />
+          {(activeError || archivedError) && (
+            <MessageStrip design="Information">Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.</MessageStrip>
+          )}
+          {createMutation.isError && <MessageStrip design="Negative">Kurz se nepodařilo uložit</MessageStrip>}
+        </FlexBox>
+      </Dialog>
       <FlexBox justifyContent="SpaceBetween" alignItems="Center">
         <Label style={{ fontWeight: 600 }}>Aktivní kurzy ({active.length})</Label>
-        <Button icon="add" design="Emphasized" onClick={handleAdd} disabled={createMutation.isPending}>
+        <Button icon="add" design="Emphasized" onClick={openCreate} disabled={createMutation.isPending || loadingActive || loadingArchived}>
           Přidat kurz
         </Button>
       </FlexBox>

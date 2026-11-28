@@ -8,9 +8,10 @@ import {
   Dialog, Form, FormGroup, FormItem
 } from '@ui5/webcomponents-react'
 import { useSerieList, useCreateSerie } from '../api/serie'
-import { usePacientPickerList } from '../api/pacient'
+import { usePacientDetail, usePacientPickerList } from '../api/pacient'
 import { useUzivatele } from '../api/codebooks'
 import { useSerieStatusAction } from '../components/useSerieStatusAction'
+import { nextIdentifier } from '../components/nextIdentifier'
 
 const PAGE_SIZE = 20
 
@@ -32,8 +33,8 @@ async function downloadWithAuth(path: string, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-interface NewSerieForm { pacientId: string; name: string; ctSimDatum: string }
-const emptyForm = (): NewSerieForm => ({ pacientId: '', name: '', ctSimDatum: '' })
+interface NewSerieForm { pacientId: string; name: string | null; ctSimDatum: string }
+const emptyForm = (): NewSerieForm => ({ pacientId: '', name: null, ctSimDatum: '' })
 
 type StavFilter = 'active' | 'all' | 'archived'
 
@@ -66,6 +67,9 @@ export default function SerieListPage() {
   const { data: fyzici = [] } = useUzivatele('Fyzik')
   const { data: pacienti = [] } = usePacientPickerList()
   const createMutation = useCreateSerie()
+  const { data: selectedPacient, isFetching: loadingSuggestion, isError: suggestionError } =
+    usePacientDetail(createOpen ? form.pacientId : undefined)
+  const serieName = form.name ?? (selectedPacient ? nextIdentifier('C', selectedPacient.serie) : '')
 
   const archivovano = filters.stav === 'active' ? false : filters.stav === 'archived' ? true : undefined
 
@@ -93,21 +97,25 @@ export default function SerieListPage() {
     setPage(1)
   }
 
-  const openCreate = () => { setForm(emptyForm()); setCreateOpen(true) }
+  const openCreate = () => {
+    createMutation.reset()
+    setForm(emptyForm())
+    setCreateOpen(true)
+  }
   const setField = (key: keyof NewSerieForm) => (val: string) =>
     setForm(prev => ({ ...prev, [key]: val }))
 
   const handleSave = async () => {
     const result = await createMutation.mutateAsync({
       pacientId: Number(form.pacientId),
-      name: form.name,
+      name: serieName.trim(),
       ctSimDatum: form.ctSimDatum || null
     })
     setCreateOpen(false)
     navigate(`/serie/${result.serieID}`)
   }
 
-  const canSave = form.pacientId && form.name.trim()
+  const canSave = form.pacientId && serieName.trim() && (form.name !== null || !loadingSuggestion)
 
   const { statusColumn, statusDialog } = useSerieStatusAction(target => {
     if (archivovano === target.archivovano && data?.items.length === 1) {
@@ -209,7 +217,9 @@ export default function SerieListPage() {
             <FormItem labelContent={<Label required>Pacient</Label>}>
               <Select
                 key={`pacient-${form.pacientId}`}
-                onChange={(e: any) => setField('pacientId')(e.detail.selectedOption.value)}
+                onChange={event => setForm(prev => ({
+                  ...prev, pacientId: event.detail.selectedOption.value ?? '', name: null
+                }))}
                 style={{ width: '100%' }}
               >
                 <Option value="" selected={form.pacientId === ''}>— vyberte pacienta —</Option>
@@ -222,12 +232,15 @@ export default function SerieListPage() {
             </FormItem>
             <FormItem labelContent={<Label required>Název série</Label>}>
               <Input
-                value={form.name}
+                value={serieName}
                 onInput={(e: any) => setField('name')(e.target.value)}
-                placeholder="např. C1"
+                placeholder={loadingSuggestion ? 'Načítání návrhu…' : 'např. C1'}
                 style={{ width: '100%' }}
               />
             </FormItem>
+            {suggestionError && (
+              <FormItem><MessageStrip design="Information">Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.</MessageStrip></FormItem>
+            )}
             <FormItem labelContent={<Label>CT Sim datum</Label>}>
               <DatePicker
                 key={`ctsim-${createOpen}`}
