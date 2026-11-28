@@ -3,6 +3,8 @@ import { isAxiosError } from 'axios'
 import api from '../api/client'
 import { patientEditSession, type PatientEditSession } from '../api/patientEditSession'
 
+const acquireTimeoutMs = 30000
+
 function createLeaseToken() {
   if (crypto.randomUUID) return crypto.randomUUID()
 
@@ -77,7 +79,7 @@ export function usePatientEditLock(scope?: string | number) {
     setWorking(true)
 
     try {
-      await api.put(leasePath(current), null, { params: { acquire: true }, timeout: 8000 })
+      await api.put(leasePath(current), null, { params: { acquire: true }, timeout: acquireTimeoutMs })
       if (session.current !== current) {
         void api.delete(leasePath(current)).catch(() => {})
         return false
