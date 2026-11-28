@@ -251,3 +251,38 @@ BEGIN
     CREATE NONCLUSTERED INDEX IX_ImportZaznam_RcCourse ON dbo.ImportZaznam (RodneCislo, CourseId);
 END
 GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'ImportDavka' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    -- History of received batches (one CSV file or one API request).
+    CREATE TABLE dbo.ImportDavka
+    (
+        ImportDavkaID           INT IDENTITY(1,1)   NOT NULL,
+        Zdroj                   NVARCHAR(100)       NOT NULL,
+        Typ                     NVARCHAR(10)        NOT NULL,
+        DavkaID                 NVARCHAR(200)       NOT NULL,
+        HashSouboru             NVARCHAR(64)        NULL,
+        PrijatoDatumCas         DATETIME2(0)        NOT NULL DEFAULT (SYSDATETIME()),
+        Stav                    NVARCHAR(20)        NOT NULL DEFAULT ('Prijato'),
+        PocetZaznamu            INT                 NOT NULL DEFAULT (0),
+        PocetNovych             INT                 NOT NULL DEFAULT (0),
+        PocetAktualizovanych    INT                 NOT NULL DEFAULT (0),
+        PocetIgnorovanych       INT                 NOT NULL DEFAULT (0),
+        PocetChyb               INT                 NOT NULL DEFAULT (0),
+        Chyba                   NVARCHAR(MAX)       NULL,
+        SouborAkce              NVARCHAR(500)       NULL,
+        CONSTRAINT PK_ImportDavka PRIMARY KEY CLUSTERED (ImportDavkaID),
+        CONSTRAINT CK_ImportDavka_Typ CHECK (Typ IN ('API', 'CSV')),
+        CONSTRAINT CK_ImportDavka_Stav CHECK (Stav IN ('Prijato', 'CastecneChyba', 'Chyba'))
+    );
+    CREATE NONCLUSTERED INDEX IX_ImportDavka_Prijato ON dbo.ImportDavka (PrijatoDatumCas);
+    CREATE NONCLUSTERED INDEX IX_ImportDavka_Hash ON dbo.ImportDavka (HashSouboru);
+END
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.ImportZaznam') AND name = 'ImportDavkaID')
+BEGIN
+    ALTER TABLE dbo.ImportZaznam ADD ImportDavkaID INT NULL
+        CONSTRAINT FK_ImportZaznam_Davka REFERENCES dbo.ImportDavka (ImportDavkaID);
+END
+GO

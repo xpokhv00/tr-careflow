@@ -21,6 +21,7 @@ public record ImportPrijemVysledekDto(
     string? Zprava);
 
 public record ImportPrijemDto(
+    int ImportDavkaID,
     string Zdroj,
     string DavkaID,
     int Prijato,
@@ -34,6 +35,7 @@ public record ImportZaznamDto(
     int ImportZaznamID,
     string Zdroj,
     string DavkaID,
+    int? ImportDavkaID,
     string RodneCislo,
     string LastName,
     string FirstName,
@@ -50,6 +52,24 @@ public record ImportZaznamDto(
     bool PacientExistuje,
     /// <summary>Preview for pending rows: that patient already has a serie with this name.</summary>
     bool SerieExistuje);
+
+/// <summary>One received batch (CSV file or API request) in the history.</summary>
+public record ImportDavkaDto(
+    int ImportDavkaID,
+    string Zdroj,
+    string Typ,
+    string DavkaID,
+    DateTime PrijatoDatumCas,
+    string Stav,
+    int PocetZaznamu,
+    int PocetNovych,
+    int PocetAktualizovanych,
+    int PocetIgnorovanych,
+    int PocetChyb,
+    string? Chyba,
+    string? SouborAkce,
+    /// <summary>How many rows of this batch are still waiting for confirmation.</summary>
+    int PocetCekajicich);
 
 /// <summary>Per-item outcome of confirming (processing) or rejecting import rows.</summary>
 public record ImportZpracovaniVysledekDto(

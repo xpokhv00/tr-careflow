@@ -1,0 +1,27 @@
+meta {
+  name: 6 Historie davek
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/v1/importy/davky
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~page: 1
+  ~pageSize: 50
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Historie přijatých dávek — CSV soubory ze sdílené složky i API požadavky:
+  kdy, zdroj, ID dávky, výsledek (počty), chyba a co se stalo se souborem.
+
+  CSV: soubory dej do src/RT-CareFlow.Api/import/vstup (kontrola každých 30 s).
+}

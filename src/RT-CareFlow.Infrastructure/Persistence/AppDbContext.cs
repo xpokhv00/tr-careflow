@@ -19,6 +19,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<LuAktivita> LuAktivity => Set<LuAktivita>();
     public DbSet<ApiKlic> ApiKlice => Set<ApiKlic>();
     public DbSet<ImportZaznam> ImportZaznamy => Set<ImportZaznam>();
+    public DbSet<ImportDavka> ImportDavky => Set<ImportDavka>();
 
     public new Task<int> SaveChangesAsync(CancellationToken ct = default) => base.SaveChangesAsync(ct);
 
@@ -165,6 +166,21 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.ZpracovanoDatumCas).HasColumnType("DATETIME2(0)");
             e.HasIndex(x => new { x.Stav, x.PrijatoDatumCas });
             e.HasIndex(x => new { x.RodneCislo, x.CourseId });
+        });
+
+        mb.Entity<ImportDavka>(e =>
+        {
+            e.ToTable("ImportDavka");
+            e.HasKey(x => x.ImportDavkaID);
+            e.Property(x => x.Zdroj).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Typ).HasMaxLength(10).IsRequired();
+            e.Property(x => x.DavkaID).HasMaxLength(200).IsRequired();
+            e.Property(x => x.HashSouboru).HasMaxLength(64);
+            e.Property(x => x.Stav).HasMaxLength(20).IsRequired();
+            e.Property(x => x.SouborAkce).HasMaxLength(500);
+            e.Property(x => x.PrijatoDatumCas).HasColumnType("DATETIME2(0)");
+            e.HasIndex(x => x.PrijatoDatumCas);
+            e.HasIndex(x => x.HashSouboru);
         });
     }
 

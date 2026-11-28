@@ -21,6 +21,9 @@ public static class DependencyInjection
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddHostedService<OutboxDispatcherService>();
 
+        services.Configure<CsvImportOptions>(config.GetSection(CsvImportOptions.Section));
+        services.AddHostedService<CsvImportService>();
+
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
             options.UseSqlServer(config.GetConnectionString("DefaultConnection"),

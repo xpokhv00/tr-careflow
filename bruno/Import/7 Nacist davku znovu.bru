@@ -1,0 +1,20 @@
+meta {
+  name: 7 Nacist davku znovu
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/importy/davky/1/znovu
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Chybný CSV soubor zůstává ve vstupní složce a znovu se nenačítá, dokud se nezmění jeho obsah.
+  Tímto požadavkem obsluha vynutí opakované načtení beze změny souboru (ID z "Historie davek").
+}

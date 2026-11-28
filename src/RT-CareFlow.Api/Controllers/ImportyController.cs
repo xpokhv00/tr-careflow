@@ -28,8 +28,22 @@ public class ImportyController : ControllerBase
         [FromQuery] string? stav = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
+        [FromQuery] int? importDavkaId = null,
         CancellationToken ct = default)
-        => Ok(await _sender.Send(new GetImportListQuery(stav, page, pageSize), ct));
+        => Ok(await _sender.Send(new GetImportListQuery(stav, page, pageSize, importDavkaId), ct));
+
+    /// <summary>History of received batches (CSV files and API requests) with their result and error.</summary>
+    [HttpGet("davky")]
+    public async Task<ActionResult<PagedResult<ImportDavkaDto>>> GetDavky(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 50,
+        CancellationToken ct = default)
+        => Ok(await _sender.Send(new GetImportDavkyQuery(page, pageSize), ct));
+
+    /// <summary>Re-reads a failed CSV file on the next folder check (after its cause was resolved).</summary>
+    [HttpPost("davky/{id:int}/znovu")]
+    public async Task<ActionResult<ImportDavkaDto>> ZnovuNacist(int id, CancellationToken ct)
+        => Ok(await _sender.Send(new ZnovuNacistDavkuCommand(id), ct));
 
     /// <summary>Confirms the selected records: creates patients and series according to the import rules.</summary>
     [HttpPost("zpracovat")]

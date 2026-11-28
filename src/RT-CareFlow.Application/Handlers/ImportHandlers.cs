@@ -60,6 +60,145 @@ public static class ImportParsing
         var dot = courseId.IndexOf('.');
         return dot > 0 ? courseId[..dot] : courseId;
     }
+
+    private static readonly string[] CsvColumns = ["PatientId", "LastName", "FirstName", "CourseId", "CtSimDate"];
+
+    /// <summary>
+    /// Parses a CSV batch file (header row + data rows, separated by ';' or ',').
+    /// Header: PatientId;LastName;FirstName;CourseId;CtSimDate (any order, case-insensitive).
+    /// Returns a file-level error when the file cannot be used at all; row-level problems are
+    /// left to <see cref="Parse"/> so they get logged per record.
+    /// </summary>
+    public static (List<ImportPacientItem> Polozky, string? Chyba) ParseCsv(string text)
+    {
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n')
+            .Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0)
+            .ToList();
+        if (lines.Count == 0)
+            return ([], "Soubor je prázdný");
+
+        var header = lines[0].TrimStart('﻿');
+        var sep = header.Count(c => c == ';') >= header.Count(c => c == ',') ? ';' : ',';
+        var cols = SplitCsv(header, sep);
+
+        var index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < cols.Count; i++) index.TryAdd(cols[i], i);
+        var chybi = CsvColumns.Where(c => !index.ContainsKey(c)).ToList();
+        if (chybi.Count > 0)
+            return ([], $"V hlavičce chybí sloupce: {string.Join(", ", chybi)} (očekáváno: {string.Join(sep, CsvColumns)})");
+        if (lines.Count == 1)
+            return ([], "Soubor neobsahuje žádné záznamy (jen hlavičku)");
+
+        var polozky = lines.Skip(1).Select(line =>
+        {
+            var v = SplitCsv(line, sep);
+            string? Get(string col) => index[col] < v.Count ? v[index[col]] : null;
+            return new ImportPacientItem(Get("PatientId"), Get("LastName"), Get("FirstName"), Get("CourseId"), Get("CtSimDate"));
+        }).ToList();
+
+        return (polozky, null);
+    }
+
+    /// <summary>Splits one CSV line; supports values in double quotes (with "" as an escaped quote).</summary>
+    private static List<string> SplitCsv(string line, char sep)
+    {
+        var result = new List<string>();
+        var sb = new System.Text.StringBuilder();
+        var inQuotes = false;
+        for (var i = 0; i < line.Length; i++)
+        {
+            var c = line[i];
+            if (inQuotes)
+            {
+                if (c == '"' && i + 1 < line.Length && line[i + 1] == '"') { sb.Append('"'); i++; }
+                else if (c == '"') inQuotes = false;
+                else sb.Append(c);
+            }
+            else if (c == '"') inQuotes = true;
+            else if (c == sep) { result.Add(sb.ToString().Trim()); sb.Clear(); }
+            else sb.Append(c);
+        }
+        result.Add(sb.ToString().Trim());
+        return result;
+    }
+}
+
+public class ZalogovatChybnouDavkuHandler : IRequestHandler<ZalogovatChybnouDavkuCommand, int>
+{
+    private readonly IAppDbContext _db;
+    public ZalogovatChybnouDavkuHandler(IAppDbContext db) => _db = db;
+
+    public async Task<int> Handle(ZalogovatChybnouDavkuCommand cmd, CancellationToken ct)
+    {
+        var davka = new ImportDavka
+        {
+            Zdroj = cmd.Zdroj, Typ = cmd.Typ, DavkaID = cmd.DavkaId, HashSouboru = cmd.HashSouboru,
+            PrijatoDatumCas = DateTime.UtcNow, Stav = ImportDavkaStav.Chyba, Chyba = cmd.Chyba
+        };
+        _db.ImportDavky.Add(davka);
+        await _db.SaveChangesAsync(ct);
+        return davka.ImportDavkaID;
+    }
+}
+
+public class ZnovuNacistDavkuHandler : IRequestHandler<ZnovuNacistDavkuCommand, ImportDavkaDto>
+{
+    private readonly IAppDbContext _db;
+    public ZnovuNacistDavkuHandler(IAppDbContext db) => _db = db;
+
+    public async Task<ImportDavkaDto> Handle(ZnovuNacistDavkuCommand cmd, CancellationToken ct)
+    {
+        var d = await _db.ImportDavky.FirstOrDefaultAsync(x => x.ImportDavkaID == cmd.ImportDavkaId, ct)
+            ?? throw new KeyNotFoundException($"Dávka {cmd.ImportDavkaId} neexistuje");
+
+        // The folder watcher skips files whose hash matches a logged batch. Forgetting the hash
+        // makes it read the (still present) file again on the next check. Rows already received
+        // are not duplicated — receiving is idempotent.
+        if (d.Typ == "CSV" && d.HashSouboru is not null)
+        {
+            d.HashSouboru = null;
+            d.SouborAkce = "Naplánováno opakované načtení — soubor bude načten při další kontrole složky";
+            await _db.SaveChangesAsync(ct);
+        }
+
+        var cekajici = await _db.ImportZaznamy.CountAsync(z => z.ImportDavkaID == d.ImportDavkaID && z.Stav == ImportStav.Prijato, ct);
+        return GetImportDavkyHandler.ToDto(d, cekajici);
+    }
+}
+
+public class GetImportDavkyHandler : IRequestHandler<GetImportDavkyQuery, PagedResult<ImportDavkaDto>>
+{
+    private readonly IAppDbContext _db;
+    public GetImportDavkyHandler(IAppDbContext db) => _db = db;
+
+    public async Task<PagedResult<ImportDavkaDto>> Handle(GetImportDavkyQuery q, CancellationToken ct)
+    {
+        var page = Math.Max(1, q.Page);
+        var pageSize = Math.Clamp(q.PageSize, 1, 500);
+        var query = _db.ImportDavky.AsNoTracking();
+        var total = await query.CountAsync(ct);
+        var items = await query
+            .OrderByDescending(d => d.PrijatoDatumCas).ThenByDescending(d => d.ImportDavkaID)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .ToListAsync(ct);
+
+        var ids = items.Select(d => d.ImportDavkaID).ToList();
+        var cekajici = await _db.ImportZaznamy.AsNoTracking()
+            .Where(z => z.ImportDavkaID != null && ids.Contains(z.ImportDavkaID.Value) && z.Stav == ImportStav.Prijato)
+            .GroupBy(z => z.ImportDavkaID!.Value)
+            .Select(g => new { Id = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
+
+        return new PagedResult<ImportDavkaDto>(
+            items.Select(d => ToDto(d, cekajici.GetValueOrDefault(d.ImportDavkaID))).ToList(), total, page, pageSize);
+    }
+
+    internal static ImportDavkaDto ToDto(ImportDavka d, int cekajici) => new(
+        d.ImportDavkaID, d.Zdroj, d.Typ, d.DavkaID, d.PrijatoDatumCas, d.Stav,
+        d.PocetZaznamu, d.PocetNovych, d.PocetAktualizovanych, d.PocetIgnorovanych, d.PocetChyb,
+        d.Chyba, d.SouborAkce, cekajici);
 }
 
 public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, ImportPrijemDto>
@@ -73,6 +212,15 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
         int prijato = 0, aktualizovano = 0, ignorovano = 0, chybne = 0;
         var now = DateTime.UtcNow;
 
+        // Batch log row first, so every received record can point to the batch it came in.
+        var davka = new ImportDavka
+        {
+            Zdroj = cmd.Zdroj, Typ = cmd.Typ, DavkaID = cmd.DavkaId, HashSouboru = cmd.HashSouboru,
+            PrijatoDatumCas = now, Stav = ImportDavkaStav.Prijato, PocetZaznamu = cmd.Polozky.Count
+        };
+        _db.ImportDavky.Add(davka);
+        await _db.SaveChangesAsync(ct);
+
         foreach (var item in cmd.Polozky)
         {
             var p = ImportParsing.Parse(item);
@@ -83,7 +231,7 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
                 // Invalid data is still logged so the operator can see what arrived and why it failed.
                 var err = new ImportZaznam
                 {
-                    Zdroj = cmd.Zdroj, DavkaID = cmd.DavkaId,
+                    Zdroj = cmd.Zdroj, DavkaID = cmd.DavkaId, ImportDavkaID = davka.ImportDavkaID,
                     RodneCislo = Truncate(p.RodneCislo, 20), LastName = p.LastName, FirstName = p.FirstName,
                     CourseId = p.CourseId, CtSimDatum = p.CtSimDatum,
                     Stav = ImportStav.Chyba, Vysledek = string.Join("; ", p.Chyby),
@@ -111,6 +259,7 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
                 existing.CtSimDatum = p.CtSimDatum;
                 existing.Zdroj = cmd.Zdroj;
                 existing.DavkaID = cmd.DavkaId;
+                existing.ImportDavkaID = davka.ImportDavkaID;
                 existing.PrijatoDatumCas = now;
                 existing.Payload = payload;
                 await _db.SaveChangesAsync(ct);
@@ -130,7 +279,7 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
 
             var zaznam = new ImportZaznam
             {
-                Zdroj = cmd.Zdroj, DavkaID = cmd.DavkaId,
+                Zdroj = cmd.Zdroj, DavkaID = cmd.DavkaId, ImportDavkaID = davka.ImportDavkaID,
                 RodneCislo = p.RodneCislo, LastName = p.LastName, FirstName = p.FirstName,
                 CourseId = p.CourseId, CtSimDatum = p.CtSimDatum,
                 Stav = ImportStav.Prijato, PrijatoDatumCas = now, Payload = payload
@@ -141,7 +290,18 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
             prijato++;
         }
 
-        return new ImportPrijemDto(cmd.Zdroj, cmd.DavkaId, prijato, aktualizovano, ignorovano, chybne, vysledky);
+        davka.PocetNovych = prijato;
+        davka.PocetAktualizovanych = aktualizovano;
+        davka.PocetIgnorovanych = ignorovano;
+        davka.PocetChyb = chybne;
+        if (chybne > 0)
+        {
+            davka.Stav = chybne == cmd.Polozky.Count ? ImportDavkaStav.Chyba : ImportDavkaStav.CastecneChyba;
+            davka.Chyba = $"{chybne} z {cmd.Polozky.Count} záznamů obsahuje chybu — viz záznamy ve stavu Chyba";
+        }
+        await _db.SaveChangesAsync(ct);
+
+        return new ImportPrijemDto(davka.ImportDavkaID, cmd.Zdroj, cmd.DavkaId, prijato, aktualizovano, ignorovano, chybne, vysledky);
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
@@ -323,6 +483,8 @@ public class GetImportListHandler : IRequestHandler<GetImportListQuery, PagedRes
         var query = _db.ImportZaznamy.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(q.Stav))
             query = query.Where(z => z.Stav == q.Stav);
+        if (q.ImportDavkaId.HasValue)
+            query = query.Where(z => z.ImportDavkaID == q.ImportDavkaId);
 
         var page = Math.Max(1, q.Page);
         var pageSize = Math.Clamp(q.PageSize, 1, 500);
@@ -350,7 +512,7 @@ public class GetImportListHandler : IRequestHandler<GetImportListQuery, PagedRes
             var serieName = ImportParsing.SerieName(z.CourseId);
             var serieExistuje = pac is not null && serie.Any(s => s.PacientID == pac.PacientID && s.Name == serieName);
             return new ImportZaznamDto(
-                z.ImportZaznamID, z.Zdroj, z.DavkaID, z.RodneCislo, z.LastName, z.FirstName, z.CourseId,
+                z.ImportZaznamID, z.Zdroj, z.DavkaID, z.ImportDavkaID, z.RodneCislo, z.LastName, z.FirstName, z.CourseId,
                 z.CtSimDatum, z.Stav, z.Vysledek, z.PrijatoDatumCas, z.ZpracovanoDatumCas, z.ZpracovalKym,
                 z.PacientID, z.SerieID, pac is not null, serieExistuje);
         }).ToList();

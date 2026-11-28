@@ -12,6 +12,8 @@ public class ImportZaznam
     public string Zdroj { get; set; } = default!;
     /// <summary>Batch or request identifier (file name, X-Request-Id header, or generated).</summary>
     public string DavkaID { get; set; } = default!;
+    /// <summary>The batch (file / API request) this row last arrived in.</summary>
+    public int? ImportDavkaID { get; set; }
 
     public string RodneCislo { get; set; } = default!;
     public string LastName { get; set; } = default!;
