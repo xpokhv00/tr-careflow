@@ -54,6 +54,8 @@ export interface KurzDto {
   overeno: boolean
   aktivni: boolean
   note?: string
+  /** Prescribed number of fractions (treatment days); empty = not decided yet. */
+  pocetFrakci?: number
 }
 
 export interface SerieDetailDto extends SerieListItemDto {

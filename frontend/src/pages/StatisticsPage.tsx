@@ -6,6 +6,7 @@ import {
 import { BarChart } from '@ui5/webcomponents-react-charts'
 import { useStatistics, usePlanStatistics } from '../api/statistics'
 import type { StatItem } from '../api/types'
+import VytizeniPristroju from '../components/VytizeniPristroju'
 
 const TOP_LIMIT = 10
 
@@ -124,7 +125,7 @@ export default function StatisticsPage() {
   const [od, setOd] = useState('')
   const [doDate, setDoDate] = useState('')
   const [resetKey, setResetKey] = useState(0)
-  const [view, setView] = useState<'plan' | 'pristroje'>('plan')
+  const [view, setView] = useState<'plan' | 'pristroje' | 'vytizeni'>('plan')
   const [typ, setTyp] = useState<'fyzici' | 'lekari'>('fyzici')
 
   const { data: statsData, isLoading: statsLoading, isError: statsError } = useStatistics({
@@ -165,6 +166,7 @@ export default function StatisticsPage() {
           <SegmentedButton onSelectionChange={(e: any) => setView(e.detail.selectedItems[0]?.dataset.key ?? 'plan')}>
             <SegmentedButtonItem data-key="plan" selected={view === 'plan'}>Plány – statistika</SegmentedButtonItem>
             <SegmentedButtonItem data-key="pristroje" selected={view === 'pristroje'}>Přístroje & Lokality</SegmentedButtonItem>
+            <SegmentedButtonItem data-key="vytizeni" selected={view === 'vytizeni'}>Vytížení přístrojů</SegmentedButtonItem>
           </SegmentedButton>
 
           {view === 'plan' && (
@@ -196,6 +198,8 @@ export default function StatisticsPage() {
             )}
           </>
         )}
+
+        {view === 'vytizeni' && <VytizeniPristroju />}
       </div>
     </div>
   )

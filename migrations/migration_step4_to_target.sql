@@ -253,6 +253,15 @@ BEGIN
 END
 GO
 
+
+-- Prescribed number of fractions (treatment days) of a course; NULL = not decided yet.
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Kurz') AND name = 'PocetFrakci')
+BEGIN
+    ALTER TABLE dbo.Kurz ADD PocetFrakci INT NULL
+        CONSTRAINT CK_Kurz_PocetFrakci CHECK (PocetFrakci BETWEEN 1 AND 60);
+END
+GO
+
 -- 6. Add missing indexes if not present
 -- =========================================================
 

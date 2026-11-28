@@ -27,6 +27,8 @@ public class CreateKurzValidator : AbstractValidator<CreateKurzCommand>
     {
         RuleFor(x => x.SerieId).GreaterThan(0);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(255);
+        RuleFor(x => x.PocetFrakci).InclusiveBetween(1, 60).When(x => x.PocetFrakci.HasValue)
+            .WithMessage("Počet frakcí musí být 1–60");
     }
 }
 
@@ -36,6 +38,8 @@ public class UpdateKurzValidator : AbstractValidator<UpdateKurzCommand>
     {
         RuleFor(x => x.KurzId).GreaterThan(0);
         RuleFor(x => x.Name).NotEmpty().MaximumLength(255);
+        RuleFor(x => x.PocetFrakci).InclusiveBetween(1, 60).When(x => x.PocetFrakci.HasValue)
+            .WithMessage("Počet frakcí musí být 1–60");
     }
 }
 

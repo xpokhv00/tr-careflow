@@ -31,7 +31,8 @@ public static class KurzMapper
         k.TechnikaID, k.Technika?.Name,
         k.UrychlovacID, k.Urychlovac?.Name,
         k.Naplanovano, k.Overeno, k.Aktivni, k.Note,
-        k.VytvorenoKym, k.VytvorenoDatumCas, k.ZmenenoKym, k.ZmenenoDatumCas
+        k.VytvorenoKym, k.VytvorenoDatumCas, k.ZmenenoKym, k.ZmenenoDatumCas,
+        k.PocetFrakci
     );
 }
 

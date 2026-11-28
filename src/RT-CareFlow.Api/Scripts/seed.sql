@@ -47,3 +47,10 @@ BEGIN
         ('Marková',  'Petra', 'Fyzik',  'fyzik2',  1, 'petra.markova@nemocnice.cz', 'SYSTEM');
 END
 GO
+
+-- Link active linacs LU1–LU5 to their machine IDs in ARIA (e.g. LU3 → TrueBeam_LU3),
+-- used to match machine load from the ARIA appointment feed. Only fills empty values.
+UPDATE dbo.Urychlovac
+SET ExternalID = 'TrueBeam_' + Nazev
+WHERE Aktivni = 1 AND ExternalID IS NULL AND Nazev IN ('LU1', 'LU2', 'LU3', 'LU4', 'LU5');
+GO

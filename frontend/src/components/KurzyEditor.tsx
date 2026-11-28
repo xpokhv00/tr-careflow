@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import '@ui5/webcomponents-icons/dist/edit.js'
+import '@ui5/webcomponents-icons/dist/lightbulb.js'
 import { nextIdentifier } from './nextIdentifier'
 import {
   Button, Label, Text, CheckBox, Input, Select, Option, FlexBox, BusyIndicator, Tag,
@@ -11,6 +12,7 @@ import {
   type UpdateKurzRequest
 } from '../api/kurz'
 import type { KurzDto, LokalitaDto, TechnikaDto, UrychlovacDto } from '../api/types'
+import PristrojDoporuceniDialog from './PristrojDoporuceniDialog'
 
 const thStyle: React.CSSProperties = {
   padding: '8px 12px', textAlign: 'left',
@@ -19,6 +21,7 @@ const thStyle: React.CSSProperties = {
 const tdStyle: React.CSSProperties = { padding: '4px 8px', verticalAlign: 'middle' }
 
 interface RowProps {
+  serieId: number
   kurz: KurzDto
   lokality: LokalitaDto[]
   techniky: TechnikaDto[]
@@ -30,8 +33,9 @@ interface RowProps {
   saving: boolean
 }
 
-function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, onDelete, saving, updating }: RowProps) {
+function KurzRow({ serieId, kurz, lokality, techniky, urychlovace, onSave, onSaveNote, onDelete, saving, updating }: RowProps) {
   const [draft, setDraft] = useState(kurz)
+  const [doporuceniOpen, setDoporuceniOpen] = useState(false)
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
   const [noteSaving, setNoteSaving] = useState(false)
   const [noteError, setNoteError] = useState(false)
@@ -48,7 +52,8 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
     urychlovacId: d.urychlovacID ?? null,
     naplanovano: d.naplanovano,
     overeno: d.overeno,
-    note: d.note ?? null
+    note: d.note ?? null,
+    pocetFrakci: d.pocetFrakci ?? null
   })
 
   const commit = (patch: Partial<KurzDto>) => {
@@ -135,6 +140,38 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
             </Option>
           ))}
         </Select>
+        <Button design="Transparent" icon="lightbulb" style={{ marginTop: 2 }}
+          tooltip="Doporučit přístroj podle vytížení a typu léčby"
+          onClick={() => setDoporuceniOpen(true)}>
+          Doporučit
+        </Button>
+        {doporuceniOpen && (
+          <PristrojDoporuceniDialog
+            open
+            serieId={serieId}
+            technikaId={draft.technikaID ?? undefined}
+            pocetFrakci={draft.pocetFrakci ?? undefined}
+            vybranyId={draft.urychlovacID ?? undefined}
+            onClose={() => setDoporuceniOpen(false)}
+            onPick={(id, frakci) => commit({ urychlovacID: id, ...(frakci !== undefined && { pocetFrakci: frakci }) })}
+          />
+        )}
+      </td>
+      <td style={tdStyle}>
+        <Input
+          key={`frakce-${draft.kurzID}-${draft.pocetFrakci ?? ''}`}
+          type="Number"
+          value={draft.pocetFrakci?.toString() ?? ''}
+          placeholder="—"
+          title="Počet frakcí (dní ozařování) podle předpisu lékaře"
+          style={{ width: '100%' }}
+          onChange={(e: any) => {
+            const raw = String(e.target.value).trim()
+            const n = raw === '' ? undefined : Math.round(Number(raw))
+            if (n !== undefined && (!Number.isFinite(n) || n < 1 || n > 60)) return
+            if (n !== draft.pocetFrakci) commit({ pocetFrakci: n })
+          }}
+        />
       </td>
       <td style={{ ...tdStyle, textAlign: 'center' }}>
         <CheckBox
@@ -286,12 +323,13 @@ export default function KurzyEditor({ serieId, serieName }: { serieId: number; s
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--sapList_HeaderBackground)' }}>
-                <th style={{ ...thStyle, width: '18%' }}>Název</th>
-                <th style={{ ...thStyle, width: '16%' }}>Lokalita</th>
-                <th style={{ ...thStyle, width: '14%' }}>Technika</th>
+                <th style={{ ...thStyle, width: '16%' }}>Název</th>
+                <th style={{ ...thStyle, width: '14%' }}>Lokalita</th>
+                <th style={{ ...thStyle, width: '13%' }}>Technika</th>
                 <th style={{ ...thStyle, width: '14%' }}>Urychlovač</th>
-                <th style={{ ...thStyle, width: '9%', textAlign: 'center' }}>Naplánováno</th>
-                <th style={{ ...thStyle, width: '9%', textAlign: 'center' }}>Ověřeno</th>
+                <th style={{ ...thStyle, width: '7%' }} title="Počet frakcí (dní ozařování) podle předpisu lékaře">Frakce</th>
+                <th style={{ ...thStyle, width: '8%', textAlign: 'center' }}>Naplánováno</th>
+                <th style={{ ...thStyle, width: '8%', textAlign: 'center' }}>Ověřeno</th>
                 <th style={{ ...thStyle, width: '16%' }}>Poznámka</th>
                 <th style={{ ...thStyle, width: '4%' }}></th>
               </tr>
@@ -300,6 +338,7 @@ export default function KurzyEditor({ serieId, serieName }: { serieId: number; s
               {active.map(k => (
                 <KurzRow
                   key={k.kurzID}
+                  serieId={serieId}
                   kurz={k}
                   lokality={lokality}
                   techniky={techniky}
