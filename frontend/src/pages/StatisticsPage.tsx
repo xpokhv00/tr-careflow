@@ -8,8 +8,13 @@ import { BarChart } from '@ui5/webcomponents-react-charts'
 import { useStatistics } from '../api/statistics'
 import type { StatItem } from '../api/types'
 
+const TOP_LIMIT = 10
+
 function StatBlock({ title, items }: { title: string; items: StatItem[] }) {
+  const [expanded, setExpanded] = useState(false)
   const total = items.reduce((sum, i) => sum + i.count, 0)
+  const hasMore = items.length > TOP_LIMIT
+  const shown = expanded ? items : items.slice(0, TOP_LIMIT)
   return (
     <Card
       header={<CardHeader titleText={title} subtitleText={`Celkem: ${total}`} />}
@@ -21,10 +26,10 @@ function StatBlock({ title, items }: { title: string; items: StatItem[] }) {
           : (
             <>
               <BarChart
-                dataset={items}
+                dataset={shown}
                 dimensions={[{ accessor: 'label' }]}
                 measures={[{ accessor: 'count', label: 'Počet' }]}
-                style={{ height: Math.max(160, items.length * 34 + 40) }}
+                style={{ height: Math.max(160, shown.length * 34 + 40) }}
               />
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8 }}>
                 <thead>
@@ -34,7 +39,7 @@ function StatBlock({ title, items }: { title: string; items: StatItem[] }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map(i => (
+                  {shown.map(i => (
                     <tr key={i.label} style={{ borderBottom: '1px solid var(--sapList_BorderColor)' }}>
                       <td style={{ padding: '6px 10px' }}>{i.label}</td>
                       <td style={{ padding: '6px 10px', textAlign: 'right' }}>{i.count}</td>
@@ -42,6 +47,11 @@ function StatBlock({ title, items }: { title: string; items: StatItem[] }) {
                   ))}
                 </tbody>
               </table>
+              {hasMore && (
+                <Button design="Transparent" onClick={() => setExpanded(e => !e)} style={{ marginTop: 4 }}>
+                  {expanded ? 'Zobrazit méně' : `Zobrazit vše (${items.length})`}
+                </Button>
+              )}
             </>
           )}
       </div>
