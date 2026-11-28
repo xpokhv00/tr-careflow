@@ -11,6 +11,7 @@ public class LuAktivita
     public string? PatientFirstName { get; set; }
     public string? AppointmentStatus { get; set; }
     public string MachineId { get; set; } = default!;
+    public bool IsAriaFeedAppointment { get; set; }
     public int? OncologistSer { get; set; }
     public DateTime VytvorenoDatumCas { get; set; }
 }

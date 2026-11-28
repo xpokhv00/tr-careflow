@@ -107,3 +107,32 @@ export interface PlanStatisticsDto {
   rows: PlanStatRow[]
   total?: PlanStatRow
 }
+
+export interface LuDashboardKpisDto {
+  treatmentPatients: number
+  newSetups: number
+  pediatricPatients: number
+  stereotacticPatients: number
+  interruptedPatients: number
+}
+
+export interface LuDashboardDayDto {
+  date: string
+  patientCount: number
+  firstScheduledTime?: string
+  lastScheduledTime?: string
+}
+
+export interface LuDashboardMachineDto {
+  machineId: string
+  completedPatients: number
+  remainingPatients: number
+  days: LuDashboardDayDto[]
+}
+
+export interface LuDashboardDto {
+  date: string
+  dates: string[]
+  kpis: LuDashboardKpisDto
+  machines: LuDashboardMachineDto[]
+}

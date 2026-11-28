@@ -1,9 +1,11 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Application.Commands;
+using RT_CareFlow.Application.Common;
 using RT_CareFlow.Application.Mapping;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Infrastructure.Middleware;
@@ -74,23 +76,45 @@ public class PublicController : ControllerBase
 
     /// <summary>Inbound webhook: receives LU activity data from AriaWebAPI.</summary>
     [HttpPost("lu-aktivity")]
-    public async Task<IActionResult> PostLuAktivity([FromBody] LuAktivitaPayload[] payload, CancellationToken ct)
+    public async Task<IActionResult> PostLuAktivity(
+        [FromBody] LuAppointmentPayload?[] payload,
+        [FromServices] ILuAppointmentBatchWriter writer,
+        CancellationToken ct)
     {
         if (payload is null || payload.Length == 0)
             return BadRequest("Empty payload");
 
-        foreach (var item in payload)
+        if (payload.All(item => item is { UsesNewContract: false, AppointmentDateTime: not null }))
+            return await PostLegacyLuAktivity(payload, ct);
+
+        var (updates, errors) = LuAppointmentBatchValidator.Validate(payload);
+        if (errors.Count != 0)
+            return ValidationProblem(new ValidationProblemDetails(errors));
+
+        await writer.UpsertAsync(updates, ct);
+        return Accepted(new { count = payload.Length });
+    }
+
+    private async Task<IActionResult> PostLegacyLuAktivity(LuAppointmentPayload?[] payload, CancellationToken ct)
+    {
+        var activities = new List<RT_CareFlow.Domain.Entities.LuAktivita>(payload.Length);
+        foreach (var row in payload)
         {
-            var entity = new RT_CareFlow.Domain.Entities.LuAktivita
+            var item = row!;
+            if (!DateTime.TryParse(item.AppointmentDateTime, CultureInfo.InvariantCulture,
+                    DateTimeStyles.RoundtripKind, out var timestamp))
+                return BadRequest("Invalid appointment timestamp");
+
+            activities.Add(new RT_CareFlow.Domain.Entities.LuAktivita
             {
-                AppointmentDateTime = item.AppointmentDateTime,
-                ActivityName = item.ActivityName,
+                AppointmentDateTime = timestamp,
+                ActivityName = item.ActivityName!,
                 DimPatientID = item.DimPatientID.GetValueOrDefault(),
-                MachineId = item.MachineId
-            };
-            _db.LuAktivity.Add(entity);
+                MachineId = item.MachineId!
+            });
         }
 
+        _db.LuAktivity.AddRange(activities);
         await _db.SaveChangesAsync(ct);
         return Accepted(new { count = payload.Length });
     }
@@ -160,5 +184,3 @@ public class PublicController : ControllerBase
         public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
     }
 }
-
-public record LuAktivitaPayload(DateTime AppointmentDateTime, string? ActivityName, int? DimPatientID, string? MachineId);

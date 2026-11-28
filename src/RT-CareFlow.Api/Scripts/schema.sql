@@ -193,7 +193,7 @@ BEGIN
     CREATE TABLE dbo.LuAktivita
     (
         LuAktivitaID            INT IDENTITY(1,1)   NOT NULL,
-        AppointmentDateTime     DATETIME2(0)        NOT NULL,
+        AppointmentDateTime     DATETIME2(7)        NOT NULL,
         ActivityStartDateTime   DATETIME2(0)        NULL,
         ActivityEndDateTime     DATETIME2(0)        NULL,
         Nazev                   NVARCHAR(255)       NULL,
@@ -202,10 +202,32 @@ BEGIN
         AppointmentStatus       NVARCHAR(50)        NULL,
         MachineId               NVARCHAR(50)        NULL,
         OncologistSer           INT                 NULL,
+        IsAriaFeedAppointment   BIT                 NOT NULL CONSTRAINT DF_LuAktivita_IsAriaFeedAppointment DEFAULT (0),
         VytvorenoDatumCas       DATETIME2(0)        NOT NULL DEFAULT (SYSDATETIME()),
         CONSTRAINT PK_LuAktivita PRIMARY KEY CLUSTERED (LuAktivitaID)
     );
 END
+GO
+
+IF EXISTS (
+    SELECT 1 FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'dbo.LuAktivita') AND name = N'AppointmentDateTime' AND scale < 7
+)
+    ALTER TABLE dbo.LuAktivita ALTER COLUMN AppointmentDateTime DATETIME2(7) NOT NULL;
+GO
+
+IF COL_LENGTH(N'dbo.LuAktivita', N'IsAriaFeedAppointment') IS NULL
+    ALTER TABLE dbo.LuAktivita ADD IsAriaFeedAppointment BIT NOT NULL
+        CONSTRAINT DF_LuAktivita_IsAriaFeedAppointment DEFAULT (0);
+GO
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.LuAktivita') AND name = N'UX_LuAktivita_AriaAppointment'
+)
+    CREATE UNIQUE NONCLUSTERED INDEX UX_LuAktivita_AriaAppointment
+        ON dbo.LuAktivita (AppointmentDateTime, Nazev, DimPatientID, MachineId)
+        WHERE IsAriaFeedAppointment = 1;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'ApiKlic' AND schema_id = SCHEMA_ID('dbo'))

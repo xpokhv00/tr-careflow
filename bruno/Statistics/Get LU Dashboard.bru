@@ -1,0 +1,15 @@
+meta {
+  name: Get LU Dashboard
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/lu-dashboard?date=2026-11-10
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
