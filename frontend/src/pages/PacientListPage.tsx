@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import {
   DynamicPage, DynamicPageTitle, DynamicPageHeader,
   AnalyticalTable, Label, Input, Button, FlexBox,
@@ -101,9 +101,6 @@ export default function PacientListPage() {
         titleArea={
           <DynamicPageTitle
             heading={<Label style={{ fontSize: 20, fontWeight: 600 }}>Pacienti</Label>}
-            actionsBar={
-              <Button icon="add" design="Emphasized" onClick={openCreate}>Nový pacient</Button>
-            }
           />
         }
         headerArea={
@@ -124,6 +121,12 @@ export default function PacientListPage() {
             <AnalyticalTable
               data={data.items}
               columns={columns}
+              header={
+                <FlexBox justifyContent="SpaceBetween" alignItems="Center" style={{ width: '100%' }}>
+                  <Label style={{ fontWeight: 600 }}>Pacienti ({data.totalCount})</Label>
+                  <Button icon="add" design="Emphasized" onClick={openCreate}>Nový pacient</Button>
+                </FlexBox>
+              }
               onRowClick={(e: any) => navigate(`/pacienti/${e.detail.row.original.pacientID}`)}
               rowHeight={44}
               visibleRows={Math.min(data.items.length, PAGE_SIZE)}

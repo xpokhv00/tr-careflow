@@ -131,13 +131,8 @@ export default function SerieListPage() {
           <DynamicPageTitle
             heading={<Label style={{ fontSize: 20, fontWeight: 600 }}>Serie</Label>}
             actionsBar={
-              <FlexBox gap="8px">
-                <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
-                <Button icon="download" onClick={() => window.open('/api/v1/export/serie/xlsx')}>Export XLSX</Button>
-                <Button icon="download" onClick={() => window.open('/api/v1/export/serie/csv')}>Export CSV</Button>
-              </FlexBox>
+              <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
             }
-          />
         }
         headerArea={
           <DynamicPageHeader>
@@ -168,6 +163,16 @@ export default function SerieListPage() {
             <AnalyticalTable
               data={data.items}
               columns={columns}
+              header={
+                <FlexBox justifyContent="SpaceBetween" alignItems="Center" style={{ width: '100%' }}>
+                  <Label style={{ fontWeight: 600 }}>Serie ({data.totalCount})</Label>
+                  <FlexBox gap="4px">
+                    <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
+                    <Button icon="download" onClick={() => window.open('/api/v1/export/serie/xlsx')}>XLSX</Button>
+                    <Button icon="download" onClick={() => window.open('/api/v1/export/serie/csv')}>CSV</Button>
+                  </FlexBox>
+                </FlexBox>
+              }
               onRowClick={(e: any) => navigate(`/serie/${e.detail.row.original.serieID}`)}
               rowHeight={44}
               visibleRows={Math.min(data.items.length, PAGE_SIZE)}
