@@ -2,6 +2,20 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from './client'
 import type { PagedResult, SerieListItemDto, SerieDetailDto } from './types'
 
+export interface CreateSerieRequest {
+  pacientId: number
+  name: string
+  ctSimDatum?: string | null
+}
+
+export function useCreateSerie() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CreateSerieRequest) => api.post<SerieDetailDto>('/serie', data).then(r => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
+  })
+}
+
 export interface UpdateSerieRequest {
   name: string
   ctSimDatum?: string | null

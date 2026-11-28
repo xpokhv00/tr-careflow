@@ -1,9 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { ShellBar, SideNavigation, SideNavigationItem } from '@ui5/webcomponents-react'
 import { type ReactNode } from 'react'
-import SerieListPage from './pages/SerieListPage'
+import SerieShell from './pages/SerieShell'
 import SerieObjectPage from './pages/SerieObjectPage'
-import PacientListPage from './pages/PacientListPage'
+import PacientShell from './pages/PacientShell'
 import PacientObjectPage from './pages/PacientObjectPage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
@@ -53,13 +53,17 @@ function AppShell() {
             <SideNavigationItem text="Pacienti" icon="person-placeholder" href="/pacienti" />
           </SideNavigation>
         </div>
-        <div style={{ flex: 1, overflow: 'auto' }}>
+        <div style={{ flex: 1, overflow: 'hidden' }}>
           <Routes>
             <Route path="/" element={<Navigate to="/serie" replace />} />
-            <Route path="/serie" element={<RequireAuth><SerieListPage /></RequireAuth>} />
-            <Route path="/serie/:id" element={<RequireAuth><SerieObjectPage /></RequireAuth>} />
-            <Route path="/pacienti" element={<RequireAuth><PacientListPage /></RequireAuth>} />
-            <Route path="/pacienti/:id" element={<RequireAuth><PacientObjectPage /></RequireAuth>} />
+            <Route path="/serie" element={<RequireAuth><SerieShell /></RequireAuth>}>
+              <Route index element={null} />
+              <Route path=":id" element={<SerieObjectPage />} />
+            </Route>
+            <Route path="/pacienti" element={<RequireAuth><PacientShell /></RequireAuth>}>
+              <Route index element={null} />
+              <Route path=":id" element={<PacientObjectPage />} />
+            </Route>
           </Routes>
         </div>
       </div>

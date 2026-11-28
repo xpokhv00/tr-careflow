@@ -3,19 +3,45 @@ import { useNavigate } from 'react-router-dom'
 import {
   DynamicPage, DynamicPageTitle, DynamicPageHeader,
   AnalyticalTable, Label, Input, Button, FlexBox,
-  Tag, BusyIndicator, MessageStrip, Select, Option
+  Tag, BusyIndicator, MessageStrip, Select, Option,
+  Dialog, Form, FormGroup, FormItem, DatePicker
 } from '@ui5/webcomponents-react'
-import { useSerieList } from '../api/serie'
+import { useSerieList, useCreateSerie } from '../api/serie'
+import { usePacientPickerList } from '../api/pacient'
 
 const PAGE_SIZE = 20
+
+interface NewSerieForm { pacientId: string; name: string; ctSimDatum: string }
+const emptyForm = (): NewSerieForm => ({ pacientId: '', name: '', ctSimDatum: '' })
 
 export default function SerieListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [archivovano, setArchivovano] = useState<boolean | undefined>(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [form, setForm] = useState<NewSerieForm>(emptyForm())
 
   const { data, isLoading, isError } = useSerieList({ page, pageSize: PAGE_SIZE, search: search || undefined, archivovano })
+  const { data: pacienti = [] } = usePacientPickerList()
+  const createMutation = useCreateSerie()
+
+  const openCreate = () => { setForm(emptyForm()); setCreateOpen(true) }
+
+  const handleSave = async () => {
+    const result = await createMutation.mutateAsync({
+      pacientId: Number(form.pacientId),
+      name: form.name,
+      ctSimDatum: form.ctSimDatum || null
+    })
+    setCreateOpen(false)
+    navigate(`/serie/${result.serieID}`)
+  }
+
+  const setField = (key: keyof NewSerieForm) => (val: string) =>
+    setForm(prev => ({ ...prev, [key]: val }))
+
+  const canSave = form.pacientId && form.name.trim()
 
   const columns = [
     { Header: 'Pacient',    accessor: 'pacientFullName', minWidth: 180 },
@@ -46,59 +72,115 @@ export default function SerieListPage() {
   ]
 
   return (
-    <DynamicPage
-      titleArea={
-        <DynamicPageTitle
-          heading={<Label style={{ fontSize: 20, fontWeight: 600 }}>Serie</Label>}
-          actionsBar={
-            <FlexBox gap="8px">
-              <Button icon="download" onClick={() => window.open('/api/v1/export/serie/xlsx')}>Export XLSX</Button>
-              <Button icon="download" onClick={() => window.open('/api/v1/export/serie/csv')}>Export CSV</Button>
-            </FlexBox>
-          }
-        />
-      }
-      headerArea={
-        <DynamicPageHeader>
-          <FlexBox wrap="Wrap" gap="8px" alignItems="Center">
-            <Input
-              placeholder="Hledat pacienta, sérii..."
-              value={search}
-              onInput={(e: any) => { setSearch(e.target.value); setPage(1) }}
-              style={{ width: 280 }}
-            />
-            <Select onChange={(e: any) => {
-              const v = e.detail.selectedOption.value
-              setArchivovano(v === '' ? undefined : v === 'true')
-              setPage(1)
-            }}>
-              <Option value="false" selected>Aktivní</Option>
-              <Option value="">Vše</Option>
-              <Option value="true">Archivované</Option>
-            </Select>
+    <>
+      <Dialog
+        open={createOpen}
+        headerText="Nová série"
+        onClose={() => setCreateOpen(false)}
+        footer={
+          <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
+            {createMutation.isError && (
+              <Label style={{ color: 'var(--sapNegativeColor)', marginRight: 8 }}>Uložení se nezdařilo</Label>
+            )}
+            <Button onClick={() => setCreateOpen(false)}>Zrušit</Button>
+            <Button design="Emphasized" onClick={handleSave} disabled={createMutation.isPending || !canSave}>
+              {createMutation.isPending ? 'Ukládání…' : 'Uložit'}
+            </Button>
           </FlexBox>
-        </DynamicPageHeader>
-      }
-    >
-      {isLoading && <BusyIndicator active style={{ display: 'block', margin: '40px auto' }} />}
-      {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání dat</MessageStrip>}
-      {data && (
-        <>
-          <AnalyticalTable
-            data={data.items}
-            columns={columns}
-            onRowClick={(e: any) => navigate(`/serie/${e.detail.row.original.serieID}`)}
-            rowHeight={44}
-            visibleRows={Math.min(data.items.length, PAGE_SIZE)}
-            style={{ cursor: 'pointer' }}
+        }
+      >
+        <Form layout="S1 M1 L1" style={{ padding: 16, minWidth: 360 }}>
+          <FormGroup headerText="">
+            <FormItem labelContent={<Label required>Pacient</Label>}>
+              <Select
+                key={`pacient-${form.pacientId}`}
+                onChange={(e: any) => setField('pacientId')(e.detail.selectedOption.value)}
+                style={{ width: '100%' }}
+              >
+                <Option value="" selected={form.pacientId === ''}>— vyberte pacienta —</Option>
+                {pacienti.map(p => (
+                  <Option key={p.pacientID} value={String(p.pacientID)} selected={form.pacientId === String(p.pacientID)}>
+                    {p.fullName}
+                  </Option>
+                ))}
+              </Select>
+            </FormItem>
+            <FormItem labelContent={<Label required>Název série</Label>}>
+              <Input
+                value={form.name}
+                onInput={(e: any) => setField('name')(e.target.value)}
+                placeholder="např. C1"
+                style={{ width: '100%' }}
+              />
+            </FormItem>
+            <FormItem labelContent={<Label>CT Sim datum</Label>}>
+              <DatePicker
+                key={`ctsim-${createOpen}`}
+                value={form.ctSimDatum}
+                formatPattern="yyyy-MM-dd"
+                onChange={(e: any) => setField('ctSimDatum')(e.detail.value ?? '')}
+                style={{ width: '100%' }}
+              />
+            </FormItem>
+          </FormGroup>
+        </Form>
+      </Dialog>
+
+      <DynamicPage
+        titleArea={
+          <DynamicPageTitle
+            heading={<Label style={{ fontSize: 20, fontWeight: 600 }}>Serie</Label>}
+            actionsBar={
+              <FlexBox gap="8px">
+                <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
+                <Button icon="download" onClick={() => window.open('/api/v1/export/serie/xlsx')}>Export XLSX</Button>
+                <Button icon="download" onClick={() => window.open('/api/v1/export/serie/csv')}>Export CSV</Button>
+              </FlexBox>
+            }
           />
-          <FlexBox justifyContent="End" alignItems="Center" gap="8px" style={{ padding: '8px 16px' }}>
-            <Label>Strana {page} z {Math.ceil(data.totalCount / PAGE_SIZE)} ({data.totalCount} záznamů)</Label>
-            <Button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>‹ Předchozí</Button>
-            <Button disabled={page >= Math.ceil(data.totalCount / PAGE_SIZE)} onClick={() => setPage(p => p + 1)}>Další ›</Button>
-          </FlexBox>
-        </>
-      )}
-    </DynamicPage>
+        }
+        headerArea={
+          <DynamicPageHeader>
+            <FlexBox wrap="Wrap" gap="8px" alignItems="Center">
+              <Input
+                placeholder="Hledat pacienta, sérii..."
+                value={search}
+                onInput={(e: any) => { setSearch(e.target.value); setPage(1) }}
+                style={{ width: 280 }}
+              />
+              <Select onChange={(e: any) => {
+                const v = e.detail.selectedOption.value
+                setArchivovano(v === '' ? undefined : v === 'true')
+                setPage(1)
+              }}>
+                <Option value="false" selected>Aktivní</Option>
+                <Option value="">Vše</Option>
+                <Option value="true">Archivované</Option>
+              </Select>
+            </FlexBox>
+          </DynamicPageHeader>
+        }
+      >
+        {isLoading && <BusyIndicator active style={{ display: 'block', margin: '40px auto' }} />}
+        {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání dat</MessageStrip>}
+        {data && (
+          <>
+            <AnalyticalTable
+              data={data.items}
+              columns={columns}
+              onRowClick={(e: any) => navigate(`/serie/${e.detail.row.original.serieID}`)}
+              rowHeight={44}
+              visibleRows={Math.min(data.items.length, PAGE_SIZE)}
+              style={{ cursor: 'pointer' }}
+            />
+            <FlexBox justifyContent="End" alignItems="Center" gap="8px" style={{ padding: '8px 16px' }}>
+              <Label>Strana {page} z {Math.ceil(data.totalCount / PAGE_SIZE)} ({data.totalCount} záznamů)</Label>
+              <Button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>‹ Předchozí</Button>
+              <Button disabled={page >= Math.ceil(data.totalCount / PAGE_SIZE)} onClick={() => setPage(p => p + 1)}>Další ›</Button>
+            </FlexBox>
+          </>
+        )}
+      </DynamicPage>
+    </>
   )
 }
