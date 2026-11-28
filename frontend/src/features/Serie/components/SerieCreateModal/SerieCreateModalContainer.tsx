@@ -46,6 +46,7 @@ export const SerieCreateModalContainer: React.FC<
     setSelectedPacient(pacient);
     setSuggestion(NO_SUGGESTION);
     setIsPreparing(true);
+    createSerie.reset();
     await editLock.release();
     const isLocked =
       pacient !== undefined &&
@@ -69,7 +70,9 @@ export const SerieCreateModalContainer: React.FC<
       isPreparing={isPreparing}
       isSaving={createSerie.isPending}
       errorMessages={
-        createSerie.isError ? getApiErrorMessages(createSerie.error) : undefined
+        createSerie.isError && !editLock.failure
+          ? getApiErrorMessages(createSerie.error)
+          : undefined
       }
       onPacientChange={(pacient) => void preparePacient(pacient)}
       onRetryLock={() => void preparePacient(selectedPacient)}

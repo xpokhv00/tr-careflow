@@ -3,7 +3,8 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { apiClient, getData } from './client';
 import type { QueryOf, Schemas } from './types';
 
-const LU_DASHBOARD_KEYS = {
+export const LU_DASHBOARD_KEYS = {
+  all: ['luDashboard'],
   day: (params: LuDashboardParams) => ['luDashboard', 'day', params] as const,
 } as const;
 

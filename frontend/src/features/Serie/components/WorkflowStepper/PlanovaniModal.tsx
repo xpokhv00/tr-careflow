@@ -51,26 +51,24 @@ export const PlanovaniModal: React.FC<PlanovaniModalProps> = ({
       onRequestClose={onClose}
     >
       <Stack gap={6}>
-        <Stack orientation="horizontal" gap={5}>
-          <DateField
-            id="serie-planovani-date"
-            labelText={t('FieldDatumPlanovani')}
-            value={values.date}
-            onChange={(date) => setValues({ ...values, date })}
-          />
-          <TimePicker
-            id="serie-planovani-time"
-            labelText={t('FieldCasPlanovani')}
-            placeholder={t('TimePlaceholder')}
-            maxLength={TIME_MAX_LENGTH}
-            value={values.time}
-            invalid={values.time !== '' && !isTimeValid}
-            invalidText={t('TimeInvalid')}
-            onChange={(event) =>
-              setValues({ ...values, time: event.target.value })
-            }
-          />
-        </Stack>
+        <DateField
+          id="serie-planovani-date"
+          labelText={t('FieldDatumPlanovani')}
+          value={values.date}
+          onChange={(date) => setValues({ ...values, date })}
+        />
+        <TimePicker
+          id="serie-planovani-time"
+          labelText={t('FieldCasPlanovani')}
+          placeholder={t('TimePlaceholder')}
+          maxLength={TIME_MAX_LENGTH}
+          value={values.time}
+          invalid={values.time !== '' && !isTimeValid}
+          invalidText={t('TimeInvalid')}
+          onChange={(event) =>
+            setValues({ ...values, time: event.target.value })
+          }
+        />
         {errorMessages && (
           <ErrorNotification
             title={t('PlanovaniSaveFailed')}

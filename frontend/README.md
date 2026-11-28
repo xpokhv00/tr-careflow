@@ -1,8 +1,8 @@
 # RT-CareFlow frontend
 
 Web client of RT-CareFlow, the workflow application of a radiotherapy department. It tracks patients
-(Pacient) → series (Serie) → courses (Kurz) through five workflow steps (CT sim, stažení, konturace,
-zakreslení, plánování) and talks to the ASP.NET Core REST API under `/api/v1`. The UI is Czech.
+(Pacient) → series (Serie) → courses (Kurz) through four workflow stages (stažení, zakreslení, plánování,
+zahájení) and talks to the ASP.NET Core REST API under `/api/v1`. The UI is Czech.
 
 **Coding rules: [`docs/frontend-coding-guidelines.md`](../docs/frontend-coding-guidelines.md).** Read
 them before changing code; `src/features/Serie` is the reference implementation.

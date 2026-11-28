@@ -42,13 +42,14 @@ type PacientEditLockControl = PacientEditLockState & {
 type LockController = Pick<PacientEditLockControl, 'acquire' | 'release'> & {
   subscribe: (listener: () => void) => () => void;
   getState: () => PacientEditLockState;
+  connect: () => () => void;
 };
 
 export function usePacientEditLock(): PacientEditLockControl {
   const [controller] = useState(createLockController);
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
 
-  useEffect(() => () => void controller.release(), [controller]);
+  useEffect(() => controller.connect(), [controller]);
 
   return {
     ...state,
@@ -81,6 +82,24 @@ function createLockController(): LockController {
     notifyLost?.();
   };
 
+  const forgetFailure = (): void => {
+    if (!ownLock && state.failure) {
+      setState({ ...state, failure: undefined });
+    }
+  };
+
+  const release = async (): Promise<void> => {
+    const lock = ownLock;
+    if (!lock) {
+      return;
+    }
+    const wasHeld = giveUp(lock);
+    setState({ ...state, isAcquiring: false, isHeld: false });
+    if (wasHeld) {
+      await deleteLock(lock);
+    }
+  };
+
   const startRenewal = (lock: PacientEditLock): void => {
     let renewedAt = Date.now();
     renewalTimer = setInterval(() => {
@@ -109,21 +128,33 @@ function createLockController(): LockController {
       return () => listeners.delete(listener);
     },
     getState: () => state,
+    connect: () => {
+      // The message about a failed lock belongs to the latest attempt of this
+      // browser tab; an older one would contradict an edit that starts now.
+      const disconnect =
+        pacientEditLockStore.subscribeToAttempts(forgetFailure);
+      return () => {
+        disconnect();
+        void release();
+      };
+    },
     acquire: async (pacientId, { onLost } = {}) => {
       if (ownLock?.patientId === pacientId) {
         return state.isHeld;
-      }
-      if (!pacientEditLockStore.isFree()) {
-        setState({ ...state, failure: { reason: 'busy' } });
-        return false;
       }
       const lock: PacientEditLock = {
         patientId: pacientId,
         token: createUuid(),
       };
+      const isReserved = pacientEditLockStore.reserve(lock, (holder) =>
+        lose(lock, holder)
+      );
+      if (!isReserved) {
+        setState({ ...state, failure: { reason: 'busy' } });
+        return false;
+      }
       ownLock = lock;
       notifyLost = onLost;
-      pacientEditLockStore.reserve(lock, (holder) => lose(lock, holder));
       setState({ isAcquiring: true, isHeld: false, failure: undefined });
       try {
         await putLock(lock, { acquire: true });
@@ -143,17 +174,7 @@ function createLockController(): LockController {
       setState({ ...IDLE_STATE, isHeld: true });
       return true;
     },
-    release: async () => {
-      const lock = ownLock;
-      if (!lock) {
-        return;
-      }
-      const wasHeld = giveUp(lock);
-      setState({ ...state, isAcquiring: false, isHeld: false });
-      if (wasHeld) {
-        await deleteLock(lock);
-      }
-    },
+    release,
   };
 }
 

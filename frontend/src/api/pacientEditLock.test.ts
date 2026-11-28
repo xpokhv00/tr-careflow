@@ -98,7 +98,7 @@ describe('usePacientEditLock', () => {
         reason: 'heldByOther',
         holder: 'Novák Jan',
       });
-      expect(pacientEditLockStore.isFree()).toBe(true);
+      expect(pacientEditLockStore.get()).toBeUndefined();
     });
 
     it('should report that the lock is unavailable when the request fails', async () => {
@@ -110,7 +110,7 @@ describe('usePacientEditLock', () => {
 
       expect(isAcquired).toBe(false);
       expect(result.current.failure).toEqual({ reason: 'unavailable' });
-      expect(pacientEditLockStore.isFree()).toBe(true);
+      expect(pacientEditLockStore.get()).toBeUndefined();
     });
 
     it('should forget the failure of the previous attempt', async () => {
@@ -126,6 +126,51 @@ describe('usePacientEditLock', () => {
 
       expect(result.current.failure).toBeUndefined();
       expect(result.current.isHeld).toBe(true);
+    });
+
+    it('should make the other edits of this browser tab forget their failed attempts', async () => {
+      const { result } = renderHookWithProviders(
+        () => ({ first: usePacientEditLock(), second: usePacientEditLock() }),
+        {
+          mocks: [
+            mockAcquirePacientEditLock({
+              pacientId: 7,
+              ...mockPacientLockedBy('Novák Jan'),
+            }),
+            mockAcquirePacientEditLock({ pacientId: 7 }),
+          ],
+        }
+      );
+      await act(() => result.current.first.acquire(7));
+      expect(result.current.first.failure).toEqual({
+        reason: 'heldByOther',
+        holder: 'Novák Jan',
+      });
+
+      await act(() => result.current.second.acquire(7));
+
+      expect(result.current.first.failure).toBeUndefined();
+      expect(result.current.second.isHeld).toBe(true);
+    });
+
+    it('should keep only the refusal of the latest attempt while another edit holds a lock', async () => {
+      const { result } = renderHookWithProviders(
+        () => ({
+          holder: usePacientEditLock(),
+          first: usePacientEditLock(),
+          second: usePacientEditLock(),
+        }),
+        { mocks: [mockAcquirePacientEditLock({ pacientId: 7 })] }
+      );
+      await act(() => result.current.holder.acquire(7));
+      await act(() => result.current.first.acquire(7));
+      expect(result.current.first.failure).toEqual({ reason: 'busy' });
+
+      await act(() => result.current.second.acquire(8));
+
+      expect(result.current.first.failure).toBeUndefined();
+      expect(result.current.second.failure).toEqual({ reason: 'busy' });
+      expect(result.current.holder.isHeld).toBe(true);
     });
 
     it('should refuse while another edit of this browser tab holds a lock', async () => {
@@ -158,7 +203,7 @@ describe('usePacientEditLock', () => {
 
       expect(onRelease).toHaveBeenCalledOnce();
       expect(result.current.isHeld).toBe(false);
-      expect(pacientEditLockStore.isFree()).toBe(true);
+      expect(pacientEditLockStore.get()).toBeUndefined();
     });
 
     it('should request nothing when no lock is held', async () => {
@@ -208,7 +253,7 @@ describe('usePacientEditLock', () => {
       unmount();
 
       await vi.waitFor(() => expect(onRelease).toHaveBeenCalledOnce());
-      expect(pacientEditLockStore.isFree()).toBe(true);
+      expect(pacientEditLockStore.get()).toBeUndefined();
     });
   });
 
@@ -233,7 +278,7 @@ describe('usePacientEditLock', () => {
         reason: 'heldByOther',
         holder: 'Novák Jan',
       });
-      expect(pacientEditLockStore.isFree()).toBe(true);
+      expect(pacientEditLockStore.get()).toBeUndefined();
     });
 
     it('should report an expired lock when nobody else holds it', async () => {

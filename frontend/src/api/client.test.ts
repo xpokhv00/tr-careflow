@@ -146,7 +146,7 @@ describe('apiClient', () => {
           'Request failed with status code 401'
         );
 
-        expect(pacientEditLockStore.isFree()).toBe(true);
+        expect(pacientEditLockStore.get()).toBeUndefined();
       });
     });
   });

@@ -2,15 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { pacientEditLockStore } from './pacientEditLockStore';
 
 describe('pacientEditLockStore', () => {
-  it('should be free and have no lock until one is reserved', () => {
-    expect(pacientEditLockStore.isFree()).toBe(true);
+  it('should have no lock until one is reserved and confirmed', () => {
     expect(pacientEditLockStore.get()).toBeUndefined();
   });
 
-  it('should be taken by a reserved lock, which is not offered before it is confirmed', () => {
-    pacientEditLockStore.reserve({ patientId: 7, token: 'abc' }, vi.fn());
+  it('should accept a reservation, which is not offered before it is confirmed', () => {
+    const isReserved = pacientEditLockStore.reserve(
+      { patientId: 7, token: 'abc' },
+      vi.fn()
+    );
 
-    expect(pacientEditLockStore.isFree()).toBe(false);
+    expect(isReserved).toBe(true);
     expect(pacientEditLockStore.get()).toBeUndefined();
   });
 
@@ -31,16 +33,33 @@ describe('pacientEditLockStore', () => {
     expect(pacientEditLockStore.get()).toBeUndefined();
   });
 
+  it('should refuse a reservation while another lock is reserved or held', () => {
+    const lock = { patientId: 7, token: 'abc' };
+    pacientEditLockStore.reserve(lock, vi.fn());
+
+    expect(
+      pacientEditLockStore.reserve({ patientId: 8, token: 'def' }, vi.fn())
+    ).toBe(false);
+    pacientEditLockStore.confirm(lock);
+
+    expect(
+      pacientEditLockStore.reserve({ patientId: 8, token: 'def' }, vi.fn())
+    ).toBe(false);
+    expect(pacientEditLockStore.get()).toBe(lock);
+  });
+
   describe('when a lock is released', () => {
-    it('should be free again and say that a confirmed lock was held', () => {
+    it('should say that a confirmed lock was held and accept another reservation', () => {
       const lock = { patientId: 7, token: 'abc' };
       pacientEditLockStore.reserve(lock, vi.fn());
       pacientEditLockStore.confirm(lock);
 
       expect(pacientEditLockStore.release(lock)).toBe(true);
 
-      expect(pacientEditLockStore.isFree()).toBe(true);
       expect(pacientEditLockStore.get()).toBeUndefined();
+      expect(
+        pacientEditLockStore.reserve({ patientId: 8, token: 'def' }, vi.fn())
+      ).toBe(true);
     });
 
     it('should say that a lock which was only reserved was not held', () => {
@@ -49,7 +68,9 @@ describe('pacientEditLockStore', () => {
 
       expect(pacientEditLockStore.release(lock)).toBe(false);
 
-      expect(pacientEditLockStore.isFree()).toBe(true);
+      expect(
+        pacientEditLockStore.reserve({ patientId: 8, token: 'def' }, vi.fn())
+      ).toBe(true);
     });
 
     it('should keep the lock of somebody else', () => {
@@ -85,6 +106,29 @@ describe('pacientEditLockStore', () => {
     });
   });
 
+  describe('when an edit attempts to reserve a lock', () => {
+    it('should tell the subscribers about every attempt, granted or refused', () => {
+      const listener = vi.fn();
+      const unsubscribe = pacientEditLockStore.subscribeToAttempts(listener);
+
+      pacientEditLockStore.reserve({ patientId: 7, token: 'abc' }, vi.fn());
+      pacientEditLockStore.reserve({ patientId: 8, token: 'def' }, vi.fn());
+
+      expect(listener).toHaveBeenCalledTimes(2);
+      unsubscribe();
+    });
+
+    it('should stop telling a subscriber that unsubscribed', () => {
+      const listener = vi.fn();
+      const unsubscribe = pacientEditLockStore.subscribeToAttempts(listener);
+
+      unsubscribe();
+      pacientEditLockStore.reserve({ patientId: 7, token: 'abc' }, vi.fn());
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+  });
+
   it('should forget the lock when cleared', () => {
     const lock = { patientId: 7, token: 'abc' };
     pacientEditLockStore.reserve(lock, vi.fn());
@@ -92,7 +136,9 @@ describe('pacientEditLockStore', () => {
 
     pacientEditLockStore.clear();
 
-    expect(pacientEditLockStore.isFree()).toBe(true);
     expect(pacientEditLockStore.get()).toBeUndefined();
+    expect(
+      pacientEditLockStore.reserve({ patientId: 8, token: 'def' }, vi.fn())
+    ).toBe(true);
   });
 });
