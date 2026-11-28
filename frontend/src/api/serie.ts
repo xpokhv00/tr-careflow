@@ -39,6 +39,8 @@ export interface SerieListParams {
   archivovano?: boolean
   pacientId?: number
   planovaniUzivatelId?: number
+  kPlanovani?: boolean
+  urgentOvs?: boolean
 }
 
 export function useSerieList(params: SerieListParams = {}) {

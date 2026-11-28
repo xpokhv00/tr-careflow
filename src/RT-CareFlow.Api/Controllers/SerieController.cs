@@ -29,9 +29,11 @@ public class SerieController : ControllerBase
         [FromQuery] DateOnly? zahajeniDo = null,
         [FromQuery] int? planovaniUzivatelId = null,
         [FromQuery] int? pacientId = null,
+        [FromQuery] bool kPlanovani = false,
+        [FromQuery] bool urgentOvs = false,
         CancellationToken ct = default)
     {
-        var result = await _sender.Send(new GetSerieListQuery(page, pageSize, search, sortBy, sortDesc, archivovano, odstraneno, zahajeniOd, zahajeniDo, planovaniUzivatelId, pacientId), ct);
+        var result = await _sender.Send(new GetSerieListQuery(page, pageSize, search, sortBy, sortDesc, archivovano, odstraneno, zahajeniOd, zahajeniDo, planovaniUzivatelId, pacientId, kPlanovani, urgentOvs), ct);
         return Ok(result);
     }
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   DynamicPage, DynamicPageTitle, DynamicPageHeader,
-  AnalyticalTable, Label, Input, Button, FlexBox,
+  AnalyticalTable, Label, Input, Button, ToggleButton, FlexBox,
   Tag, BusyIndicator, MessageStrip, Select, Option,
   Dialog, Form, FormGroup, FormItem, DatePicker
 } from '@ui5/webcomponents-react'
@@ -19,12 +19,21 @@ export default function SerieListPage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [archivovano, setArchivovano] = useState<boolean | undefined>(false)
+  const [kPlanovani, setKPlanovani] = useState(false)
+  const [urgentOvs, setUrgentOvs] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [form, setForm] = useState<NewSerieForm>(emptyForm())
 
-  const { data, isLoading, isError } = useSerieList({ page, pageSize: PAGE_SIZE, search: search || undefined, archivovano })
+  const { data, isLoading, isError } = useSerieList({
+    page, pageSize: PAGE_SIZE, search: search || undefined, archivovano,
+    kPlanovani: kPlanovani || undefined, urgentOvs: urgentOvs || undefined
+  })
   const { data: pacienti = [] } = usePacientPickerList()
   const createMutation = useCreateSerie()
+
+  const clearFilters = () => {
+    setSearch(''); setKPlanovani(false); setUrgentOvs(false); setArchivovano(false); setPage(1)
+  }
 
   const openCreate = () => { setForm(emptyForm()); setCreateOpen(true) }
 
@@ -146,15 +155,36 @@ export default function SerieListPage() {
               </FlexBox>
               <FlexBox direction="Column" gap="4px">
                 <Label>Stav:</Label>
-                <Select onChange={(e: any) => {
-                  const v = e.detail.selectedOption.value
-                  setArchivovano(v === '' ? undefined : v === 'true')
-                  setPage(1)
-                }}>
-                  <Option value="false" selected>Aktivní</Option>
-                  <Option value="">Vše</Option>
-                  <Option value="true">Archivované</Option>
+                <Select
+                  key={`stav-${String(archivovano)}`}
+                  onChange={(e: any) => {
+                    const v = e.detail.selectedOption.value
+                    setArchivovano(v === '' ? undefined : v === 'true')
+                    setPage(1)
+                  }}
+                >
+                  <Option value="false" selected={archivovano === false}>Aktivní</Option>
+                  <Option value="" selected={archivovano === undefined}>Vše</Option>
+                  <Option value="true" selected={archivovano === true}>Archivované</Option>
                 </Select>
+              </FlexBox>
+              <FlexBox direction="Column" gap="4px">
+                <Label>Rychlé filtry:</Label>
+                <FlexBox gap="8px" alignItems="Center">
+                  <ToggleButton
+                    pressed={urgentOvs}
+                    onClick={() => { setUrgentOvs(v => !v); setPage(1) }}
+                  >
+                    Méně než 3 dny
+                  </ToggleButton>
+                  <ToggleButton
+                    pressed={kPlanovani}
+                    onClick={() => { setKPlanovani(v => !v); setPage(1) }}
+                  >
+                    K plánování
+                  </ToggleButton>
+                  <Button design="Transparent" onClick={clearFilters}>Zrušit filtry</Button>
+                </FlexBox>
               </FlexBox>
             </FlexBox>
           </DynamicPageHeader>

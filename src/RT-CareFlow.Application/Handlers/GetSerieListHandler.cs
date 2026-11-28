@@ -31,6 +31,21 @@ public class GetSerieListHandler : IRequestHandler<GetSerieListQuery, PagedResul
             query = query.Where(s => s.ZahajeniDatum >= q.ZahajeniOd.Value);
         if (q.ZahajeniDo.HasValue)
             query = query.Where(s => s.ZahajeniDatum <= q.ZahajeniDo.Value);
+        if (q.KPlanovani)
+            query = query.Where(s => s.ZakresleniDatum != null && s.PlanovaniUzivatelID == null);
+        if (q.UrgentOvs)
+        {
+            // OVS (previous working day before ZahajeniDatum) within [today, today+2], upcoming only.
+            // Invert the OVS rule into an equivalent ZahajeniDatum range the DB can filter on.
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var firstW = today;
+            while (IsWeekend(firstW)) firstW = firstW.AddDays(1);
+            var lastW = today.AddDays(2);
+            while (IsWeekend(lastW)) lastW = lastW.AddDays(-1);
+            var zahajeniOd = firstW.AddDays(1);
+            var zahajeniDo = NextWorkingDay(lastW);
+            query = query.Where(s => s.ZahajeniDatum >= zahajeniOd && s.ZahajeniDatum <= zahajeniDo);
+        }
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
             var search = q.Search.ToLower();
@@ -59,5 +74,15 @@ public class GetSerieListHandler : IRequestHandler<GetSerieListQuery, PagedResul
         return new PagedResult<SerieListItemDto>(
             items.Select(SerieMapper.ToListItem).ToList(),
             total, q.Page, q.PageSize);
+    }
+
+    private static bool IsWeekend(DateOnly d) =>
+        d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+
+    private static DateOnly NextWorkingDay(DateOnly d)
+    {
+        var next = d.AddDays(1);
+        while (IsWeekend(next)) next = next.AddDays(1);
+        return next;
     }
 }
