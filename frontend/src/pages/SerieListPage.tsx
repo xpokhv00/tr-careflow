@@ -1,17 +1,16 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  DynamicPage, DynamicPageTitle, DynamicPageHeader,
-  AnalyticalTable, AnalyticalTableHooks,
-  Label, Input, Button, FlexBox,
+  AnalyticalTable,
+  Label, Input, Button, ToggleButton, FlexBox,
   Tag, ObjectStatus, BusyIndicator, MessageStrip,
-  Select, Option, CheckBox, DatePicker,
-  Dialog, Form, FormGroup, FormItem,
-  FilterBar, FilterGroupItem
+  Select, Option, DatePicker, DateRangePicker,
+  Dialog, Form, FormGroup, FormItem
 } from '@ui5/webcomponents-react'
 import { useSerieList, useCreateSerie } from '../api/serie'
 import { usePacientPickerList } from '../api/pacient'
 import { useUzivatele } from '../api/codebooks'
+import { useSerieStatusAction } from '../components/useSerieStatusAction'
 
 const PAGE_SIZE = 20
 
@@ -59,8 +58,8 @@ const defaultFilter: FilterForm = {
 export default function SerieListPage() {
   const navigate = useNavigate()
   const [page, setPage] = useState(1)
-  const [filterForm, setFilterForm] = useState<FilterForm>(defaultFilter)
-  const [applied, setApplied] = useState<FilterForm>(defaultFilter)
+  const [filters, setFilters] = useState<FilterForm>(defaultFilter)
+  const [rangeKey, setRangeKey] = useState(0)
   const [createOpen, setCreateOpen] = useState(false)
   const [form, setForm] = useState<NewSerieForm>(emptyForm())
 
@@ -68,25 +67,31 @@ export default function SerieListPage() {
   const { data: pacienti = [] } = usePacientPickerList()
   const createMutation = useCreateSerie()
 
-  const archivovano = applied.stav === 'active' ? false : applied.stav === 'archived' ? true : undefined
+  const archivovano = filters.stav === 'active' ? false : filters.stav === 'archived' ? true : undefined
 
   const { data, isLoading, isError } = useSerieList({
     page, pageSize: PAGE_SIZE,
-    search: applied.search || undefined,
+    search: filters.search || undefined,
     archivovano,
-    stazeniUzivatelId: applied.stazeniUzivatelId ? Number(applied.stazeniUzivatelId) : undefined,
-    planovaniUzivatelId: applied.planovaniUzivatelId ? Number(applied.planovaniUzivatelId) : undefined,
-    zahajeniOd: applied.zahajeniOd || undefined,
-    zahajeniDo: applied.zahajeniDo || undefined,
-    kPlanovani: applied.kPlanovani || undefined,
-    urgentOvs: applied.urgentOvs || undefined,
+    stazeniUzivatelId: filters.stazeniUzivatelId ? Number(filters.stazeniUzivatelId) : undefined,
+    planovaniUzivatelId: filters.planovaniUzivatelId ? Number(filters.planovaniUzivatelId) : undefined,
+    zahajeniOd: filters.zahajeniOd || undefined,
+    zahajeniDo: filters.zahajeniDo || undefined,
+    kPlanovani: filters.kPlanovani || undefined,
+    urgentOvs: filters.urgentOvs || undefined,
   })
 
-  const setF = <K extends keyof FilterForm>(k: K) => (v: FilterForm[K]) =>
-    setFilterForm(prev => ({ ...prev, [k]: v }))
+  const setF = <K extends keyof FilterForm>(k: K) => (v: FilterForm[K]) => {
+    setFilters(prev => ({ ...prev, [k]: v }))
+    setPage(1)
+  }
 
-  const handleGo = () => { setApplied({ ...filterForm }); setPage(1) }
-  const clearFilters = () => { setFilterForm(defaultFilter); setApplied(defaultFilter); setPage(1) }
+  const clearFilters = () => { setFilters(defaultFilter); setRangeKey(k => k + 1); setPage(1) }
+
+  const toggleQuick = (key: 'urgentOvs' | 'kPlanovani') => {
+    setFilters(prev => ({ ...prev, [key]: !prev[key] }))
+    setPage(1)
+  }
 
   const openCreate = () => { setForm(emptyForm()); setCreateOpen(true) }
   const setField = (key: keyof NewSerieForm) => (val: string) =>
@@ -104,12 +109,29 @@ export default function SerieListPage() {
 
   const canSave = form.pacientId && form.name.trim()
 
+  const { statusColumn, statusDialog } = useSerieStatusAction(target => {
+    if (archivovano === target.archivovano && data?.items.length === 1) {
+      setPage(current => Math.max(1, current - 1))
+    }
+  })
+
   const columns = [
     {
-      Header: 'Pacient', accessor: 'pacientFullName', id: 'pacient', minWidth: 180,
+      Header: 'RČ', accessor: 'rodneCislo', id: 'rodneCislo', width: 120,
     },
     {
-      Header: 'Série', accessor: 'name', id: 'name', minWidth: 160,
+      Header: 'Pacient', accessor: 'pacientFullName', id: 'pacient', minWidth: 160,
+    },
+    {
+      Header: 'Série', accessor: 'name', id: 'name', minWidth: 140,
+    },
+    {
+      Header: 'Staženo', accessor: 'workflow', id: 'stazeno', width: 130,
+      Cell: ({ value }: any) => <span>{value.step2Stazeni.uzivatel?.fullName ?? '–'}</span>
+    },
+    {
+      Header: 'Lékař', accessor: 'workflow', id: 'lekar', width: 130,
+      Cell: ({ value }: any) => <span>{value.step3Konturace.uzivatel?.fullName ?? '–'}</span>
     },
     {
       Header: 'CT Sim', accessor: 'ctSimDatum', id: 'ctSimDatum', width: 110,
@@ -160,15 +182,12 @@ export default function SerieListPage() {
         </Tag>
       )
     },
-    {
-      Header: 'Stav', accessor: 'archivovano', id: 'archivovano', width: 90,
-      Cell: ({ value }: any) =>
-        value ? <Tag hideStateIcon colorScheme="1">Archiv</Tag> : <Tag hideStateIcon colorScheme="8">Aktivní</Tag>
-    }
+    statusColumn
   ]
 
   return (
     <>
+      {statusDialog}
       <Dialog
         open={createOpen}
         headerText="Nová série"
@@ -222,144 +241,121 @@ export default function SerieListPage() {
         </Form>
       </Dialog>
 
-      <DynamicPage
-        titleArea={
-          <DynamicPageTitle
-            heading={<Label style={{ fontSize: 20, fontWeight: 600 }}>Serie</Label>}
-          />
-        }
-        headerArea={
-          <DynamicPageHeader>
-            <FilterBar
-              onGo={handleGo}
-              onClear={clearFilters}
-              showClearOnFB
-            >
-              <FilterGroupItem label="Hledat" active>
-                <Input
-                  placeholder="Pacient, série, RČ..."
-                  value={filterForm.search}
-                  onInput={(e: any) => setF('search')(e.target.value)}
-                  style={{ width: 220 }}
-                />
-              </FilterGroupItem>
+      <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+        <div style={{ padding: '8px 16px', borderBottom: '1px solid var(--sapList_BorderColor)', flexShrink: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'flex-end', padding: '0 0 8px' }}>
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Hledat</div>
+              <Input placeholder="Pacient, série, RČ..." value={filters.search}
+                onInput={(e: any) => setF('search')(e.target.value)} style={{ width: 160 }} />
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Stav</div>
+              <Select key={`stav-${filters.stav}`}
+                onChange={(e: any) => setF('stav')(e.detail.selectedOption.value as StavFilter)}>
+                <Option value="active" selected={filters.stav === 'active'}>Aktivní</Option>
+                <Option value="all" selected={filters.stav === 'all'}>Vše</Option>
+                <Option value="archived" selected={filters.stav === 'archived'}>Archivované</Option>
+              </Select>
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Zahájení (od – do)</div>
+              <DateRangePicker key={rangeKey} formatPattern="yyyy-MM-dd" placeholder="od – do" style={{ width: 160 }}
+                onChange={(e: any) => {
+                  const fmt = (d: Date | null) => d
+                    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+                    : ''
+                  setFilters(prev => ({
+                    ...prev,
+                    zahajeniOd: fmt(e.target.startDateValue),
+                    zahajeniDo: fmt(e.target.endDateValue)
+                  }))
+                  setPage(1)
+                }}
+              />
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Fyzik stažení</div>
+              <Select key={`stazeni-${filters.stazeniUzivatelId}`}
+                onChange={(e: any) => setF('stazeniUzivatelId')(e.detail.selectedOption.value)}>
+                <Option value="" selected={filters.stazeniUzivatelId === ''}>— všichni —</Option>
+                {fyzici.map(f => (
+                  <Option key={f.uzivatelID} value={String(f.uzivatelID)}
+                    selected={filters.stazeniUzivatelId === String(f.uzivatelID)}>{f.fullName}</Option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Fyzik plánování</div>
+              <Select key={`planovani-${filters.planovaniUzivatelId}`}
+                onChange={(e: any) => setF('planovaniUzivatelId')(e.detail.selectedOption.value)}>
+                <Option value="" selected={filters.planovaniUzivatelId === ''}>— všichni —</Option>
+                {fyzici.map(f => (
+                  <Option key={f.uzivatelID} value={String(f.uzivatelID)}
+                    selected={filters.planovaniUzivatelId === String(f.uzivatelID)}>{f.fullName}</Option>
+                ))}
+              </Select>
+            </div>
+            <Button design="Transparent" onClick={clearFilters}>Zrušit filtry</Button>
+          </div>
+        </div>
 
-              <FilterGroupItem label="Stav" active>
-                <Select
-                  key={`stav-${filterForm.stav}`}
-                  onChange={(e: any) => setF('stav')(e.detail.selectedOption.value as StavFilter)}
+        <div style={{ flex: 1, overflowY: 'auto' }}>
+          {isLoading && <BusyIndicator active style={{ display: 'block', margin: '40px auto' }} />}
+          {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání dat</MessageStrip>}
+          {data && (
+            <>
+              <FlexBox gap="8px" alignItems="Center" style={{ padding: '8px 16px', borderBottom: '1px solid var(--sapList_BorderColor)' }}>
+                <Label style={{ color: 'var(--sapContent_LabelColor)', fontSize: 13 }}>Rychlé filtry:</Label>
+                <ToggleButton
+                  pressed={filters.urgentOvs}
+                  onClick={() => toggleQuick('urgentOvs')}
+                  design={filters.urgentOvs ? 'Attention' : 'Default'}
                 >
-                  <Option value="active" selected={filterForm.stav === 'active'}>Aktivní</Option>
-                  <Option value="all" selected={filterForm.stav === 'all'}>Vše</Option>
-                  <Option value="archived" selected={filterForm.stav === 'archived'}>Archivované</Option>
-                </Select>
-              </FilterGroupItem>
-
-              <FilterGroupItem label="Zahájení od">
-                <DatePicker
-                  key={`zahajeniOd-${filterForm.zahajeniOd}`}
-                  value={filterForm.zahajeniOd}
-                  formatPattern="yyyy-MM-dd"
-                  onChange={(e: any) => setF('zahajeniOd')(e.detail.value ?? '')}
-                />
-              </FilterGroupItem>
-
-              <FilterGroupItem label="Zahájení do">
-                <DatePicker
-                  key={`zahajeniDo-${filterForm.zahajeniDo}`}
-                  value={filterForm.zahajeniDo}
-                  formatPattern="yyyy-MM-dd"
-                  onChange={(e: any) => setF('zahajeniDo')(e.detail.value ?? '')}
-                />
-              </FilterGroupItem>
-
-              <FilterGroupItem label="Fyzik stažení">
-                <Select
-                  key={`stazeni-${filterForm.stazeniUzivatelId}`}
-                  onChange={(e: any) => setF('stazeniUzivatelId')(e.detail.selectedOption.value)}
+                  Méně než 3 dny
+                </ToggleButton>
+                <ToggleButton
+                  pressed={filters.kPlanovani}
+                  onClick={() => toggleQuick('kPlanovani')}
+                  design={filters.kPlanovani ? 'Emphasized' : 'Default'}
                 >
-                  <Option value="" selected={filterForm.stazeniUzivatelId === ''}>— všichni —</Option>
-                  {fyzici.map(f => (
-                    <Option
-                      key={f.uzivatelID}
-                      value={String(f.uzivatelID)}
-                      selected={filterForm.stazeniUzivatelId === String(f.uzivatelID)}
-                    >
-                      {f.fullName}
-                    </Option>
-                  ))}
-                </Select>
-              </FilterGroupItem>
-
-              <FilterGroupItem label="Fyzik plánování">
-                <Select
-                  key={`planovani-${filterForm.planovaniUzivatelId}`}
-                  onChange={(e: any) => setF('planovaniUzivatelId')(e.detail.selectedOption.value)}
-                >
-                  <Option value="" selected={filterForm.planovaniUzivatelId === ''}>— všichni —</Option>
-                  {fyzici.map(f => (
-                    <Option
-                      key={f.uzivatelID}
-                      value={String(f.uzivatelID)}
-                      selected={filterForm.planovaniUzivatelId === String(f.uzivatelID)}
-                    >
-                      {f.fullName}
-                    </Option>
-                  ))}
-                </Select>
-              </FilterGroupItem>
-
-              <FilterGroupItem label="K plánování">
-                <CheckBox
-                  checked={filterForm.kPlanovani}
-                  onChange={(e: any) => setF('kPlanovani')(e.target.checked)}
-                  text=""
-                />
-              </FilterGroupItem>
-
-              <FilterGroupItem label="Urgentní OVS">
-                <CheckBox
-                  checked={filterForm.urgentOvs}
-                  onChange={(e: any) => setF('urgentOvs')(e.target.checked)}
-                  text=""
-                />
-              </FilterGroupItem>
-            </FilterBar>
-          </DynamicPageHeader>
-        }
-      >
-        {isLoading && <BusyIndicator active style={{ display: 'block', margin: '40px auto' }} />}
-        {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání dat</MessageStrip>}
-        {data && (
-          <AnalyticalTable
-            header={
-              <FlexBox justifyContent="SpaceBetween" alignItems="Center" style={{ width: '100%' }}>
-                <Label style={{ fontSize: 16, fontWeight: 600 }}>Serie ({data.totalCount})</Label>
-                <FlexBox gap="8px">
-                  <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
-                  <Button icon="excel-attachment" onClick={() => downloadWithAuth('/api/v1/export/serie/xlsx', `serie-export-${new Date().toISOString().slice(0,10)}.xlsx`)}>Export XLSX</Button>
-                  <Button icon="download" onClick={() => downloadWithAuth('/api/v1/export/serie/csv', `serie-export-${new Date().toISOString().slice(0,10)}.csv`)}>Export CSV</Button>
-                </FlexBox>
+                  K plánování
+                </ToggleButton>
+                {(filters.urgentOvs || filters.kPlanovani) && (
+                  <Button design="Transparent" onClick={() => {
+                    setFilters(f => ({ ...f, urgentOvs: false, kPlanovani: false }))
+                    setPage(1)
+                  }}>Zrušit</Button>
+                )}
               </FlexBox>
-            }
-            data={data.items}
-            columns={columns}
-            sortable
-            tableHooks={[AnalyticalTableHooks.useManageColumns]}
-            onRowClick={(e: any) => navigate(`/serie/${e.detail.row.original.serieID}`)}
-            rowHeight={44}
-            visibleRows={Math.min(data.items.length, PAGE_SIZE)}
-            style={{ cursor: 'pointer' }}
-          />
-        )}
-        {data && (
-          <FlexBox justifyContent="End" alignItems="Center" gap="8px" style={{ padding: '8px 16px' }}>
-            <Label>Strana {page} z {Math.ceil(data.totalCount / PAGE_SIZE)} ({data.totalCount} záznamů)</Label>
-            <Button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>‹ Předchozí</Button>
-            <Button disabled={page >= Math.ceil(data.totalCount / PAGE_SIZE)} onClick={() => setPage(p => p + 1)}>Další ›</Button>
-          </FlexBox>
-        )}
-      </DynamicPage>
+              <AnalyticalTable
+              header={
+                <FlexBox justifyContent="SpaceBetween" alignItems="Center" style={{ width: '100%' }}>
+                  <Label style={{ fontSize: 16, fontWeight: 600 }}>Serie ({data.totalCount})</Label>
+                  <FlexBox gap="8px">
+                    <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
+                    <Button icon="excel-attachment" onClick={() => downloadWithAuth('/api/v1/export/serie/xlsx', `serie-export-${new Date().toISOString().slice(0,10)}.xlsx`)}>Export XLSX</Button>
+                    <Button icon="download" onClick={() => downloadWithAuth('/api/v1/export/serie/csv', `serie-export-${new Date().toISOString().slice(0,10)}.csv`)}>Export CSV</Button>
+                  </FlexBox>
+                </FlexBox>
+              }
+              data={data.items}
+              columns={columns}
+              sortable
+              onRowClick={(e: any) => navigate(`/serie/${e.detail.row.original.serieID}`)}
+              rowHeight={44}
+              visibleRows={Math.min(data.items.length, PAGE_SIZE)}
+              style={{ cursor: 'pointer' }}
+            />
+              <FlexBox justifyContent="End" alignItems="Center" gap="8px" style={{ padding: '8px 16px' }}>
+                <Label>Strana {page} z {Math.ceil(data.totalCount / PAGE_SIZE)} ({data.totalCount} záznamů)</Label>
+                <Button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>‹ Předchozí</Button>
+                <Button disabled={page >= Math.ceil(data.totalCount / PAGE_SIZE)} onClick={() => setPage(p => p + 1)}>Další ›</Button>
+              </FlexBox>
+            </>
+          )}
+        </div>
+      </div>
     </>
   )
 }

@@ -29,10 +29,20 @@ public class GetSerieListHandler : IRequestHandler<GetSerieListQuery, PagedResul
             query = query.Where(s => s.PlanovaniUzivatelID == q.PlanovaniUzivatelId.Value);
         if (q.StazeniUzivatelId.HasValue)
             query = query.Where(s => s.StazeniUzivatelID == q.StazeniUzivatelId.Value);
+        if (q.KonturaceUzivatelId.HasValue)
+            query = query.Where(s => s.KonturaceUzivatelID == q.KonturaceUzivatelId.Value);
         if (q.ZahajeniOd.HasValue)
             query = query.Where(s => s.ZahajeniDatum >= q.ZahajeniOd.Value);
         if (q.ZahajeniDo.HasValue)
             query = query.Where(s => s.ZahajeniDatum <= q.ZahajeniDo.Value);
+        if (q.CtSimOd.HasValue)
+            query = query.Where(s => s.CtSimDatum >= q.CtSimOd.Value);
+        if (q.CtSimDo.HasValue)
+            query = query.Where(s => s.CtSimDatum <= q.CtSimDo.Value);
+        if (q.ZakresleniOd.HasValue)
+            query = query.Where(s => s.ZakresleniDatum >= q.ZakresleniOd.Value);
+        if (q.ZakresleniDo.HasValue)
+            query = query.Where(s => s.ZakresleniDatum <= q.ZakresleniDo.Value);
         if (q.KPlanovani)
             query = query.Where(s => s.ZakresleniDatum != null && s.PlanovaniUzivatelID == null);
         if (q.UrgentOvs)

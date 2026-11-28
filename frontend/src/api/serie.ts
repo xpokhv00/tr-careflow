@@ -40,8 +40,13 @@ export interface SerieListParams {
   pacientId?: number
   planovaniUzivatelId?: number
   stazeniUzivatelId?: number
+  konturaceUzivatelId?: number
   zahajeniOd?: string
   zahajeniDo?: string
+  ctSimOd?: string
+  ctSimDo?: string
+  zakresleniOd?: string
+  zakresleniDo?: string
   kPlanovani?: boolean
   urgentOvs?: boolean
 }

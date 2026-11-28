@@ -32,9 +32,14 @@ public class SerieController : ControllerBase
         [FromQuery] int? pacientId = null,
         [FromQuery] bool kPlanovani = false,
         [FromQuery] bool urgentOvs = false,
+        [FromQuery] int? konturaceUzivatelId = null,
+        [FromQuery] DateOnly? ctSimOd = null,
+        [FromQuery] DateOnly? ctSimDo = null,
+        [FromQuery] DateOnly? zakresleniOd = null,
+        [FromQuery] DateOnly? zakresleniDo = null,
         CancellationToken ct = default)
     {
-        var result = await _sender.Send(new GetSerieListQuery(page, pageSize, search, sortBy, sortDesc, archivovano, odstraneno, zahajeniOd, zahajeniDo, planovaniUzivatelId, stazeniUzivatelId, pacientId, kPlanovani, urgentOvs), ct);
+        var result = await _sender.Send(new GetSerieListQuery(page, pageSize, search, sortBy, sortDesc, archivovano, odstraneno, zahajeniOd, zahajeniDo, planovaniUzivatelId, stazeniUzivatelId, pacientId, kPlanovani, urgentOvs, konturaceUzivatelId, ctSimOd, ctSimDo, zakresleniOd, zakresleniDo), ct);
         return Ok(result);
     }
 

@@ -1,25 +1,64 @@
-import { Outlet, useMatch } from 'react-router-dom'
+﻿import { useEffect, useState } from 'react'
+import { Outlet, useMatch, useNavigate } from 'react-router-dom'
+import { Button, FlexBox, SplitterElement, SplitterLayout } from '@ui5/webcomponents-react'
+import '@ui5/webcomponents-icons/dist/decline.js'
 import SerieListPage from './SerieListPage'
+
+const compactLayout = '(max-width: 960px)'
 
 export default function SerieShell() {
   const hasDetail = !!useMatch('/serie/:id')
+  const navigate = useNavigate()
+  const [compact, setCompact] = useState(() => window.matchMedia(compactLayout).matches)
+  const detailOnly = hasDetail && compact
+
+  useEffect(() => {
+    const media = window.matchMedia(compactLayout)
+    const resize = () => setCompact(media.matches)
+    media.addEventListener('change', resize)
+    resize()
+    return () => media.removeEventListener('change', resize)
+  }, [])
 
   return (
-    <div style={{ display: 'flex', height: '100%' }}>
-      <div style={{
-        width: hasDetail ? '45%' : '100%',
-        flexShrink: 0,
-        borderRight: hasDetail ? '1px solid var(--sapList_BorderColor)' : 'none',
-        overflow: 'auto',
-        height: '100%'
-      }}>
-        <SerieListPage />
-      </div>
-      {hasDetail && (
-        <div style={{ flex: 1, overflow: 'auto', height: '100%' }}>
-          <Outlet />
+    <SplitterLayout
+      style={{ width: '100%', height: '100%' }}
+      options={{ resetOnSizeChange: true, resetOnCustomDepsChange: [hasDetail, compact] }}
+    >
+      <SplitterElement
+        key="list"
+        size={hasDetail && !compact ? '45%' : '100%'}
+        minSize={hasDetail && !compact ? 220 : 0}
+        resizable={hasDetail && !compact}
+        style={detailOnly ? { display: 'none' } : undefined}
+      >
+        <div style={{ width: '100%', minWidth: 0, height: '100%' }}>
+          <SerieListPage />
         </div>
+      </SplitterElement>
+      {hasDetail && (
+        <SplitterElement
+          key="detail"
+          minSize={compact ? 0 : 400}
+          style={{ flexDirection: 'column' }}
+        >
+          <FlexBox
+            justifyContent="End"
+            style={{ padding: '4px 12px', borderBottom: '1px solid var(--sapList_BorderColor)' }}
+          >
+            <Button
+              icon="decline"
+              design="Transparent"
+              onClick={() => navigate('/serie', { replace: true })}
+            >
+              Zavřít detail
+            </Button>
+          </FlexBox>
+          <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+            <Outlet />
+          </div>
+        </SplitterElement>
       )}
-    </div>
+    </SplitterLayout>
   )
 }

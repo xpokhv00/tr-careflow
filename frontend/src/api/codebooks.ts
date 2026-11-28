@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from './client'
 import type { UzivatelDto, LokalitaDto, TechnikaDto, UrychlovacDto } from './types'
 
@@ -9,23 +9,56 @@ export function useUzivatele(role?: 'Lekar' | 'Fyzik') {
   })
 }
 
-export function useLokality() {
+export function useLokality(aktivni?: boolean) {
   return useQuery({
-    queryKey: ['lokality'],
-    queryFn: () => api.get<LokalitaDto[]>('/codebooks/lokality', { params: { aktivni: true } }).then(r => r.data)
+    queryKey: ['lokality', aktivni],
+    queryFn: () => api.get<LokalitaDto[]>('/codebooks/lokality', { params: aktivni !== undefined ? { aktivni } : {} }).then(r => r.data)
   })
 }
 
-export function useTechniky() {
+export function useTechniky(aktivni?: boolean) {
   return useQuery({
-    queryKey: ['techniky'],
-    queryFn: () => api.get<TechnikaDto[]>('/codebooks/techniky', { params: { aktivni: true } }).then(r => r.data)
+    queryKey: ['techniky', aktivni],
+    queryFn: () => api.get<TechnikaDto[]>('/codebooks/techniky', { params: aktivni !== undefined ? { aktivni } : {} }).then(r => r.data)
   })
 }
 
-export function useUrychlovace() {
+export function useUrychlovace(aktivni?: boolean) {
   return useQuery({
-    queryKey: ['urychlovace'],
-    queryFn: () => api.get<UrychlovacDto[]>('/codebooks/urychlovace', { params: { aktivni: true } }).then(r => r.data)
+    queryKey: ['urychlovace', aktivni],
+    queryFn: () => api.get<UrychlovacDto[]>('/codebooks/urychlovace', { params: aktivni !== undefined ? { aktivni } : {} }).then(r => r.data)
+  })
+}
+
+export function useSaveUrychlovac() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { id?: number; name: string; note?: string; aktivni: boolean }) =>
+      data.id
+        ? api.put<UrychlovacDto>(`/codebooks/urychlovace/${data.id}`, data).then(r => r.data)
+        : api.post<UrychlovacDto>('/codebooks/urychlovace', data).then(r => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['urychlovace'] })
+  })
+}
+
+export function useSaveTechnika() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { id?: number; name: string; note?: string; planningDays?: number; aktivni: boolean; requiresVerification: boolean }) =>
+      data.id
+        ? api.put<TechnikaDto>(`/codebooks/techniky/${data.id}`, data).then(r => r.data)
+        : api.post<TechnikaDto>('/codebooks/techniky', data).then(r => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['techniky'] })
+  })
+}
+
+export function useSaveLokalita() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { id?: number; name: string; note?: string; aktivni: boolean }) =>
+      data.id
+        ? api.put<LokalitaDto>(`/codebooks/lokality/${data.id}`, data).then(r => r.data)
+        : api.post<LokalitaDto>('/codebooks/lokality', data).then(r => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['lokality'] })
   })
 }

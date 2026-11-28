@@ -1,11 +1,12 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { ShellBar, SideNavigation, SideNavigationItem } from '@ui5/webcomponents-react'
+import { ShellBar } from '@ui5/webcomponents-react'
 import { type ReactNode } from 'react'
 import SerieShell from './pages/SerieShell'
 import SerieObjectPage from './pages/SerieObjectPage'
 import PacientShell from './pages/PacientShell'
 import PacientObjectPage from './pages/PacientObjectPage'
 import StatisticsPage from './pages/StatisticsPage'
+import CodebooksPage from './pages/CodebooksPage'
 import ImportPage from './pages/ImportPage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
@@ -32,6 +33,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 function AppShell() {
   const navigate = useNavigate()
+  const location = useLocation()
   const userStr = localStorage.getItem('user')
   const user = userStr ? JSON.parse(userStr) : null
 
@@ -41,6 +43,14 @@ function AppShell() {
     navigate('/login', { replace: true })
   }
 
+  const navItems = [
+    { text: 'Serie', href: '/serie' },
+    { text: 'Pacienti', href: '/pacienti' },
+    { text: 'Statistika', href: '/statistika' },
+    { text: 'Číselníky', href: '/ciselniky' },
+    { text: 'Import', href: '/import' },
+  ]
+
   return (
     <>
       <ShellBar
@@ -49,15 +59,36 @@ function AppShell() {
         profile={user ? <div slot="profile" onClick={handleLogout} style={{ cursor: 'pointer' }}>{user.fullName}</div> : undefined}
       />
       <div style={{ display: 'flex', height: 'calc(100vh - 44px)' }}>
-        <div style={{ width: 220, borderRight: '1px solid var(--sapList_BorderColor)', paddingTop: 8 }}>
-          <SideNavigation>
-            <SideNavigationItem text="Serie" icon="list" href="/serie" />
-            <SideNavigationItem text="Pacienti" icon="person-placeholder" href="/pacienti" />
-            <SideNavigationItem text="Statistika" icon="bar-chart" href="/statistika" />
-            <SideNavigationItem text="Import" icon="download" href="/import" />
-          </SideNavigation>
-        </div>
-        <div style={{ flex: 1, overflow: 'hidden' }}>
+        <nav style={{
+          flexShrink: 0,
+          borderRight: '1px solid var(--sapList_BorderColor)',
+          paddingTop: 8,
+          background: 'var(--sapBackgroundColor)',
+        }}>
+          {navItems.map(item => {
+            const active = location.pathname.startsWith(item.href)
+            return (
+              <div
+                key={item.href}
+                onClick={() => navigate(item.href)}
+                style={{
+                  padding: '10px 20px 10px 14px',
+                  cursor: 'pointer',
+                  fontSize: 14,
+                  fontWeight: active ? 600 : 400,
+                  color: active ? 'var(--sapSelectedColor)' : 'var(--sapTextColor)',
+                  background: active ? 'var(--sapList_SelectionBackgroundColor)' : 'transparent',
+                  borderLeft: active ? '3px solid var(--sapSelectedColor)' : '3px solid transparent',
+                  whiteSpace: 'nowrap',
+                  userSelect: 'none',
+                }}
+              >
+                {item.text}
+              </div>
+            )
+          })}
+        </nav>
+        <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
           <Routes>
             <Route path="/" element={<Navigate to="/serie" replace />} />
             <Route path="/serie" element={<RequireAuth><SerieShell /></RequireAuth>}>
@@ -69,6 +100,7 @@ function AppShell() {
               <Route path=":id" element={<PacientObjectPage />} />
             </Route>
             <Route path="/statistika" element={<RequireAuth><StatisticsPage /></RequireAuth>} />
+            <Route path="/ciselniky" element={<RequireAuth><CodebooksPage /></RequireAuth>} />
             <Route path="/import" element={<RequireAuth><ImportPage /></RequireAuth>} />
           </Routes>
         </div>

@@ -18,7 +18,12 @@ public record GetSerieListQuery(
     int? StazeniUzivatelId = null,
     int? PacientId = null,
     bool KPlanovani = false,
-    bool UrgentOvs = false
+    bool UrgentOvs = false,
+    int? KonturaceUzivatelId = null,
+    DateOnly? CtSimOd = null,
+    DateOnly? CtSimDo = null,
+    DateOnly? ZakresleniOd = null,
+    DateOnly? ZakresleniDo = null
 ) : IRequest<PagedResult<SerieListItemDto>>;
 
 public record GetSerieDetailQuery(int SerieId) : IRequest<SerieDetailDto?>;

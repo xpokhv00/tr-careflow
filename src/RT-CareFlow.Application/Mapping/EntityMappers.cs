@@ -6,7 +6,7 @@ namespace RT_CareFlow.Application.Mapping;
 public static class SerieMapper
 {
     public static SerieListItemDto ToListItem(Serie s) => new(
-        s.SerieID, s.PacientID, s.Pacient.FullName, s.Name,
+        s.SerieID, s.PacientID, s.Pacient.RodneCislo, s.Pacient.FullName, s.Name,
         s.CtSimDatum, s.ZahajeniDatum, s.OVS, s.ZakresleniDatum,
         s.Archivovano, s.Odstraneno,
         WorkflowMapper.Map(s),
@@ -14,7 +14,7 @@ public static class SerieMapper
     );
 
     public static SerieDetailDto ToDetail(Serie s) => new(
-        s.SerieID, s.PacientID, s.Pacient.FullName, s.Name,
+        s.SerieID, s.PacientID, s.Pacient.RodneCislo, s.Pacient.FullName, s.Name,
         s.CtSimDatum, s.ZahajeniDatum, s.OVS, s.ZakresleniDatum,
         s.Archivovano, s.Odstraneno, s.Note,
         WorkflowMapper.Map(s),

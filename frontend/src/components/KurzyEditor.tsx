@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import '@ui5/webcomponents-icons/dist/edit.js'
 import {
-  Button, Label, Text, CheckBox, Input, Select, Option, FlexBox, BusyIndicator, Tag
+  Button, Label, Text, CheckBox, Input, Select, Option, FlexBox, BusyIndicator, Tag,
+  Dialog, MessageStrip, TextArea
 } from '@ui5/webcomponents-react'
 import { useLokality, useTechniky, useUrychlovace } from '../api/codebooks'
 import {
@@ -21,12 +23,17 @@ interface RowProps {
   techniky: TechnikaDto[]
   urychlovace: UrychlovacDto[]
   onSave: (data: UpdateKurzRequest) => void
+  onSaveNote: (data: UpdateKurzRequest) => Promise<KurzDto>
+  updating: boolean
   onDelete: (kurzId: number) => void
   saving: boolean
 }
 
-function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, saving }: RowProps) {
+function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, onDelete, saving, updating }: RowProps) {
   const [draft, setDraft] = useState(kurz)
+  const [noteDraft, setNoteDraft] = useState<string | null>(null)
+  const [noteSaving, setNoteSaving] = useState(false)
+  const [noteError, setNoteError] = useState(false)
   useEffect(() => { setDraft(kurz) }, [kurz])
 
   const requiresVerification = (technikaId?: number | null) =>
@@ -50,6 +57,21 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, savi
     onSave(buildPayload(next))
   }
 
+  const saveNote = async () => {
+    if (noteDraft === null || noteSaving || updating) return
+    setNoteSaving(true)
+    setNoteError(false)
+    try {
+      const saved = await onSaveNote(buildPayload({ ...draft, note: noteDraft || undefined }))
+      setDraft(saved)
+      setNoteDraft(null)
+    } catch {
+      setNoteError(true)
+    } finally {
+      setNoteSaving(false)
+    }
+  }
+
   const verificationAllowed = requiresVerification(draft.technikaID)
 
   return (
@@ -67,7 +89,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, savi
           key={`lok-${draft.kurzID}-${draft.lokalitaID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
-            commit({ lokalitaID: v ? Number(v) : null })
+            commit({ lokalitaID: v ? Number(v) : undefined })
           }}
           style={{ width: '100%' }}
         >
@@ -84,7 +106,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, savi
           key={`tech-${draft.kurzID}-${draft.technikaID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
-            commit({ technikaID: v ? Number(v) : null })
+            commit({ technikaID: v ? Number(v) : undefined })
           }}
           style={{ width: '100%' }}
         >
@@ -101,7 +123,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, savi
           key={`ury-${draft.kurzID}-${draft.urychlovacID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
-            commit({ urychlovacID: v ? Number(v) : null })
+            commit({ urychlovacID: v ? Number(v) : undefined })
           }}
           style={{ width: '100%' }}
         >
@@ -127,12 +149,58 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, savi
         />
       </td>
       <td style={tdStyle}>
-        <Input
-          value={draft.note ?? ''}
-          onInput={(e: any) => setDraft({ ...draft, note: e.target.value })}
-          onChange={() => commit({ note: draft.note })}
-          style={{ width: '100%' }}
-        />
+        <FlexBox alignItems="Center" gap="4px">
+          <span title={draft.note} style={{
+            maxWidth: 'clamp(64px, 10vw, 180px)', overflow: 'hidden',
+            textOverflow: 'ellipsis', whiteSpace: 'nowrap'
+          }}>
+            {draft.note || '–'}
+          </span>
+          <Button
+            icon="edit"
+            design="Transparent"
+            tooltip="Upravit poznámku"
+            accessibleName={`Upravit poznámku ke kurzu ${draft.name}`}
+            disabled={saving}
+            onClick={() => {
+              setNoteError(false)
+              setNoteDraft(draft.note ?? '')
+            }}
+          />
+        </FlexBox>
+        <Dialog
+          open={noteDraft !== null}
+          headerText="Poznámka ke kurzu"
+          initialFocus={`kurz-note-${kurz.kurzID}`}
+          onBeforeClose={event => { if (noteSaving) event.preventDefault() }}
+          onClose={() => setNoteDraft(null)}
+          footer={
+            <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
+              <Button disabled={noteSaving} onClick={() => setNoteDraft(null)}>Zrušit</Button>
+              <Button
+                design="Emphasized"
+                disabled={noteSaving || updating || noteDraft === (draft.note ?? '')}
+                onClick={saveNote}
+              >
+                {noteSaving ? 'Ukládání…' : 'Uložit'}
+              </Button>
+            </FlexBox>
+          }
+        >
+          <div style={{ width: 'min(640px, 78vw)', display: 'grid', gap: 8 }}>
+            <Label>{draft.name}</Label>
+            <TextArea
+              id={`kurz-note-${kurz.kurzID}`}
+              accessibleName="Poznámka"
+              rows={8}
+              value={noteDraft ?? ''}
+              readonly={noteSaving}
+              onInput={event => setNoteDraft(event.target.value)}
+              style={{ width: '100%' }}
+            />
+            {noteError && <MessageStrip design="Negative">Poznámku se nepodařilo uložit</MessageStrip>}
+          </div>
+        </Dialog>
       </td>
       <td style={{ ...tdStyle, textAlign: 'center' }}>
         <Button
@@ -200,7 +268,9 @@ export default function KurzyEditor({ serieId }: { serieId: number }) {
                   lokality={lokality}
                   techniky={techniky}
                   urychlovace={urychlovace}
-                  onSave={(data) => updateMutation.mutate(data)}
+                  onSave={updateMutation.mutate}
+                  onSaveNote={updateMutation.mutateAsync}
+                  updating={updateMutation.isPending}
                   onDelete={(id) => deleteMutation.mutate(id)}
                   saving={deleteMutation.isPending}
                 />
