@@ -48,6 +48,6 @@ public static class UzivatelMapper
 {
     public static UzivatelDto ToDto(Uzivatel u) => new(
         u.UzivatelID, u.ExternalID, u.LastName, u.FirstName, u.FullName, u.Role, u.Aktivni,
-        u.VytvorenoKym, u.VytvorenoDatumCas, u.ZmenenoKym, u.ZmenenoDatumCas
+        u.VytvorenoKym, u.VytvorenoDatumCas, u.ZmenenoKym, u.ZmenenoDatumCas, u.Email
     );
 }

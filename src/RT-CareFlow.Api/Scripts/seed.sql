@@ -54,3 +54,12 @@ UPDATE dbo.Urychlovac
 SET ExternalID = 'TrueBeam_' + Nazev
 WHERE Aktivni = 1 AND ExternalID IS NULL AND Nazev IN ('LU1', 'LU2', 'LU3', 'LU4', 'LU5');
 GO
+
+-- One administrator so that user accounts can be managed. Only created when there is no active administrator.
+IF NOT EXISTS (SELECT 1 FROM dbo.Uzivatel WHERE Role = 'Admin' AND Aktivni = 1)
+   AND NOT EXISTS (SELECT 1 FROM dbo.Uzivatel WHERE ExternalID = 'admin')
+BEGIN
+    INSERT INTO dbo.Uzivatel (Prijmeni, Jmeno, Role, ExternalID, Aktivni, VytvorenoKym)
+    VALUES (N'Administrátor', N'Systém', 'Admin', 'admin', 1, 'SYSTEM');
+END
+GO

@@ -52,3 +52,30 @@ public class CreatePacientValidator : AbstractValidator<CreatePacientCommand>
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(100);
     }
 }
+
+public class CreateUzivatelValidator : AbstractValidator<CreateUzivatelCommand>
+{
+    public CreateUzivatelValidator()
+    {
+        RuleFor(x => x.LastName).NotEmpty().WithMessage("Příjmení je povinné").MaximumLength(100);
+        RuleFor(x => x.FirstName).NotEmpty().WithMessage("Jméno je povinné").MaximumLength(100);
+        RuleFor(x => x.Role).IsInEnum();
+        RuleFor(x => x.ExternalID).MaximumLength(50);
+        RuleFor(x => x.Email).MaximumLength(200).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email))
+            .WithMessage("Neplatný e-mail");
+    }
+}
+
+public class UpdateUzivatelValidator : AbstractValidator<UpdateUzivatelCommand>
+{
+    public UpdateUzivatelValidator()
+    {
+        RuleFor(x => x.UzivatelId).GreaterThan(0);
+        RuleFor(x => x.LastName).NotEmpty().WithMessage("Příjmení je povinné").MaximumLength(100);
+        RuleFor(x => x.FirstName).NotEmpty().WithMessage("Jméno je povinné").MaximumLength(100);
+        RuleFor(x => x.Role).IsInEnum();
+        RuleFor(x => x.ExternalID).MaximumLength(50);
+        RuleFor(x => x.Email).MaximumLength(200).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email))
+            .WithMessage("Neplatný e-mail");
+    }
+}

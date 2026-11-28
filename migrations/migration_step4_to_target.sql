@@ -262,6 +262,16 @@ BEGIN
 END
 GO
 
+
+-- Allow the Admin role (user administration). Re-creates the role check only when it does not know Admin yet.
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_Uzivatel_Role' AND parent_object_id = OBJECT_ID('dbo.Uzivatel') AND definition NOT LIKE '%Admin%')
+BEGIN
+    ALTER TABLE dbo.Uzivatel DROP CONSTRAINT CK_Uzivatel_Role;
+    ALTER TABLE dbo.Uzivatel ADD CONSTRAINT CK_Uzivatel_Role CHECK (Role IN ('Lekar', 'Fyzik', 'Admin'));
+END
+GO
+
 -- 6. Add missing indexes if not present
 -- =========================================================
 

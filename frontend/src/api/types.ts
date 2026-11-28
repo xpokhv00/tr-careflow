@@ -95,9 +95,12 @@ export interface UzivatelDto {
   lastName: string
   firstName: string
   fullName: string
-  role: 'Lekar' | 'Fyzik'
+  role: UzivatelRole
   aktivni: boolean
+  email?: string
 }
+
+export type UzivatelRole = 'Lekar' | 'Fyzik' | 'Admin'
 
 export interface LokalitaDto { lokalitaID: number; externalID?: string; name: string; note?: string; aktivni: boolean }
 export interface TechnikaDto { technikaID: number; externalID?: string; name: string; note?: string; planningDays?: number; aktivni: boolean; requiresVerification: boolean }
