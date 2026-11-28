@@ -39,9 +39,10 @@ const StavStatus = ({ stav, map = STAV }: { stav: string; map?: typeof STAV }) =
 /** What confirming the row will do — the import rules, shown before the operator decides. */
 const Nahled = ({ z }: { z: ImportZaznamDto }) => {
   const serie = serieFromCourse(z.courseId)
-  if (!z.pacientExistuje) return <Tag colorScheme="8" hideStateIcon>Nový pacient + série {serie}</Tag>
-  if (z.serieExistuje) return <Tag colorScheme="1" hideStateIcon>Série {serie} už existuje – nic se nezaloží</Tag>
-  return <Tag colorScheme="6" hideStateIcon>Existující pacient, nová série {serie}</Tag>
+  if (!z.pacientExistuje) return <Tag colorScheme="8" hideStateIcon>Nový pacient + série {serie} + kurz {z.courseId}</Tag>
+  if (!z.serieExistuje) return <Tag colorScheme="6" hideStateIcon>Existující pacient, nová série {serie} + kurz {z.courseId}</Tag>
+  if (!z.kurzExistuje) return <Tag colorScheme="5" hideStateIcon>Série {serie} existuje, přidá se kurz {z.courseId}</Tag>
+  return <Tag colorScheme="1" hideStateIcon>Série {serie} i kurz {z.courseId} už existují – nic se nezaloží</Tag>
 }
 
 // Row ids = import record ids, so the selection maps straight to what we send to the API.

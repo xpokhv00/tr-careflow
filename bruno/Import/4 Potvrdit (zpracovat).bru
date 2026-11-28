@@ -22,8 +22,9 @@ docs {
   Obsluha potvrdí vybrané záznamy (ID z "Seznam cekajicich").
 
   - pacient neexistuje → založí pacienta + sérii + kurz
-  - pacient existuje → založí jen sérii + kurz
-  - série už existuje → nic nezaloží, stav Duplicita
+  - pacient existuje, série ne → založí sérii + kurz
+  - série existuje, kurz ne → přidá kurz do existující série (doplní CT sim, pokud chybí)
+  - série i kurz existují → nic nezaloží, stav Duplicita
 
-  courseId "C2.1" = série "C2", kurz "C2.1".
+  courseId = série.kurz, např. "C2.1" = série "C2", kurz "C2.1". Jiný tvar → stav Chyba.
 }

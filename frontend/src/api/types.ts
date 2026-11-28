@@ -59,6 +59,20 @@ export interface KurzDto {
 export interface SerieDetailDto extends SerieListItemDto {
   note?: string
   kurzy: KurzDto[]
+  /** Imports from external systems that created this serie or added a course to it. */
+  importy?: SerieImportDto[]
+}
+
+export interface SerieImportDto {
+  importZaznamID: number
+  zdroj: string
+  davkaID: string
+  courseId: string
+  stav: string
+  vysledek?: string
+  prijatoDatumCas: string
+  zpracovanoDatumCas?: string
+  zpracovalKym?: string
 }
 
 export interface PacientDto {

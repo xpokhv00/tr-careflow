@@ -12,6 +12,7 @@ import type { UpdateSerieRequest } from '../api/serie'
 import { useUzivatele } from '../api/codebooks'
 import WorkflowStepper from '../components/WorkflowStepper'
 import KurzyEditor from '../components/KurzyEditor'
+import { fmtDateTime } from '../api/import'
 
 interface EditForm {
   name: string
@@ -330,10 +331,20 @@ export default function SerieObjectPage() {
           <Form layout="S1 M2 L2">
             <FormGroup headerText="">
               <FormItem labelContent={<Label>Vytvořeno kým</Label>}><Text>{serie.vytvorenoKym}</Text></FormItem>
-              <FormItem labelContent={<Label>Vytvořeno kdy</Label>}><Text>{new Date(serie.vytvorenoDatumCas).toLocaleString('cs')}</Text></FormItem>
+              <FormItem labelContent={<Label>Vytvořeno kdy</Label>}><Text>{fmtDateTime(serie.vytvorenoDatumCas)}</Text></FormItem>
               <FormItem labelContent={<Label>Změněno kým</Label>}><Text>{serie.zmenenoKym ?? '–'}</Text></FormItem>
-              <FormItem labelContent={<Label>Změněno kdy</Label>}><Text>{serie.zmenenoDatumCas ? new Date(serie.zmenenoDatumCas).toLocaleString('cs') : '–'}</Text></FormItem>
+              <FormItem labelContent={<Label>Změněno kdy</Label>}><Text>{fmtDateTime(serie.zmenenoDatumCas)}</Text></FormItem>
             </FormGroup>
+            {(serie.importy ?? []).map(imp => (
+              <FormGroup key={imp.importZaznamID} headerText={`Import z externího systému · kurz ${imp.courseId}`}>
+                <FormItem labelContent={<Label>Zdroj</Label>}><Text>{imp.zdroj}</Text></FormItem>
+                <FormItem labelContent={<Label>Dávka / požadavek</Label>}><Text>{imp.davkaID}</Text></FormItem>
+                <FormItem labelContent={<Label>Přijato kdy</Label>}><Text>{fmtDateTime(imp.prijatoDatumCas)}</Text></FormItem>
+                <FormItem labelContent={<Label>Importoval (potvrdil)</Label>}><Text>{imp.zpracovalKym ?? '–'}</Text></FormItem>
+                <FormItem labelContent={<Label>Importováno kdy</Label>}><Text>{fmtDateTime(imp.zpracovanoDatumCas)}</Text></FormItem>
+                <FormItem labelContent={<Label>Výsledek</Label>}><Text>{imp.vysledek ?? '–'}</Text></FormItem>
+              </FormGroup>
+            ))}
           </Form>
         </ObjectPageSection>
       </ObjectPage>

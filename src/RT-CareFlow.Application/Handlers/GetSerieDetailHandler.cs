@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using RT_CareFlow.Application.Common;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Mapping;
 using RT_CareFlow.Application.Queries;
@@ -27,6 +28,25 @@ public class GetSerieDetailHandler : IRequestHandler<GetSerieDetailQuery, SerieD
                 .ThenInclude(k => k.Urychlovac)
             .FirstOrDefaultAsync(s => s.SerieID == q.SerieId, ct);
 
-        return serie is null ? null : SerieMapper.ToDetail(serie);
+        if (serie is null) return null;
+
+        // Imports that created this serie or added a course to it.
+        var importy = await _db.ImportZaznamy.AsNoTracking()
+            .Where(z => z.SerieID == serie.SerieID)
+            .OrderBy(z => z.ZpracovanoDatumCas)
+            .ToListAsync(ct);
+
+        var jmeno = await UzivatelNames.ResolverAsync(_db,
+            importy.Select(z => z.ZpracovalKym).Append(serie.VytvorenoKym).Append(serie.ZmenenoKym), ct);
+
+        var dto = SerieMapper.ToDetail(serie);
+        return dto with
+        {
+            VytvorenoKym = jmeno(dto.VytvorenoKym) ?? dto.VytvorenoKym,
+            ZmenenoKym = jmeno(dto.ZmenenoKym),
+            Importy = importy.Select(z => new SerieImportDto(
+                z.ImportZaznamID, z.Zdroj, z.DavkaID, z.CourseId, z.Stav, z.Vysledek,
+                z.PrijatoDatumCas, z.ZpracovanoDatumCas, jmeno(z.ZpracovalKym))).ToList()
+        };
     }
 }
