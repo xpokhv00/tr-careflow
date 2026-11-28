@@ -96,7 +96,8 @@ Then:
 | Values differ and the row was created or edited by a user here | **skipped**, values here are kept, `KeptExistingValues` warning |
 
 "Touched by the migration" is decided from the audit columns: the migration writes `LEGACY` to
-`VytvorenoKym` / `ZmenenoKym`.
+`VytvorenoKym` / `ZmenenoKym`. A later change by `SYSTEM` (a script, for example the seed that gives the
+accelerators their ARIA machine ids) does not count as an edit by a person.
 
 ### Dates and times
 
@@ -135,6 +136,11 @@ When the API starts it looks into the folder `LegacyMigration:Startup:SourceFold
 next to the application binaries). If the folder contains exactly one Access database, that file is used;
 otherwise all `.sql` files are used, in name order. The import runs only while no successful run is stored,
 so restarting the API does nothing. A failure is logged and does not stop the API.
+
+The order at startup is: schema → legacy import → seed. The seed gives the accelerators LU1–LU5 their ARIA
+machine ids (`ExternalID`) by name, preferring the active machine, and it creates LU1–LU5 when they are
+missing. It therefore has to run after the import; with the startup import switched off, the seed creates
+LU1–LU5 itself and a later upload of the old data adds the old accelerators next to them.
 
 The repository ships the official export of the old system in `src/RT-CareFlow.Api/LegacyData/`.
 
@@ -201,6 +207,8 @@ and register it in dependency injection. The migration rules stay the same.
   user identifiers. Patients, series, codebooks and courses of such a database are recognised and linked,
   users only when their role and name are unique. The simplest fix is to recreate that database.
 - Password-protected Access databases are not supported.
+- While somebody is editing a patient in the application, a migration run that would change that patient
+  fails with the lock message (HTTP 423) and saves nothing. Run it again when the edit is finished.
 - The migration trusts the file it is given. Importing an older export after a newer one brings the older
   values back for rows that nobody has edited in RT-CareFlow. Use the dry run first: it shows how many rows
   would be updated.

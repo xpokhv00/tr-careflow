@@ -10,8 +10,11 @@ Built for the hackathon challenge *RT-CareFlow* — background in [docs/assignme
 
 ## What it does
 
-- Patients → series → courses, with the five workflow steps (CT simulation, download, contouring, drawing,
-  planning), deadlines (`OVS`), archiving and statistics.
+- Patients → series → courses, with the workflow stages (download, drawing, planning, treatment start)
+  recorded by the signed-in user and checked against the user's role, deadlines (`OVS`), archiving and
+  statistics.
+- A patient record is locked while somebody edits it.
+- Dashboard of the treatment machines LU1–LU5 fed by the external system.
 - Codebooks: users (doctors, physicists), locations, techniques, accelerators.
 - Import of patients from external systems (API and CSV folder) with operator confirmation.
 - Migration of the old system's data, repeatable and with a report of problems in the old data.
@@ -75,8 +78,8 @@ dotnet run --project src/RT-CareFlow.Api --no-launch-profile
 cd frontend && npm install && npm run dev
 ```
 
-On the first start the API creates the database, applies the schema and imports the old system's data
-shipped in `src/RT-CareFlow.Api/LegacyData/`. Log in by choosing a user on the login page (development
+On the first start the API creates the database, applies the schema, imports the old system's data
+shipped in `src/RT-CareFlow.Api/LegacyData/` and then seeds the demo users and the ARIA machine ids. Log in by choosing a user on the login page (development
 only). Swagger is at <http://localhost:5000/swagger>.
 
 The SQL Server 2022 image is x64 only. On Apple Silicon without x64 emulation use

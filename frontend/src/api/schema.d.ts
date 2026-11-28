@@ -392,6 +392,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/lu-dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Returns the dashboard for one day: the numbers of patients of that day and, for every machine,
+         *     the progress of the day and the load of the five days around it.
+         */
+        get: operations["LuDashboard_Get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pacienti": {
         parameters: {
             query?: never;
@@ -429,6 +449,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pacienti/{patientId}/edit-lock/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Takes the edit lock of a patient, or keeps the lock the caller holds alive. */
+        put: operations["PatientEditLock_Renew"];
+        post?: never;
+        /** Releases the edit lock of a patient. A lock the caller does not hold is left alone. */
+        delete: operations["PatientEditLock_Release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/serie": {
         parameters: {
             query?: never;
@@ -456,9 +494,35 @@ export interface paths {
         };
         /** Returns one series with its workflow and active courses. */
         get: operations["Serie_GetDetail"];
-        /** Changes a series, typically to record the next workflow step. */
+        /**
+         * Changes a series. The whole series is replaced; a client that does not edit a part of the workflow
+         *     sets the matching `preserve…` flag and that part stays as it is.
+         */
         put: operations["Serie_Update"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/serie/{id}/workflow/{stage}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Records one stage of the workflow as done by the signed-in worker. Download, drawing of the contours
+         *     and treatment start take the current time; planning takes the time given in the body.
+         *     Download and planning can be recorded by a physicist, drawing of the contours by a doctor, the
+         *     treatment start by anybody. The caller has to hold the edit lock of the patient and send its token
+         *     in the header `X-Patient-Edit-Token`.
+         */
+        post: operations["Serie_RecordStage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -539,7 +603,8 @@ export interface components {
     schemas: {
         /**
          * @description Body of an error response. Which members are present depends on the kind of error:
-         *     a failed validation has RT_CareFlow.Api.Contracts.ApiErrorResponse.Type and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors, any other error has RT_CareFlow.Api.Contracts.ApiErrorResponse.Error,
+         *     a failed validation has RT_CareFlow.Api.Contracts.ApiErrorResponse.Type and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors, any other error has RT_CareFlow.Api.Contracts.ApiErrorResponse.Error
+         *     (a patient locked by somebody else also has RT_CareFlow.Api.Contracts.ApiErrorResponse.Holder),
          *     and a request the framework could not read has RT_CareFlow.Api.Contracts.ApiErrorResponse.Title and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors.
          */
         ApiErrorResponse: {
@@ -547,6 +612,11 @@ export interface components {
             type?: string;
             /** @description Gets the message of an error that is not tied to particular fields. */
             error?: string;
+            /**
+             * @description Gets the name of the user who is editing the patient, when the request was refused (`423`)
+             *     because that user holds the edit lock. It is missing when the caller's own lock has expired.
+             */
+            holder?: string;
             /** @description Gets the summary of a request the framework rejected before it reached the application. */
             title?: string;
             /** @description Gets the validation messages keyed by the name of the invalid field. */
@@ -603,7 +673,11 @@ export interface components {
             /** @description The first name. */
             firstName: string;
         };
-        /** @description Opens a new series for a patient. Workers assigned to the workflow steps are notified. */
+        /**
+         * @description Opens a new series for a patient. Workers assigned to the workflow steps are notified.
+         *     Filling in the steps of the physicist needs the role of a physicist, filling in the stage of the
+         *     doctor the role of a doctor.
+         */
         CreateSerieCommand: {
             /**
              * Format: int32
@@ -1098,6 +1172,88 @@ export interface components {
             /** @description Whether the location is offered for new courses. */
             aktivni: boolean;
         };
+        /** @description The load of one machine on one day. */
+        LuDashboardDayDto: {
+            /**
+             * Format: date
+             * @description The day.
+             */
+            date: string;
+            /**
+             * Format: int32
+             * @description The number of distinct patients with a treatment appointment.
+             */
+            patientCount: number;
+            /** @description The scheduled time of the first treatment appointment as `HH:mm`; missing on a day without treatments. */
+            firstScheduledTime?: string;
+            /** @description The scheduled time of the last treatment appointment as `HH:mm`; missing on a day without treatments. */
+            lastScheduledTime?: string;
+        };
+        /**
+         * @description The dashboard of the treatment machines for one day: the numbers of patients of that day and, per
+         *     machine, the progress of the day and the load of the five days around it. It carries totals only,
+         *     never the identifiers of patients. All days are calendar days in the Europe/Prague time zone.
+         */
+        LuDashboardDto: {
+            /**
+             * Format: date
+             * @description The selected day.
+             */
+            date: string;
+            /** @description The five days shown for every machine: two days before the selected day to two days after it. */
+            dates: string[];
+            kpis: components["schemas"]["LuDashboardKpisDto"];
+            /** @description The machines LU1 to LU5 and after them any other named machine with appointments in the five days. */
+            machines: components["schemas"]["LuDashboardMachineDto"][];
+        };
+        /**
+         * @description The numbers of distinct patients of the selected day over all machines. The groups overlap: a new
+         *     setup, a pediatric or a stereotactic treatment is counted among the treated patients too.
+         */
+        LuDashboardKpisDto: {
+            /**
+             * Format: int32
+             * @description Patients with a treatment appointment.
+             */
+            treatmentPatients: number;
+            /**
+             * Format: int32
+             * @description Patients who start their treatment (a new setup).
+             */
+            newSetups: number;
+            /**
+             * Format: int32
+             * @description Children with a treatment appointment.
+             */
+            pediatricPatients: number;
+            /**
+             * Format: int32
+             * @description Patients with a stereotactic treatment.
+             */
+            stereotacticPatients: number;
+            /**
+             * Format: int32
+             * @description Patients whose treatment is interrupted.
+             */
+            interruptedPatients: number;
+        };
+        /** @description One treatment machine in the dashboard. */
+        LuDashboardMachineDto: {
+            /** @description The name of the machine in the accelerator codebook, for example "LU1". */
+            machineId: string;
+            /**
+             * Format: int32
+             * @description Patients of the selected day whose treatment appointments on the machine are all completed.
+             */
+            completedPatients: number;
+            /**
+             * Format: int32
+             * @description Patients of the selected day with at least one treatment appointment on the machine that is not completed yet.
+             */
+            remainingPatients: number;
+            /** @description The load of the machine on each of the five days, in the order of RT_CareFlow.Application.DTOs.LuDashboardDto.Dates. */
+            days: components["schemas"]["LuDashboardDayDto"][];
+        };
         /** @description A patient with the birth number and the series that are not deleted. */
         PacientDetailDto: {
             /**
@@ -1245,7 +1401,7 @@ export interface components {
             ovs?: string;
             /**
              * Format: date
-             * @description The date when the contours were drawn.
+             * @description The date when the contours were drawn, or the day of the contouring when only that is recorded.
              */
             zakresleniDatum?: string;
             /** @description Whether the series is archived. */
@@ -1307,7 +1463,7 @@ export interface components {
             ovs?: string;
             /**
              * Format: date
-             * @description The date when the contours were drawn.
+             * @description The date when the contours were drawn, or the day of the contouring when only that is recorded.
              */
             zakresleniDatum?: string;
             /** @description Whether the series is archived. */
@@ -1350,6 +1506,11 @@ export interface components {
              */
             pageSize: number;
         };
+        /**
+         * @description A stage of the series workflow that a worker records as done with one action.
+         * @enum {string}
+         */
+        SerieWorkflowStage: "Stazeni" | "Zakresleni" | "Planovani" | "Zahajeni";
         /** @description One bar of a statistics chart. */
         StatItem: {
             /** @description What is counted, for example the name of an accelerator or of a worker. */
@@ -1452,8 +1613,10 @@ export interface components {
             firstName: string;
         };
         /**
-         * @description Changes a series, typically to record the next workflow step. Every value is replaced, so the caller
-         *     sends the whole series. A worker newly assigned to a step is notified.
+         * @description Changes a series. Every value is replaced, so the caller sends the whole series; the workflow stages
+         *     the caller does not edit are kept with the `Preserve…` flags. A worker newly assigned to a step is
+         *     notified. Changing the steps of the physicist needs the role of a physicist, changing the stage of
+         *     the doctor the role of a doctor.
          */
         UpdateSerieCommand: {
             /**
@@ -1510,6 +1673,21 @@ export interface components {
             planovaniDatumCas?: string | null;
             /** @description The new note. */
             note?: string | null;
+            /**
+             * @description Gets a value indicating whether the download and planning steps stay as they are; their values in
+             *     the command are then ignored. Use it when the caller does not edit the steps of the physicist.
+             */
+            preserveFyzikStages?: boolean;
+            /**
+             * @description Gets a value indicating whether the contouring and drawing stage stays as it is; its values in the
+             *     command are then ignored. Use it when the caller does not edit the stage of the doctor.
+             */
+            preserveZakresleni?: boolean;
+            /**
+             * @description Gets a value indicating whether the treatment start stays as it is; `ZahajeniDatum` of the
+             *     command is then ignored.
+             */
+            preserveZahajeni?: boolean;
         };
         /** @description Changes an irradiation technique in the codebook. */
         UpdateTechnikaCommand: {
@@ -1620,32 +1798,58 @@ export interface components {
              * @description The date of the step.
              */
             datum?: string;
+            uzivatel?: components["schemas"]["UzivatelRefDto"];
+            /**
+             * Format: date-time
+             * @description Gets the time when the step was recorded, when the step keeps track of it.
+             */
+            datumCas?: string;
         };
-        /** @description The preparation workflow of a series: five steps and the warnings shown in the work list. */
+        /**
+         * @description The preparation workflow of a series and the warnings shown in the work list. Four stages are counted:
+         *     download, drawing of the contours, planning and treatment start. The CT simulation and the contouring
+         *     are reported as well, but they are not counted.
+         */
         WorkflowDto: {
             step1CtSim: components["schemas"]["WorkflowDateStepDto"];
             step2Stazeni: components["schemas"]["WorkflowUserStepDto"];
             step3Konturace: components["schemas"]["WorkflowUserStepDto"];
             step4Zakresleni: components["schemas"]["WorkflowDateStepDto"];
             step5Planovani: components["schemas"]["WorkflowUserStepDto"];
+            stepZahajeni: components["schemas"]["WorkflowDateStepDto"];
             /**
              * Format: int32
-             * @description The number of finished steps.
+             * @description The number of finished stages out of TotalSteps.
              */
             completedSteps: number;
             /**
              * Format: int32
-             * @description The number of all steps.
+             * @description The number of counted stages.
              */
             totalSteps: number;
             /** @description Warning: the treatment start is set but the contours are not drawn yet. */
             zakresleniChybi: boolean;
             /** @description Warning: the contours are drawn but no planning physicist is assigned. */
             planovatChybi: boolean;
+            /**
+             * @description Gets a value indicating whether the stages can be recorded one by one
+             *     (`POST /api/v1/serie/{id}/workflow/{stage}`). It is always `true`; a client uses it to
+             *     tell this API from an older one.
+             */
+            readonly supportsStageActions: boolean;
+        };
+        /** @description Body of the request that records a stage of the series workflow. */
+        WorkflowStageRequest: {
+            /**
+             * Format: date-time
+             * @description The time of the planning as the worker typed it in: a local date and time without an offset, for
+             *     example `2026-11-10T07:00:00`. Required for the stage `Planovani`, ignored by the other stages.
+             */
+            plannedAt?: string | null;
         };
         /** @description A workflow step carried out by a worker at a certain time. */
         WorkflowUserStepDto: {
-            /** @description Whether the step is finished: both the worker and the time are recorded. */
+            /** @description Whether the step is finished. */
             done: boolean;
             uzivatel?: components["schemas"]["UzivatelRefDto"];
             /**
@@ -1866,7 +2070,10 @@ export interface operations {
     Codebooks_CreateLokalita: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1906,8 +2113,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1920,7 +2145,10 @@ export interface operations {
     Codebooks_UpdateLokalita: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the location; it overrides the identifier in the body. */
                 id: number;
@@ -1963,8 +2191,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2027,7 +2273,10 @@ export interface operations {
     Codebooks_CreateTechnika: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2067,8 +2316,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2081,7 +2348,10 @@ export interface operations {
     Codebooks_UpdateTechnika: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the technique; it overrides the identifier in the body. */
                 id: number;
@@ -2124,8 +2394,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2188,7 +2476,10 @@ export interface operations {
     Codebooks_CreateUrychlovac: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2228,8 +2519,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2242,7 +2551,10 @@ export interface operations {
     Codebooks_UpdateUrychlovac: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the accelerator; it overrides the identifier in the body. */
                 id: number;
@@ -2285,8 +2597,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2587,7 +2917,10 @@ export interface operations {
     Importy_ZnovuNacist: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the batch. */
                 id: number;
@@ -2623,8 +2956,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2637,7 +2988,10 @@ export interface operations {
     Importy_Zpracovat: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2677,8 +3031,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2691,7 +3063,10 @@ export interface operations {
     Importy_Zamitnout: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2731,8 +3106,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2798,7 +3191,10 @@ export interface operations {
     Kurzy_Create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the series; it has to match the one in the body. */
                 serieId: number;
@@ -2841,8 +3237,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2907,7 +3321,10 @@ export interface operations {
     Kurzy_Update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the series from the route. */
                 serieId: number;
@@ -2952,8 +3369,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2966,7 +3401,10 @@ export interface operations {
     Kurzy_Delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the series from the route. */
                 serieId: number;
@@ -3000,8 +3438,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3014,7 +3470,10 @@ export interface operations {
     Kurzy_Restore: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the series from the route. */
                 serieId: number;
@@ -3048,8 +3507,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3112,7 +3589,10 @@ export interface operations {
                 /** @description When `true`, nothing is saved and the response reports what would happen. */
                 dryRun?: boolean;
             };
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3133,6 +3613,74 @@ export interface operations {
                     "text/plain": components["schemas"]["LegacyMigrationRunDto"];
                     "application/json": components["schemas"]["LegacyMigrationRunDto"];
                     "text/json": components["schemas"]["LegacyMigrationRunDto"];
+                };
+            };
+            /** @description The request is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The access token is missing or not valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The requested record does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    LuDashboard_Get: {
+        parameters: {
+            query: {
+                /** @description The selected day as `yyyy-MM-dd`, a calendar day in the Europe/Prague time zone. */
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["LuDashboardDto"];
+                    "application/json": components["schemas"]["LuDashboardDto"];
+                    "text/json": components["schemas"]["LuDashboardDto"];
                 };
             };
             /** @description The request is not valid. */
@@ -3221,7 +3769,10 @@ export interface operations {
     Pacienti_Create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3261,8 +3812,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3325,7 +3894,10 @@ export interface operations {
     Pacienti_Update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the patient; it has to match the one in the body. */
                 id: number;
@@ -3368,8 +3940,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3382,7 +3972,10 @@ export interface operations {
     Pacienti_Delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the patient. */
                 id: number;
@@ -3414,8 +4007,161 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    PatientEditLock_Renew: {
+        parameters: {
+            query?: {
+                /** @description `true` to take the lock when the patient is free; `false` (the default) only prolongs a lock that is still alive. */
+                acquire?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The identifier of the patient. */
+                patientId: number;
+                /** @description The token of the lock: a GUID chosen by the client, the same in every call for one editing. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The access token is missing or not valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The requested record does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    PatientEditLock_Release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The identifier of the patient. */
+                patientId: number;
+                /** @description The token of the lock. */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The access token is missing or not valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The requested record does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3452,7 +4198,7 @@ export interface operations {
                 stazeniUzivatelId?: number;
                 /** @description Only series of this patient. */
                 pacientId?: number;
-                /** @description Only series waiting for planning: the contours are drawn but no planning physicist is assigned. */
+                /** @description Only series waiting for planning: the contours are drawn, or at least the contouring has a time, but no planning physicist is assigned. */
                 kPlanovani?: boolean;
                 /** @description Only series whose planning deadline (OVS) falls on today or the next two days. */
                 urgentOvs?: boolean;
@@ -3462,9 +4208,9 @@ export interface operations {
                 ctSimOd?: string;
                 /** @description The latest CT simulation date. */
                 ctSimDo?: string;
-                /** @description The earliest date of drawing the contours. */
+                /** @description The earliest date of drawing the contours; a series without that date is judged by the day of its contouring. */
                 zakresleniOd?: string;
-                /** @description The latest date of drawing the contours. */
+                /** @description The latest date of drawing the contours; a series without that date is judged by the day of its contouring. */
                 zakresleniDo?: string;
             };
             header?: never;
@@ -3514,7 +4260,10 @@ export interface operations {
     Serie_Create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3554,8 +4303,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3618,7 +4385,10 @@ export interface operations {
     Serie_Update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the series; it overrides the identifier in the body. */
                 id: number;
@@ -3661,8 +4431,102 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    Serie_RecordStage: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
+            path: {
+                /** @description The identifier of the series. */
+                id: number;
+                /** @description The stage to record; the letter case does not matter. */
+                stage: components["schemas"]["SerieWorkflowStage"];
+            };
+            cookie?: never;
+        };
+        /** @description The time of the planning, for the stage `Planovani`; an empty object otherwise. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WorkflowStageRequest"];
+                "text/json": components["schemas"]["WorkflowStageRequest"];
+                "application/*+json": components["schemas"]["WorkflowStageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The access token is missing or not valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The requested record does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3675,7 +4539,10 @@ export interface operations {
     Serie_Archive: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the series. */
                 id: number;
@@ -3707,8 +4574,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3721,7 +4606,10 @@ export interface operations {
     Serie_Restore: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient. */
+                "X-Patient-Edit-Token"?: string;
+            };
             path: {
                 /** @description The identifier of the series. */
                 id: number;
@@ -3753,8 +4641,26 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The signed-in user is not allowed to make this change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
             /** @description The requested record does not exist. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+            /** @description The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing. */
+            423: {
                 headers: {
                     [name: string]: unknown;
                 };

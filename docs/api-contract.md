@@ -40,7 +40,8 @@ frontend/src/api/<resource>.ts     – stable type names + TanStack Query hooks
 - **Nulls are never sent.** The API leaves a member without a value out of the response. In a response model
   a nullable C# member is therefore *optional* (not nullable) and every other member is *required*.
   In a request model — a type named `…Command`, `…Request` or `…Payload` — nullable members stay nullable,
-  because a client may send `null` to clear a value. (`OmittedNullsSchemaFilter`)
+  because a client may send `null` to clear a value. Request members that are not constructor parameters
+  (init-only options such as `UpdateSerieCommand.PreserveZahajeni`) are optional. (`OmittedNullsSchemaFilter`)
 - **Return typed results.** Use `ActionResult<T>` with a DTO record; never return an anonymous object.
   State a status other than 200 with `[ProducesResponseType]` (201 for create, 204 for no content,
   202 for accepted) — and remember that one explicit attribute switches the automatic 200 off.
@@ -48,6 +49,13 @@ frontend/src/api/<resource>.ts     – stable type names + TanStack Query hooks
   get a union type and the compiler checks every `switch`.
 - **Errors have one body**, `ApiErrorResponse`: `type` + `errors` for a failed validation, `error` for
   anything else. It is added to every operation as 400 / 404 (`ErrorResponsesOperationFilter`).
+  Operations that change data can also answer **403** (the signed-in role may not change that workflow step)
+  and **423** (the patient is being edited by somebody else, or the caller's lock expired; `holder` names
+  who holds it).
+- **Writes to a patient's data carry the edit lock.** A client takes the lock with
+  `PUT /api/v1/pacienti/{id}/edit-lock/{token}?acquire=true`, renews it while editing, sends the token in the
+  header `X-Patient-Edit-Token` with every write and releases it with `DELETE`. The header is documented on
+  every operation that changes data.
 - **Operation ids are `Controller_Action`** (for example `Serie_GetList`); the frontend refers to query
   parameters by them. Renaming a controller or an action is a contract change.
 - **XML documentation is the API documentation.** Summaries of controllers, actions, DTOs and their members
