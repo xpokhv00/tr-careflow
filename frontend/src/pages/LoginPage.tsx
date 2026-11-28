@@ -17,7 +17,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     axios.get<DevUser[]>('/api/v1/auth/dev-users')
-      .then(r => { setUsers(r.data); if (r.data.length) setSelected(r.data[0].externalID) })
+      .then(r => { setUsers(r.data); if (r.data.length) setSelected(String(r.data[0].uzivatelID)) })
       .catch(() => setError('Nepodařilo se načíst seznam uživatelů'))
   }, [])
 
@@ -26,7 +26,7 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
     try {
-      const { data } = await axios.post('/api/v1/auth/dev-token', { externalId: selected })
+      const { data } = await axios.post('/api/v1/auth/dev-token', { uzivatelId: Number(selected) })
       localStorage.setItem('token', data.token)
       localStorage.setItem('user', JSON.stringify(data.user))
       navigate(from, { replace: true })
@@ -60,7 +60,7 @@ export default function LoginPage() {
               style={{ width: '100%' }}
             >
               {users.map(u => (
-                <Option key={u.externalID} value={u.externalID}>
+                <Option key={u.uzivatelID} value={String(u.uzivatelID)}>
                   {u.fullName} ({u.role})
                 </Option>
               ))}

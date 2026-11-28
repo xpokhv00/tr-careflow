@@ -38,10 +38,10 @@ public class AuthController : ControllerBase
             return NotFound();
 
         var user = await _db.Uzivatele
-            .FirstOrDefaultAsync(u => u.ExternalID == req.ExternalId && u.Aktivni, ct);
+            .FirstOrDefaultAsync(u => u.UzivatelID == req.UzivatelId && u.Aktivni, ct);
 
         if (user is null)
-            return Unauthorized(new { error = $"Uživatel '{req.ExternalId}' nenalezen nebo není aktivní" });
+            return Unauthorized(new { error = $"Uživatel {req.UzivatelId} nenalezen nebo není aktivní" });
 
         var jwtSection = _config.GetSection("Jwt");
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSection["Key"]!));
@@ -91,4 +91,4 @@ public class AuthController : ControllerBase
     }
 }
 
-public record DevTokenRequest(string ExternalId);
+public record DevTokenRequest(int UzivatelId);
