@@ -58,6 +58,36 @@ public class GetSerieDetailHandlerTests
     }
 
     [Test]
+    public async Task Handle_SeriesWithRecordedTreatmentStart_NamesWhoRecordedItAndWhen()
+    {
+        Uzivatel doctor = TestData.Doctor();
+        var recordedAt = new DateTime(2026, 11, 30, 7, 30, 0, DateTimeKind.Unspecified);
+        Serie series = TestData.Series(
+            TestData.Patient(), treatmentStart: new DateOnly(2026, 11, 30), treatmentStartedBy: doctor, treatmentStartRecordedAt: recordedAt);
+        await _database.SeedAsync(series);
+
+        SerieDetailDto? detail = await HandleAsync(series.SerieID);
+
+        detail!.Workflow.StepZahajeni.Should().Be(new WorkflowDateStepDto(true, new DateOnly(2026, 11, 30))
+        {
+            Uzivatel = new UzivatelRefDto(doctor.UzivatelID, "Dvořáková Eva", UzivatelRole.Lekar),
+            DatumCas = recordedAt,
+        });
+    }
+
+    [Test]
+    public async Task Handle_SeriesWithOnlyTheContouringRecorded_ReportsTheDayOfTheContouringAsTheDrawingDate()
+    {
+        Serie series = TestData.Series(TestData.Patient(), contouredBy: TestData.Doctor(), contouredAt: new DateTime(2026, 11, 25, 13, 40, 0, DateTimeKind.Unspecified));
+        await _database.SeedAsync(series);
+
+        SerieDetailDto? detail = await HandleAsync(series.SerieID);
+
+        detail!.ZakresleniDatum.Should().Be(new DateOnly(2026, 11, 25));
+        detail.Workflow.Step4Zakresleni.Should().Be(new WorkflowDateStepDto(true, new DateOnly(2026, 11, 25)));
+    }
+
+    [Test]
     public async Task Handle_SeriesWithCourses_ListsTheActiveCoursesWithTheirCodebookNames()
     {
         Serie series = TestData.Series(TestData.Patient(), "C1");

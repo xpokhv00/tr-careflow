@@ -41,7 +41,7 @@ public class EntityMappersTests
     public void SerieToListItem_AnySeries_IncludesTheWorkflowState()
     {
         Serie series = Series();
-        series.CtSimDatum = new DateOnly(2026, 11, 23);
+        series.ZakresleniDatum = new DateOnly(2026, 11, 23);
 
         SerieListItemDto item = SerieMapper.ToListItem(series);
 

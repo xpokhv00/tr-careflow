@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -22,7 +23,7 @@ public class ImportEnumStorageTests
         DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer("Server=unused;Database=unused")
             .Options;
-        _db = new AppDbContext(options);
+        _db = new AppDbContext(options, Mock.Of<IHttpContextAccessor>());
     }
 
     [TearDown]

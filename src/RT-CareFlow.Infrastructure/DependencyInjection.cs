@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using RT_CareFlow.Application.Common;
 using RT_CareFlow.Application.LegacyMigration;
 using RT_CareFlow.Application.LegacyMigration.Reading;
 using RT_CareFlow.Domain.Interfaces;
@@ -16,7 +17,8 @@ public static class DependencyInjection
 {
     /// <summary>
     /// Adds the SQL Server database context with the audit interceptor, the implementations of the domain
-    /// interfaces, the background services (notification delivery and CSV import) and the legacy migration.
+    /// interfaces, the writer of the appointment feed, the patient edit locks, the background services
+    /// (notification delivery and CSV import) and the legacy migration.
     /// </summary>
     /// <param name="services">The service collection to add to.</param>
     /// <param name="config">
@@ -37,7 +39,9 @@ public static class DependencyInjection
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IWorkflowNotificationService, WorkflowNotificationService>();
         services.AddScoped<IDatabaseInitialiser, DatabaseInitialiser>();
+        services.AddScoped<ILuAppointmentBatchWriter, LuAppointmentBatchWriter>();
         services.AddScoped<AuditInterceptor>();
+        services.AddScoped<PatientEditLocks>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddHostedService<OutboxDispatcherService>();
 

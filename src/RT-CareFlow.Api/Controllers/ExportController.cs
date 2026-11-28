@@ -196,7 +196,7 @@ public class ExportController : ControllerBase
             s.CtSimDatum,
             s.ZahajeniDatum,
             s.OVS,
-            s.ZakresleniDatum,
+            s.EffectiveZakresleniDatum,
             s.StazeniUzivatel?.FullName,
             s.KonturaceUzivatel?.FullName,
             s.PlanovaniUzivatel?.FullName,
@@ -214,11 +214,11 @@ public class ExportController : ControllerBase
 /// <param name="CtSimDatum">The date of the CT simulation.</param>
 /// <param name="ZahajeniDatum">The date when the treatment starts.</param>
 /// <param name="OVS">The planning deadline: the last working day before the treatment start.</param>
-/// <param name="ZakresleniDatum">The date when the contours were drawn.</param>
+/// <param name="ZakresleniDatum">The date when the contours were drawn, or the day of the contouring when only that is recorded.</param>
 /// <param name="StazeniUzivatel">The name of the physicist who downloaded the data.</param>
 /// <param name="KonturaceUzivatel">The name of the doctor who contours the series.</param>
 /// <param name="PlanovaniUzivatel">The name of the physicist who plans the series.</param>
-/// <param name="CompletedSteps">The number of finished workflow steps (0 to 5).</param>
+/// <param name="CompletedSteps">The number of finished workflow stages (0 to 4).</param>
 /// <param name="Archivovano">Whether the series is archived.</param>
 public record SerieExportRow(
     int SerieID,

@@ -13,6 +13,9 @@ namespace RT_CareFlow.Infrastructure.Tests.LegacyMigration;
 [TestFixture]
 public class LegacyDatasetMigratorTests
 {
+    /// <summary>The audit name written by the scripts of the application, for example <c>seed.sql</c>.</summary>
+    private const string ScriptActor = "SYSTEM";
+
     private static readonly DateTimeOffset s_migrationTime = new(2026, 11, 28, 9, 30, 0, TimeSpan.Zero);
 
     private TestDatabase _database = null!;
@@ -260,6 +263,53 @@ public class LegacyDatasetMigratorTests
     }
 
     [Test]
+    public async Task MigrateAsync_MigratedRecordChangedOnlyByAScriptOfTheApplication_IsStillUpdated()
+    {
+        await MigrateAsync(new LegacyDatasetBuilder().WithAccelerator(3, "LU1", "TrueBeam").Build());
+        await StampExternalIdLikeTheSeedScriptAsync("TrueBeam_LU1");
+
+        LegacyMigrationReport report = await MigrateAsync(new LegacyDatasetBuilder().WithAccelerator(3, "LU1", "TrueBeam STx").Build());
+
+        Summary(report, LegacyEntityType.Urychlovac).Should().BeEquivalentTo(new { Created = 0, Updated = 1, Unchanged = 0, Skipped = 0 });
+        report.Issues.Should().BeEmpty();
+        await using AppDbContext db = _database.CreateContext();
+        Urychlovac accelerator = await db.Urychlovace.SingleAsync();
+        accelerator.Note.Should().Be("TrueBeam STx");
+        accelerator.ExternalID.Should().Be("TrueBeam_LU1", "the migration does not own the identifier of the external system");
+        accelerator.ZmenenoKym.Should().Be(LegacyDatasetMigrator.AuditActor);
+    }
+
+    [Test]
+    public async Task MigrateAsync_MigratedRecordChangedByAScriptButUnchangedInTheLegacySystem_StaysAsItIs()
+    {
+        LegacyDataset dataset = new LegacyDatasetBuilder().WithAccelerator(3, "LU1", "TrueBeam").Build();
+        await MigrateAsync(dataset);
+        await StampExternalIdLikeTheSeedScriptAsync("TrueBeam_LU1");
+
+        LegacyMigrationReport report = await MigrateAsync(dataset);
+
+        Summary(report, LegacyEntityType.Urychlovac).Should().BeEquivalentTo(new { Created = 0, Updated = 0, Unchanged = 1, Skipped = 0 });
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Urychlovace.SingleAsync()).Should().BeEquivalentTo(new { ExternalID = "TrueBeam_LU1", ZmenenoKym = ScriptActor });
+    }
+
+    [Test]
+    public async Task MigrateAsync_RecordCreatedByAScriptOfTheApplication_IsKeptAndReported()
+    {
+        _database.SignIn(ScriptActor);
+        Urychlovac seeded = TestData.Accelerator("LU1", note: null, externalId: "TrueBeam_LU1");
+        await _database.SeedAsync(seeded);
+
+        LegacyMigrationReport report = await MigrateAsync(
+            new LegacyDatasetBuilder().WithAccelerator(seeded.UrychlovacID, "LU1", "TrueBeam").Build());
+
+        Summary(report, LegacyEntityType.Urychlovac).Should().BeEquivalentTo(new { Created = 0, Updated = 0, Skipped = 1 });
+        report.Issues.Should().ContainSingle().Which.Code.Should().Be(LegacyIssueCode.KeptExistingValues);
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Urychlovace.SingleAsync()).Note.Should().BeNull();
+    }
+
+    [Test]
     public async Task MigrateAsync_PatientWithInvalidBirthNumber_IsRejectedTogetherWithSeriesAndCourses()
     {
         LegacyDataset dataset = new LegacyDatasetBuilder()
@@ -478,6 +528,19 @@ public class LegacyDatasetMigratorTests
         await db.SaveChangesAsync();
 
         return report;
+    }
+
+    /// <summary>
+    /// Does what <c>seed.sql</c> does to a treatment machine after the migration: sets its identifier in
+    /// the external system and stamps the change with the name the scripts use.
+    /// </summary>
+    private async Task StampExternalIdLikeTheSeedScriptAsync(string externalId)
+    {
+        _database.SignIn(ScriptActor);
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Urychlovace.SingleAsync()).ExternalID = externalId;
+        await db.SaveChangesAsync();
+        _database.SignIn(TestUsers.Operator);
     }
 
     private static LegacyEntitySummary Summary(LegacyMigrationReport report, LegacyEntityType entity) =>

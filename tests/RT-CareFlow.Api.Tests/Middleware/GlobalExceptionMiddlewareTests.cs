@@ -4,6 +4,7 @@ using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using RT_CareFlow.Api.Middleware;
+using RT_CareFlow.Application.Common.Exceptions;
 using ValidationException = RT_CareFlow.Application.Common.Exceptions.ValidationException;
 
 namespace RT_CareFlow.Api.Tests.Middleware;
@@ -78,6 +79,50 @@ public class GlobalExceptionMiddlewareTests
         using JsonDocument body = BodyOf(context);
         body.RootElement.GetProperty("error").GetString().Should().Be("Serie 9999 not found");
         VerifyErrorsLogged(Times.Never());
+    }
+
+    [Test]
+    public async Task InvokeAsync_ActionNotAllowedForTheUser_RespondsForbiddenWithTheMessage()
+    {
+        DefaultHttpContext context = Request();
+
+        await InvokeAsync(context, next: _ => throw new ForbiddenException("Zakreslení může měnit pouze lékař."));
+
+        context.Response.StatusCode.Should().Be(StatusCodes.Status403Forbidden);
+        context.Response.ContentType.Should().Be(JsonContentType);
+        using JsonDocument body = BodyOf(context);
+        body.RootElement.EnumerateObject().Select(member => member.Name).Should().Equal("error");
+        body.RootElement.GetProperty("error").GetString().Should().Be("Zakreslení může měnit pouze lékař.");
+        VerifyErrorsLogged(Times.Never());
+    }
+
+    [Test]
+    public async Task InvokeAsync_PatientLockedBySomebodyElse_RespondsLockedWithTheMessageAndTheHolder()
+    {
+        DefaultHttpContext context = Request();
+
+        await InvokeAsync(context, next: _ => throw new PatientLockedException("Dvořáková Eva"));
+
+        context.Response.StatusCode.Should().Be(StatusCodes.Status423Locked);
+        context.Response.ContentType.Should().Be(JsonContentType);
+        using JsonDocument body = BodyOf(context);
+        body.RootElement.EnumerateObject().Select(member => member.Name).Should().BeEquivalentTo("error", "holder");
+        body.RootElement.GetProperty("error").GetString().Should().Be("Pacienta právě upravuje Dvořáková Eva.");
+        body.RootElement.GetProperty("holder").GetString().Should().Be("Dvořáková Eva");
+        VerifyErrorsLogged(Times.Never());
+    }
+
+    [Test]
+    public async Task InvokeAsync_EditLockOfTheCallerExpired_RespondsLockedWithoutAHolder()
+    {
+        DefaultHttpContext context = Request();
+
+        await InvokeAsync(context, next: _ => throw new PatientLockedException());
+
+        context.Response.StatusCode.Should().Be(StatusCodes.Status423Locked);
+        using JsonDocument body = BodyOf(context);
+        body.RootElement.EnumerateObject().Select(member => member.Name).Should().Equal("error");
+        body.RootElement.GetProperty("error").GetString().Should().Be("Platnost zámku vypršela. Otevřete úpravy znovu.");
     }
 
     [Test]

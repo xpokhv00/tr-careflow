@@ -52,7 +52,9 @@ internal static class TestData
         bool isArchived = false,
         bool isDeleted = false,
         string? note = null,
-        DateTime? createdAt = null)
+        DateTime? createdAt = null,
+        Uzivatel? treatmentStartedBy = null,
+        DateTime? treatmentStartRecordedAt = null)
     {
         var series = new Serie
         {
@@ -64,6 +66,8 @@ internal static class TestData
             KonturaceUzivatel = contouredBy,
             KonturaceDatumCas = contouredAt,
             ZahajeniDatum = treatmentStart,
+            ZahajeniUzivatel = treatmentStartedBy,
+            ZahajeniDatumCas = treatmentStartRecordedAt,
             ZakresleniDatum = contoursDrawnOn,
             PlanovaniUzivatel = plannedBy,
             PlanovaniDatumCas = plannedAt,
@@ -108,8 +112,30 @@ internal static class TestData
     public static Technika Technique(string name = "IMRT", int? planningDays = 5, bool isActive = true, bool requiresVerification = true) =>
         new() { Name = name, PlanningDays = planningDays, Aktivni = isActive, RequiresVerification = requiresVerification };
 
-    public static Urychlovac Accelerator(string name = "LU1", bool isActive = true, string? note = "TrueBeam") =>
-        new() { Name = name, Aktivni = isActive, Note = note };
+    public static Urychlovac Accelerator(string name = "LU1", bool isActive = true, string? note = "TrueBeam", string? externalId = null) =>
+        new() { Name = name, Aktivni = isActive, Note = note, ExternalID = externalId };
+
+    /// <summary>
+    /// An appointment of the treatment-machine feed as the feed writer stores it: with the time in UTC and
+    /// the machine named by its external identifier.
+    /// </summary>
+    /// <param name="utcTime">The scheduled time in UTC, as an ISO 8601 text such as <c>2026-11-10T06:00:00Z</c>.</param>
+    public static LuAktivita Appointment(
+        string utcTime,
+        int patientId = 101,
+        string activity = "2_Daily Treatment",
+        string? status = "Open",
+        string machineId = "TrueBeam_LU1",
+        bool isFeedAppointment = true) =>
+        new()
+        {
+            AppointmentDateTime = DateTime.Parse(utcTime, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal),
+            ActivityName = activity,
+            DimPatientID = patientId,
+            AppointmentStatus = status,
+            MachineId = machineId,
+            IsAriaFeedAppointment = isFeedAppointment,
+        };
 
     /// <summary>A queued notification about the assignment of an already saved worker to a step of an already saved series.</summary>
     public static OutboxZaznam Notification(

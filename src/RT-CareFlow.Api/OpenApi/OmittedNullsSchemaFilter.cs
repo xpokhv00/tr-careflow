@@ -10,7 +10,8 @@ namespace RT_CareFlow.Api.OpenApi;
 /// The API never writes <c>null</c>: a member without a value is left out of the response. So in a response
 /// model a nullable member is optional and not nullable, and every other member is required.
 /// A request model (a type named <c>…Command</c>, <c>…Request</c> or <c>…Payload</c>) may carry explicit
-/// nulls, so there nullable members stay nullable.
+/// nulls, so there nullable members stay nullable. A member of a request model that is not a parameter of
+/// its constructor has a default value, so a client may leave it out and it is not required.
 /// </para>
 /// </summary>
 public sealed class OmittedNullsSchemaFilter : ISchemaFilter
@@ -41,8 +42,11 @@ public sealed class OmittedNullsSchemaFilter : ISchemaFilter
             OpenApiSchema property = schema.Properties[name];
             if (!IsNullable(member, nullability))
             {
-                schema.Required.Add(name);
                 property.Nullable = false;
+                if (!isRequestModel || IsConstructorParameter(member, context.Type))
+                {
+                    schema.Required.Add(name);
+                }
             }
             else if (!isRequestModel)
             {
@@ -50,6 +54,15 @@ public sealed class OmittedNullsSchemaFilter : ISchemaFilter
             }
         }
     }
+
+    /// <summary>
+    /// The values a caller has to give are the parameters of the constructor (the positional members of
+    /// a record); every other member is initialised by the type itself.
+    /// </summary>
+    private static bool IsConstructorParameter(PropertyInfo member, Type type) =>
+        type.GetConstructors(BindingFlags.Public | BindingFlags.Instance)
+            .SelectMany(constructor => constructor.GetParameters())
+            .Any(parameter => string.Equals(parameter.Name, member.Name, StringComparison.Ordinal));
 
     private static bool IsNullable(PropertyInfo member, NullabilityInfoContext nullability) =>
         Nullable.GetUnderlyingType(member.PropertyType) is not null

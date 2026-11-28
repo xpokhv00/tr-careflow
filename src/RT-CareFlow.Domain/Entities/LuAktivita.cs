@@ -9,7 +9,7 @@ public class LuAktivita
     /// <summary>Gets or sets the primary key.</summary>
     public int LuAktivitaID { get; set; }
 
-    /// <summary>Gets or sets the scheduled time of the appointment.</summary>
+    /// <summary>Gets or sets the scheduled time of the appointment; rows of the appointment feed store it in UTC.</summary>
     public DateTime AppointmentDateTime { get; set; }
 
     /// <summary>Gets or sets the time when the activity really started.</summary>
@@ -30,8 +30,17 @@ public class LuAktivita
     /// <summary>Gets or sets the state of the appointment as reported by the external system.</summary>
     public string? AppointmentStatus { get; set; }
 
-    /// <summary>Gets or sets the identifier of the treatment machine, for example "LU1".</summary>
+    /// <summary>
+    /// Gets or sets the identifier of the treatment machine as the external system sends it, for example
+    /// "TrueBeam_LU1". The accelerator codebook maps it to the machine through its external identifier.
+    /// </summary>
     public string MachineId { get; set; } = default!;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the row came through the validated appointment feed.
+    /// Only such rows are unique per appointment and count in the dashboard of the machines.
+    /// </summary>
+    public bool IsAriaFeedAppointment { get; set; }
 
     /// <summary>Gets or sets the identifier of the responsible oncologist in the external system.</summary>
     public int? OncologistSer { get; set; }

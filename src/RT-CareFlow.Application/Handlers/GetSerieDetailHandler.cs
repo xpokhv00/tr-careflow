@@ -32,6 +32,7 @@ public class GetSerieDetailHandler : IRequestHandler<GetSerieDetailQuery, SerieD
             .Include(s => s.StazeniUzivatel)
             .Include(s => s.KonturaceUzivatel)
             .Include(s => s.PlanovaniUzivatel)
+            .Include(s => s.ZahajeniUzivatel)
             .Include(s => s.Kurzy.Where(k => k.Aktivni))
                 .ThenInclude(k => k.Lokalita)
             .Include(s => s.Kurzy.Where(k => k.Aktivni))

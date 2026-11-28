@@ -4,23 +4,40 @@ using Microsoft.Extensions.Logging;
 
 namespace RT_CareFlow.Infrastructure.Persistence;
 
-/// <summary>Prepares the database when the application starts.</summary>
+/// <summary>
+/// Prepares the database when the application starts. The work has two steps, because the legacy data
+/// are taken over between them: the seed data build on the codebooks that the legacy migration brings.
+/// </summary>
 /// <example>
 /// <code>
 /// using IServiceScope scope = app.Services.CreateScope();
-/// await scope.ServiceProvider.GetRequiredService&lt;IDatabaseInitialiser&gt;().InitialiseAsync();
+/// IDatabaseInitialiser initialiser = scope.ServiceProvider.GetRequiredService&lt;IDatabaseInitialiser&gt;();
+/// await initialiser.InitialiseSchemaAsync();
+/// await scope.ServiceProvider.GetRequiredService&lt;ILegacyStartupMigration&gt;().RunAsync();
+/// await initialiser.SeedAsync();
 /// </code>
 /// </example>
 public interface IDatabaseInitialiser
 {
     /// <summary>
-    /// Creates the database when it does not exist and applies the schema and seed scripts.
-    /// The scripts are idempotent, so the method is safe to call at every start.
+    /// Creates the database when it does not exist and applies the schema script.
+    /// The script is idempotent, so the method is safe to call at every start.
     /// </summary>
     /// <param name="ct">Token to cancel the operation.</param>
-    /// <returns>A task that completes when the database is ready.</returns>
+    /// <returns>A task that completes when the schema is ready.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the connection string <c>DefaultConnection</c> is not configured.</exception>
-    Task InitialiseAsync(CancellationToken ct = default);
+    Task InitialiseSchemaAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Applies the seed script. Call it after <see cref="InitialiseSchemaAsync"/> and after the legacy
+    /// migration: the script gives the treatment machines taken over from the old system their external
+    /// identifiers and would otherwise create those machines a second time.
+    /// The script is idempotent, so the method is safe to call at every start.
+    /// </summary>
+    /// <param name="ct">Token to cancel the operation.</param>
+    /// <returns>A task that completes when the seed data are stored.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when the connection string <c>DefaultConnection</c> is not configured.</exception>
+    Task SeedAsync(CancellationToken ct = default);
 }
 
 /// <summary>
@@ -47,15 +64,21 @@ public class DatabaseInitialiser : IDatabaseInitialiser
     }
 
     /// <inheritdoc />
-    public async Task InitialiseAsync(CancellationToken ct = default)
+    public async Task InitialiseSchemaAsync(CancellationToken ct = default)
     {
-        string connectionString = _config.GetConnectionString("DefaultConnection")
-            ?? throw new InvalidOperationException("DefaultConnection not configured");
+        string connectionString = GetConnectionString();
 
         await EnsureDatabaseExistsAsync(connectionString, ct);
         await RunScriptAsync(connectionString, "schema.sql", ct);
-        await RunScriptAsync(connectionString, "seed.sql", ct);
     }
+
+    /// <inheritdoc />
+    public Task SeedAsync(CancellationToken ct = default) =>
+        RunScriptAsync(GetConnectionString(), "seed.sql", ct);
+
+    private string GetConnectionString() =>
+        _config.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("DefaultConnection not configured");
 
     private async Task EnsureDatabaseExistsAsync(string connectionString, CancellationToken ct)
     {

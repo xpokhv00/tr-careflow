@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using RT_CareFlow.Domain.Enums;
 using RT_CareFlow.Infrastructure.Services;
 
 namespace RT_CareFlow.Infrastructure.Tests.Services;
@@ -79,6 +80,75 @@ public class CurrentUserServiceTests
         string userName = service.UserName;
 
         userName.Should().Be(SystemUserName);
+    }
+
+    [TestCase(UzivatelRole.Fyzik)]
+    [TestCase(UzivatelRole.Lekar)]
+    public void IsInRole_SignedInUserWithThatRole_IsTrue(UzivatelRole role)
+    {
+        SignIn(new Claim(ClaimTypes.NameIdentifier, "30"), new Claim(ClaimTypes.Role, role.ToString()));
+        var service = new CurrentUserService(_httpContextAccessor.Object);
+
+        bool isInRole = service.IsInRole(role);
+
+        isInRole.Should().BeTrue();
+    }
+
+    [TestCase(UzivatelRole.Fyzik, UzivatelRole.Lekar)]
+    [TestCase(UzivatelRole.Lekar, UzivatelRole.Fyzik)]
+    public void IsInRole_SignedInUserWithTheOtherRole_IsFalse(UzivatelRole roleOfTheUser, UzivatelRole askedRole)
+    {
+        SignIn(new Claim(ClaimTypes.NameIdentifier, "30"), new Claim(ClaimTypes.Role, roleOfTheUser.ToString()));
+        var service = new CurrentUserService(_httpContextAccessor.Object);
+
+        bool isInRole = service.IsInRole(askedRole);
+
+        isInRole.Should().BeFalse();
+    }
+
+    [Test]
+    public void IsInRole_SignedInUserWithoutRoleClaim_IsFalse()
+    {
+        SignIn(new Claim(ClaimTypes.NameIdentifier, "30"));
+        var service = new CurrentUserService(_httpContextAccessor.Object);
+
+        bool isInRole = service.IsInRole(UzivatelRole.Fyzik);
+
+        isInRole.Should().BeFalse();
+    }
+
+    [Test]
+    public void IsInRole_RoleClaimOfARequestThatIsNotAuthenticated_IsFalse()
+    {
+        var unauthenticated = new ClaimsIdentity([new Claim(ClaimTypes.Role, nameof(UzivatelRole.Fyzik))]);
+        _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext { User = new ClaimsPrincipal(unauthenticated) });
+        var service = new CurrentUserService(_httpContextAccessor.Object);
+
+        bool isInRole = service.IsInRole(UzivatelRole.Fyzik);
+
+        isInRole.Should().BeFalse();
+    }
+
+    [Test]
+    public void IsInRole_AnonymousRequest_IsFalse()
+    {
+        _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns(new DefaultHttpContext());
+        var service = new CurrentUserService(_httpContextAccessor.Object);
+
+        bool isInRole = service.IsInRole(UzivatelRole.Lekar);
+
+        isInRole.Should().BeFalse();
+    }
+
+    [Test]
+    public void IsInRole_OutsideOfRequest_IsFalse()
+    {
+        _httpContextAccessor.Setup(accessor => accessor.HttpContext).Returns((HttpContext?)null);
+        var service = new CurrentUserService(_httpContextAccessor.Object);
+
+        bool isInRole = service.IsInRole(UzivatelRole.Lekar);
+
+        isInRole.Should().BeFalse();
     }
 
     [Test]

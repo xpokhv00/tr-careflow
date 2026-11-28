@@ -55,5 +55,51 @@ public class SerieTests
         deadline.Should().BeNull();
     }
 
+    [Test]
+    public void EffectiveZakresleniDatum_ContoursDrawnDateRecorded_IsThatDate()
+    {
+        var series = new Serie { ZakresleniDatum = Date("2026-11-26") };
+
+        DateOnly? drawnOn = series.EffectiveZakresleniDatum;
+
+        drawnOn.Should().Be(Date("2026-11-26"));
+    }
+
+    [TestCase(0, 0, Description = "start of the day")]
+    [TestCase(13, 40)]
+    [TestCase(23, 59, Description = "end of the day")]
+    public void EffectiveZakresleniDatum_OnlyTheContouringTimeRecorded_IsTheDayOfTheContouring(int hour, int minute)
+    {
+        var series = new Serie { KonturaceDatumCas = new DateTime(2026, 11, 25, hour, minute, 0, DateTimeKind.Unspecified) };
+
+        DateOnly? drawnOn = series.EffectiveZakresleniDatum;
+
+        drawnOn.Should().Be(Date("2026-11-25"));
+    }
+
+    [Test]
+    public void EffectiveZakresleniDatum_BothRecorded_PrefersTheContoursDrawnDate()
+    {
+        var series = new Serie
+        {
+            KonturaceDatumCas = new DateTime(2026, 11, 25, 13, 40, 0, DateTimeKind.Unspecified),
+            ZakresleniDatum = Date("2026-11-26"),
+        };
+
+        DateOnly? drawnOn = series.EffectiveZakresleniDatum;
+
+        drawnOn.Should().Be(Date("2026-11-26"));
+    }
+
+    [Test]
+    public void EffectiveZakresleniDatum_NeitherRecorded_IsNotSet()
+    {
+        var series = new Serie { KonturaceUzivatelID = 7 };
+
+        DateOnly? drawnOn = series.EffectiveZakresleniDatum;
+
+        drawnOn.Should().BeNull();
+    }
+
     private static DateOnly Date(string value) => DateOnly.ParseExact(value, DateFormat, CultureInfo.InvariantCulture);
 }

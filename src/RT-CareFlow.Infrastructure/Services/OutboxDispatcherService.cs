@@ -72,7 +72,7 @@ public class OutboxDispatcherService : BackgroundService
         string step = action.ToLowerInvariant() switch
         {
             WorkflowStepAction.Download => "Stažení dat",
-            WorkflowStepAction.Contouring => "Konturace",
+            WorkflowStepAction.Contouring => "Zakreslení",
             WorkflowStepAction.Planning => "Plánování",
             _ => action,
         };

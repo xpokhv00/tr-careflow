@@ -110,34 +110,44 @@ public class PublicController : ControllerBase
             patient.Serie.Select(SerieMapper.ToListItem).ToList()));
     }
 
-    /// <summary>Inbound webhook: receives the activities of the treatment machines from the external system.</summary>
-    /// <param name="payload">The activities to store.</param>
+    /// <summary>
+    /// Inbound webhook: receives the appointments of the treatment machines from the external system (ARIA).
+    /// The body is an array of appointments. Rows of the appointment feed (with <c>activityNameENU</c> and
+    /// <c>appointmentStatus</c>) are validated as a whole and applied incrementally: a new appointment is
+    /// added, a known one gets the new status, and sending the same batch again changes nothing.
+    /// A batch in the older shape (only <c>activityName</c>) is stored as it comes.
+    /// </summary>
+    /// <param name="payload">The appointments of the batch.</param>
+    /// <param name="writer">Stores the validated batch.</param>
     /// <param name="ct">Token to cancel the operation.</param>
-    /// <returns><c>202</c> with the number of stored activities; <c>400</c> when the body is empty.</returns>
+    /// <returns>
+    /// <c>202</c> with the number of received rows; <c>400</c> when the body is empty or a row is not
+    /// valid — the errors are then keyed by the position of the row, for example <c>[2]</c>, and nothing is stored.
+    /// </returns>
     [HttpPost("lu-aktivity")]
     [ProducesResponseType(typeof(LuAktivityAcceptedDto), StatusCodes.Status202Accepted)]
-    public async Task<IActionResult> PostLuAktivity([FromBody] LuAktivitaPayload[] payload, CancellationToken ct)
+    public async Task<ActionResult<LuAktivityAcceptedDto>> PostLuAktivity(
+        [FromBody] LuAppointmentPayload?[] payload,
+        [FromServices] ILuAppointmentBatchWriter writer,
+        CancellationToken ct)
     {
         if (payload is null || payload.Length == 0)
         {
             return BadRequest("Empty payload");
         }
 
-        foreach (LuAktivitaPayload item in payload)
+        if (payload.All(item => item is { UsesNewContract: false, AppointmentDateTime: not null }))
         {
-            // The name and the machine are optional in the payload, but the entity declares them as non-nullable.
-            // A missing value is passed through as it is; the database columns allow NULL.
-            var entity = new LuAktivita
-            {
-                AppointmentDateTime = item.AppointmentDateTime,
-                ActivityName = item.ActivityName!,
-                DimPatientID = item.DimPatientID.GetValueOrDefault(),
-                MachineId = item.MachineId!,
-            };
-            _db.LuAktivity.Add(entity);
+            return await PostLegacyLuAktivityAsync(payload, ct);
         }
 
-        await _db.SaveChangesAsync(ct);
+        (IReadOnlyList<LuAppointmentUpdate> updates, Dictionary<string, string[]> errors) = LuAppointmentBatchValidator.Validate(payload);
+        if (errors.Count != 0)
+        {
+            return ValidationProblem(new ValidationProblemDetails(errors));
+        }
+
+        await writer.UpsertAsync(updates, ct);
         return Accepted(new LuAktivityAcceptedDto(payload.Length));
     }
 
@@ -191,6 +201,34 @@ public class PublicController : ControllerBase
         return Accepted(result);
     }
 
+    /// <summary>Stores a batch in the older shape of the request, row by row and without the checks of the feed.</summary>
+    private async Task<ActionResult<LuAktivityAcceptedDto>> PostLegacyLuAktivityAsync(LuAppointmentPayload?[] payload, CancellationToken ct)
+    {
+        var activities = new List<LuAktivita>(payload.Length);
+        foreach (LuAppointmentPayload? row in payload)
+        {
+            LuAppointmentPayload item = row!;
+            if (!DateTime.TryParse(item.AppointmentDateTime, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime timestamp))
+            {
+                return BadRequest("Invalid appointment timestamp");
+            }
+
+            // The name and the machine are optional in the payload, but the entity declares them as non-nullable.
+            // A missing value is passed through as it is; the database columns allow NULL.
+            activities.Add(new LuAktivita
+            {
+                AppointmentDateTime = timestamp,
+                ActivityName = item.ActivityName!,
+                DimPatientID = item.DimPatientID.GetValueOrDefault(),
+                MachineId = item.MachineId!,
+            });
+        }
+
+        _db.LuAktivity.AddRange(activities);
+        await _db.SaveChangesAsync(ct);
+        return Accepted(new LuAktivityAcceptedDto(payload.Length));
+    }
+
     /// <summary>Reads JSON numbers into string properties (patientId may be sent as a number).</summary>
     private sealed class LenientStringConverter : JsonConverter<string>
     {
@@ -208,10 +246,3 @@ public class PublicController : ControllerBase
         public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
     }
 }
-
-/// <summary>One activity of a treatment machine as sent by the external system.</summary>
-/// <param name="AppointmentDateTime">The scheduled time of the appointment.</param>
-/// <param name="ActivityName">The name of the activity.</param>
-/// <param name="DimPatientID">The identifier of the patient in the external system; 0 is stored when it is missing.</param>
-/// <param name="MachineId">The identifier of the treatment machine, for example "LU1".</param>
-public record LuAktivitaPayload(DateTime AppointmentDateTime, string? ActivityName, int? DimPatientID, string? MachineId);

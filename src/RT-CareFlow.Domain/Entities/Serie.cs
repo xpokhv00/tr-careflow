@@ -3,7 +3,8 @@ namespace RT_CareFlow.Domain.Entities;
 /// <summary>
 /// A series: one treatment episode of a patient (for example "C1").
 /// It carries the preparation workflow of the treatment: CT simulation, download of the data by a
-/// physicist, contouring by a doctor, drawing of the contours and planning by a physicist.
+/// physicist, contouring and drawing of the contours by a doctor, planning by a physicist and the
+/// start of the treatment.
 /// </summary>
 public class Serie : AuditableEntity, ILegacyTracked
 {
@@ -37,7 +38,16 @@ public class Serie : AuditableEntity, ILegacyTracked
     /// <summary>Gets or sets the date when the treatment starts.</summary>
     public DateOnly? ZahajeniDatum { get; set; }
 
-    /// <summary>Gets or sets the date when the contours were drawn (workflow step 4).</summary>
+    /// <summary>Gets or sets the identifier of the worker who recorded that the treatment started.</summary>
+    public int? ZahajeniUzivatelID { get; set; }
+
+    /// <summary>Gets or sets the time when the start of the treatment was recorded.</summary>
+    public DateTime? ZahajeniDatumCas { get; set; }
+
+    /// <summary>
+    /// Gets or sets the date when the contours were drawn. Contouring and drawing are one workflow stage;
+    /// see <see cref="EffectiveZakresleniDatum"/> for series that carry only the time of the contouring.
+    /// </summary>
     public DateOnly? ZakresleniDatum { get; set; }
 
     /// <summary>Gets or sets the identifier of the physicist who plans the series (workflow step 5).</summary>
@@ -70,8 +80,18 @@ public class Serie : AuditableEntity, ILegacyTracked
     /// <summary>Gets or sets the physicist who plans the series.</summary>
     public Uzivatel? PlanovaniUzivatel { get; set; }
 
+    /// <summary>Gets or sets the worker who recorded that the treatment started.</summary>
+    public Uzivatel? ZahajeniUzivatel { get; set; }
+
     /// <summary>Gets or sets the courses of the series.</summary>
     public ICollection<Kurz> Kurzy { get; set; } = [];
+
+    /// <summary>
+    /// Gets the date of the drawing stage: the date when the contours were drawn, or, for a series that has
+    /// only the older contouring record, the day of the contouring. It is <c>null</c> when neither is recorded.
+    /// </summary>
+    public DateOnly? EffectiveZakresleniDatum =>
+        ZakresleniDatum ?? (KonturaceDatumCas is DateTime contouredAt ? DateOnly.FromDateTime(contouredAt) : null);
 
     /// <summary>
     /// Gets the deadline by which the plan has to be ready: the last working day (Monday to Friday)

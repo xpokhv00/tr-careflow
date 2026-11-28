@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Application.Commands;
+using RT_CareFlow.Application.Common.Exceptions;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Handlers;
 using RT_CareFlow.Domain.Entities;
@@ -23,6 +24,7 @@ public class CreateSerieHandlerTests
 
     private TestDatabase _database = null!;
     private Mock<IWorkflowNotificationService> _notifications = null!;
+    private Mock<ICurrentUserService> _currentUser = null!;
     private Pacient _patient = null!;
     private Uzivatel _physicist = null!;
     private Uzivatel _doctor = null!;
@@ -32,6 +34,7 @@ public class CreateSerieHandlerTests
     {
         _database = new TestDatabase();
         _notifications = new Mock<IWorkflowNotificationService>();
+        _currentUser = new Mock<ICurrentUserService>();
         _patient = TestData.Patient();
         _physicist = TestData.Physicist();
         _doctor = TestData.Doctor();
@@ -41,6 +44,8 @@ public class CreateSerieHandlerTests
     [Test]
     public async Task Handle_NewSeries_IsSavedWithEveryValue()
     {
+        SignInAs(UzivatelRole.Fyzik, UzivatelRole.Lekar);
+
         await HandleAsync(CommandWithEveryStep());
 
         await using AppDbContext db = _database.CreateContext();
@@ -68,6 +73,8 @@ public class CreateSerieHandlerTests
     [Test]
     public async Task Handle_NewSeries_ReturnsItsDetailWithThePatientTheDeadlineAndTheWorkflow()
     {
+        SignInAs(UzivatelRole.Fyzik, UzivatelRole.Lekar);
+
         SerieDetailDto result = await HandleAsync(CommandWithEveryStep());
 
         result.Should().BeEquivalentTo(new
@@ -81,7 +88,7 @@ public class CreateSerieHandlerTests
             Note = "bolus 5 mm",
         });
         result.Kurzy.Should().BeEmpty();
-        result.Workflow.CompletedSteps.Should().Be(5);
+        result.Workflow.CompletedSteps.Should().Be(4);
         result.Workflow.Step3Konturace.Uzivatel.Should().Be(new UzivatelRefDto(_doctor.UzivatelID, "Dvořáková Eva", UzivatelRole.Lekar));
     }
 
@@ -107,6 +114,7 @@ public class CreateSerieHandlerTests
     [Test]
     public async Task Handle_DownloadingPhysicistAssigned_QueuesNotificationForTheDownloadStep()
     {
+        SignInAs(UzivatelRole.Fyzik);
         CreateSerieCommand command = Command() with { StazeniUzivatelId = _physicist.UzivatelID, StazenoDatumCas = s_downloadedAt };
 
         SerieDetailDto result = await HandleAsync(command);
@@ -128,6 +136,7 @@ public class CreateSerieHandlerTests
     [Test]
     public async Task Handle_ContouringDoctorAssigned_QueuesNotificationForTheContouringStep()
     {
+        SignInAs(UzivatelRole.Lekar);
         CreateSerieCommand command = Command() with { KonturaceUzivatelId = _doctor.UzivatelID, KonturaceDatumCas = s_contouredAt };
 
         SerieDetailDto result = await HandleAsync(command);
@@ -149,6 +158,7 @@ public class CreateSerieHandlerTests
     [Test]
     public async Task Handle_PlanningPhysicistAssigned_QueuesNotificationForThePlanningStep()
     {
+        SignInAs(UzivatelRole.Fyzik);
         CreateSerieCommand command = Command() with { PlanovaniUzivatelId = _physicist.UzivatelID, PlanovaniDatumCas = s_plannedAt };
 
         SerieDetailDto result = await HandleAsync(command);
@@ -170,6 +180,8 @@ public class CreateSerieHandlerTests
     [Test]
     public async Task Handle_WorkerAssignedToEveryStep_QueuesOneNotificationPerStep()
     {
+        SignInAs(UzivatelRole.Fyzik, UzivatelRole.Lekar);
+
         await HandleAsync(CommandWithEveryStep());
 
         foreach (string step in new[] { "stazeni", "konturace", "planovani" })
@@ -187,6 +199,7 @@ public class CreateSerieHandlerTests
     [Test]
     public async Task Handle_WorkerAssignedWithoutTimeOfTheStep_StampsTheNotificationWithTheCurrentTime()
     {
+        SignInAs(UzivatelRole.Fyzik);
         DateTime before = DateTime.UtcNow;
 
         await HandleAsync(Command() with { PlanovaniUzivatelId = _physicist.UzivatelID });
@@ -201,6 +214,7 @@ public class CreateSerieHandlerTests
     [Test]
     public async Task Handle_WorkerAssigned_NotificationCarriesThePatientAndTheNameOfTheWorker()
     {
+        SignInAs(UzivatelRole.Lekar);
         CreateSerieCommand command = Command() with { KonturaceUzivatelId = _doctor.UzivatelID, KonturaceDatumCas = s_contouredAt };
 
         await HandleAsync(command);
@@ -229,11 +243,105 @@ public class CreateSerieHandlerTests
     }
 
     [Test]
+    public async Task Handle_SeriesWithoutWorkflowSteps_NeedsNoRole()
+    {
+        CreateSerieCommand command = Command() with { CtSimDatum = s_ctSimDate, ZahajeniDatum = s_treatmentStart, Note = "bolus 5 mm" };
+
+        SerieDetailDto result = await HandleAsync(command);
+
+        result.Should().BeEquivalentTo(new { Name = "C1", CtSimDatum = s_ctSimDate, ZahajeniDatum = s_treatmentStart });
+    }
+
+    [TestCase(true, false, Description = "who downloaded")]
+    [TestCase(false, true, Description = "when it was downloaded")]
+    public async Task Handle_DownloadStepFilledInByADoctor_IsForbiddenAndSavesNothing(bool withWorker, bool withTime)
+    {
+        SignInAs(UzivatelRole.Lekar);
+        CreateSerieCommand command = Command() with
+        {
+            StazeniUzivatelId = withWorker ? _physicist.UzivatelID : null,
+            StazenoDatumCas = withTime ? s_downloadedAt : null,
+        };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>().WithMessage("Stažení a plánování může měnit pouze fyzik.");
+        await AssertNothingSavedAsync();
+    }
+
+    [TestCase(true, false, Description = "who plans")]
+    [TestCase(false, true, Description = "when it is planned")]
+    public async Task Handle_PlanningStepFilledInByADoctor_IsForbiddenAndSavesNothing(bool withWorker, bool withTime)
+    {
+        SignInAs(UzivatelRole.Lekar);
+        CreateSerieCommand command = Command() with
+        {
+            PlanovaniUzivatelId = withWorker ? _physicist.UzivatelID : null,
+            PlanovaniDatumCas = withTime ? s_plannedAt : null,
+        };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>().WithMessage("Stažení a plánování může měnit pouze fyzik.");
+        await AssertNothingSavedAsync();
+    }
+
+    [TestCase(true, false, false, Description = "who contours")]
+    [TestCase(false, true, false, Description = "when it was contoured")]
+    [TestCase(false, false, true, Description = "when the contours were drawn")]
+    public async Task Handle_DrawingStageFilledInByAPhysicist_IsForbiddenAndSavesNothing(bool withWorker, bool withTime, bool withDrawingDate)
+    {
+        SignInAs(UzivatelRole.Fyzik);
+        CreateSerieCommand command = Command() with
+        {
+            KonturaceUzivatelId = withWorker ? _doctor.UzivatelID : null,
+            KonturaceDatumCas = withTime ? s_contouredAt : null,
+            ZakresleniDatum = withDrawingDate ? s_contoursDrawnOn : null,
+        };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>().WithMessage("Zakreslení může měnit pouze lékař.");
+        await AssertNothingSavedAsync();
+    }
+
+    [Test]
+    public async Task Handle_WorkflowStepFilledInByAUserWithoutRole_IsForbidden()
+    {
+        CreateSerieCommand command = Command() with { PlanovaniUzivatelId = _physicist.UzivatelID };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Test]
+    public async Task Handle_ForbiddenStepForAnUnknownPatient_IsReportedAsForbidden()
+    {
+        SignInAs(UzivatelRole.Lekar);
+        CreateSerieCommand command = Command() with { PacientId = _patient.PacientID + 1000, PlanovaniUzivatelId = _physicist.UzivatelID };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>();
+    }
+
+    [Test]
     public void Constructor_NoNotificationService_Throws()
     {
         using AppDbContext db = _database.CreateContext();
 
-        Action create = () => _ = new CreateSerieHandler(db, null!);
+        Action create = () => _ = new CreateSerieHandler(db, null!, _currentUser.Object);
+
+        create.Should().Throw<ArgumentNullException>();
+    }
+
+    [Test]
+    public void Constructor_NoCurrentUser_Throws()
+    {
+        using AppDbContext db = _database.CreateContext();
+
+        Action create = () => _ = new CreateSerieHandler(db, _notifications.Object, null!);
 
         create.Should().Throw<ArgumentNullException>();
     }
@@ -241,7 +349,23 @@ public class CreateSerieHandlerTests
     private async Task<SerieDetailDto> HandleAsync(CreateSerieCommand command)
     {
         await using AppDbContext db = _database.CreateContext();
-        return await new CreateSerieHandler(db, _notifications.Object).Handle(command, CancellationToken.None);
+        return await new CreateSerieHandler(db, _notifications.Object, _currentUser.Object).Handle(command, CancellationToken.None);
+    }
+
+    /// <summary>Gives the signed-in user the roles; a user of the application has one, a test may need both.</summary>
+    private void SignInAs(params UzivatelRole[] roles)
+    {
+        foreach (UzivatelRole role in roles)
+        {
+            _currentUser.Setup(user => user.IsInRole(role)).Returns(true);
+        }
+    }
+
+    private async Task AssertNothingSavedAsync()
+    {
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.AnyAsync()).Should().BeFalse();
+        _notifications.VerifyNoOtherCalls();
     }
 
     private CreateSerieCommand Command() => new(

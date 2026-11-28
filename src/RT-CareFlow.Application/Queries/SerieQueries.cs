@@ -18,13 +18,13 @@ namespace RT_CareFlow.Application.Queries;
 /// <param name="PlanovaniUzivatelId">Only series planned by this physicist.</param>
 /// <param name="StazeniUzivatelId">Only series downloaded by this physicist.</param>
 /// <param name="PacientId">Only series of this patient.</param>
-/// <param name="KPlanovani">Only series waiting for planning: the contours are drawn but no planning physicist is assigned.</param>
+/// <param name="KPlanovani">Only series waiting for planning: the contours are drawn, or at least the contouring has a time, but no planning physicist is assigned.</param>
 /// <param name="UrgentOvs">Only series whose planning deadline (<c>OVS</c>) falls on today or the next two days.</param>
 /// <param name="KonturaceUzivatelId">Only series contoured by this doctor.</param>
 /// <param name="CtSimOd">The earliest CT simulation date.</param>
 /// <param name="CtSimDo">The latest CT simulation date.</param>
-/// <param name="ZakresleniOd">The earliest date of drawing the contours.</param>
-/// <param name="ZakresleniDo">The latest date of drawing the contours.</param>
+/// <param name="ZakresleniOd">The earliest date of drawing the contours; a series without that date is judged by the day of its contouring.</param>
+/// <param name="ZakresleniDo">The latest date of drawing the contours; a series without that date is judged by the day of its contouring.</param>
 /// <example>
 /// <code>
 /// PagedResult&lt;SerieListItemDto&gt; waitingForPlanning =

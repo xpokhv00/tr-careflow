@@ -22,5 +22,7 @@ script:post-response {
 
 docs {
   Vydá vývojový token pro uživatele podle UzivatelID (jen v prostředí Development).
-  ID 1 je demo lékař ze seed.sql; ID ostatních uživatelů vrací "Get Dev Users".
+  ID 1 patří na čisté databázi uživateli převzatému ze starého systému, ne demo uživateli ze seed.sql
+  (ti se zakládají až po migraci starých dat); ID všech uživatelů vrací "Get Dev Users".
+  Role uživatele rozhoduje, které kroky workflow série smí měnit (fyzik stažení a plánování, lékař zakreslení).
 }

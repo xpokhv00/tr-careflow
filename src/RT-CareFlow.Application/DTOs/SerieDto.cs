@@ -9,10 +9,10 @@ namespace RT_CareFlow.Application.DTOs;
 /// <param name="CtSimDatum">The date of the CT simulation.</param>
 /// <param name="ZahajeniDatum">The date when the treatment starts.</param>
 /// <param name="OVS">The planning deadline: the last working day before the treatment start.</param>
-/// <param name="ZakresleniDatum">The date when the contours were drawn.</param>
+/// <param name="ZakresleniDatum">The date when the contours were drawn, or the day of the contouring when only that is recorded.</param>
 /// <param name="Archivovano">Whether the series is archived.</param>
 /// <param name="Odstraneno">Whether the series was deleted.</param>
-/// <param name="Workflow">The state of the five workflow steps.</param>
+/// <param name="Workflow">The state of the workflow steps.</param>
 /// <param name="VytvorenoKym">Who created the series.</param>
 /// <param name="VytvorenoDatumCas">The UTC timestamp of the creation.</param>
 /// <param name="ZmenenoKym">Who last changed the series.</param>
@@ -44,11 +44,11 @@ public record SerieListItemDto(
 /// <param name="CtSimDatum">The date of the CT simulation.</param>
 /// <param name="ZahajeniDatum">The date when the treatment starts.</param>
 /// <param name="OVS">The planning deadline: the last working day before the treatment start.</param>
-/// <param name="ZakresleniDatum">The date when the contours were drawn.</param>
+/// <param name="ZakresleniDatum">The date when the contours were drawn, or the day of the contouring when only that is recorded.</param>
 /// <param name="Archivovano">Whether the series is archived.</param>
 /// <param name="Odstraneno">Whether the series was deleted.</param>
 /// <param name="Note">A free-text note.</param>
-/// <param name="Workflow">The state of the five workflow steps.</param>
+/// <param name="Workflow">The state of the workflow steps.</param>
 /// <param name="Kurzy">The active courses of the series.</param>
 /// <param name="VytvorenoKym">Who created the series.</param>
 /// <param name="VytvorenoDatumCas">The UTC timestamp of the creation.</param>

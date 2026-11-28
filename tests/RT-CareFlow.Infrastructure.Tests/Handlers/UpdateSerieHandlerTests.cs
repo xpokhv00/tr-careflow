@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Application.Commands;
+using RT_CareFlow.Application.Common.Exceptions;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Handlers;
 using RT_CareFlow.Domain.Entities;
@@ -22,9 +23,11 @@ public class UpdateSerieHandlerTests
     private static readonly DateOnly s_contoursDrawnOn = new(2026, 11, 26);
     private static readonly DateTime s_plannedAt = new(2026, 11, 27, 10, 5, 0, DateTimeKind.Utc);
     private static readonly DateOnly s_treatmentStart = new(2026, 12, 7);
+    private static readonly DateTime s_treatmentStartRecordedAt = new(2026, 12, 7, 7, 30, 0, DateTimeKind.Unspecified);
 
     private TestDatabase _database = null!;
     private Mock<IWorkflowNotificationService> _notifications = null!;
+    private Mock<ICurrentUserService> _currentUser = null!;
     private Uzivatel _physicist = null!;
     private Uzivatel _otherPhysicist = null!;
     private Uzivatel _doctor = null!;
@@ -35,6 +38,7 @@ public class UpdateSerieHandlerTests
     {
         _database = new TestDatabase();
         _notifications = new Mock<IWorkflowNotificationService>();
+        _currentUser = new Mock<ICurrentUserService>();
         _physicist = TestData.Physicist();
         _otherPhysicist = TestData.Physicist("Horák", "Tomáš", "tomas.horak@nemocnice.example");
         _doctor = TestData.Doctor();
@@ -45,6 +49,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_ExistingSeries_ReplacesEveryValue()
     {
+        SignInAs(UzivatelRole.Fyzik, UzivatelRole.Lekar);
         var command = new UpdateSerieCommand(
             _series.SerieID,
             Name: "C1b",
@@ -83,6 +88,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_ValuesCleared_RemovesThemFromTheSeries()
     {
+        SignInAs(UzivatelRole.Fyzik);
         UpdateSerieCommand command = CurrentValues() with { CtSimDatum = null, StazeniUzivatelId = null, StazenoDatumCas = null };
 
         await HandleAsync(command);
@@ -100,6 +106,7 @@ public class UpdateSerieHandlerTests
     public async Task Handle_ExistingSeries_ReturnsTheDetailAfterTheChangeWithItsActiveCourses()
     {
         await _database.SeedAsync(TestData.Course(_series, "C1.1"), TestData.Course(_series, "C1.2", isActive: false));
+        SignInAs(UzivatelRole.Lekar);
         UpdateSerieCommand command = CurrentValues() with { Name = "C1b", KonturaceUzivatelId = _doctor.UzivatelID, KonturaceDatumCas = s_contouredAt };
 
         SerieDetailDto result = await HandleAsync(command);
@@ -132,6 +139,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_PlannerAssignedForTheFirstTime_QueuesNotificationForThePlanningStep()
     {
+        SignInAs(UzivatelRole.Fyzik);
         UpdateSerieCommand command = CurrentValues() with { PlanovaniUzivatelId = _otherPhysicist.UzivatelID, PlanovaniDatumCas = s_plannedAt };
 
         await HandleAsync(command);
@@ -154,6 +162,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_ContouringDoctorAssignedForTheFirstTime_QueuesNotificationForTheContouringStep()
     {
+        SignInAs(UzivatelRole.Lekar);
         UpdateSerieCommand command = CurrentValues() with { KonturaceUzivatelId = _doctor.UzivatelID, KonturaceDatumCas = s_contouredAt };
 
         await HandleAsync(command);
@@ -175,6 +184,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_DownloadingPhysicistReplacedByAnother_NotifiesTheNewOne()
     {
+        SignInAs(UzivatelRole.Fyzik);
         UpdateSerieCommand command = CurrentValues() with { StazeniUzivatelId = _otherPhysicist.UzivatelID };
 
         await HandleAsync(command);
@@ -194,6 +204,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_WorkersUnchanged_QueuesNoNotification()
     {
+        SignInAs(UzivatelRole.Fyzik);
         UpdateSerieCommand command = CurrentValues() with { Name = "C1b", StazenoDatumCas = s_downloadedAt.AddHours(2), Note = "přeplánováno" };
 
         await HandleAsync(command);
@@ -206,6 +217,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_WorkerRemovedFromStep_QueuesNoNotification()
     {
+        SignInAs(UzivatelRole.Fyzik);
         UpdateSerieCommand command = CurrentValues() with { StazeniUzivatelId = null, StazenoDatumCas = null };
 
         await HandleAsync(command);
@@ -218,6 +230,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_WorkersOfSeveralStepsChanged_QueuesOneNotificationPerChangedStep()
     {
+        SignInAs(UzivatelRole.Fyzik, UzivatelRole.Lekar);
         UpdateSerieCommand command = CurrentValues() with
         {
             KonturaceUzivatelId = _doctor.UzivatelID,
@@ -243,6 +256,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_WorkerAssignedWithoutTimeOfTheStep_StampsTheNotificationWithTheCurrentTime()
     {
+        SignInAs(UzivatelRole.Fyzik);
         DateTime before = DateTime.UtcNow;
 
         await HandleAsync(CurrentValues() with { PlanovaniUzivatelId = _physicist.UzivatelID });
@@ -257,6 +271,7 @@ public class UpdateSerieHandlerTests
     [Test]
     public async Task Handle_WorkerAssigned_NotificationCarriesTheNameOfTheWorker()
     {
+        SignInAs(UzivatelRole.Fyzik);
         UpdateSerieCommand command = CurrentValues() with { PlanovaniUzivatelId = _otherPhysicist.UzivatelID, PlanovaniDatumCas = s_plannedAt };
 
         await HandleAsync(command);
@@ -268,10 +283,287 @@ public class UpdateSerieHandlerTests
             Times.Once());
     }
 
+    [Test]
+    public async Task Handle_WorkflowStepsUnchanged_NeedsNoRole()
+    {
+        UpdateSerieCommand command = CurrentValues() with { Name = "C1b", CtSimDatum = new DateOnly(2026, 11, 20), Note = "změna frakcionace" };
+
+        await HandleAsync(command);
+
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.SingleAsync()).Should().BeEquivalentTo(new
+        {
+            Name = "C1b",
+            CtSimDatum = new DateOnly(2026, 11, 20),
+            Note = "změna frakcionace",
+            StazeniUzivatelID = (int?)_physicist.UzivatelID,
+            StazenoDatumCas = s_downloadedAt,
+        });
+    }
+
+    [Test]
+    public async Task Handle_DownloadingPhysicistChangedByADoctor_IsForbiddenAndChangesNothing()
+    {
+        SignInAs(UzivatelRole.Lekar);
+        UpdateSerieCommand command = CurrentValues() with { Name = "C1b", StazeniUzivatelId = _otherPhysicist.UzivatelID };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>().WithMessage("Stažení a plánování může měnit pouze fyzik.");
+        await AssertSeriesUnchangedAsync();
+    }
+
+    [Test]
+    public async Task Handle_OnlyTheTimeOfTheDownloadChangedByADoctor_IsForbidden()
+    {
+        SignInAs(UzivatelRole.Lekar);
+        UpdateSerieCommand command = CurrentValues() with { StazenoDatumCas = s_downloadedAt.AddHours(2) };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>();
+        await AssertSeriesUnchangedAsync();
+    }
+
+    [TestCase(true, false, Description = "who plans")]
+    [TestCase(false, true, Description = "when it is planned")]
+    public async Task Handle_PlanningChangedByADoctor_IsForbiddenAndChangesNothing(bool withWorker, bool withTime)
+    {
+        SignInAs(UzivatelRole.Lekar);
+        UpdateSerieCommand command = CurrentValues() with
+        {
+            PlanovaniUzivatelId = withWorker ? _otherPhysicist.UzivatelID : null,
+            PlanovaniDatumCas = withTime ? s_plannedAt : null,
+        };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>().WithMessage("Stažení a plánování může měnit pouze fyzik.");
+        await AssertSeriesUnchangedAsync();
+    }
+
+    [TestCase(true, false, false, Description = "who contours")]
+    [TestCase(false, true, false, Description = "when it was contoured")]
+    [TestCase(false, false, true, Description = "when the contours were drawn")]
+    public async Task Handle_DrawingStageChangedByAPhysicist_IsForbiddenAndChangesNothing(bool withWorker, bool withTime, bool withDrawingDate)
+    {
+        SignInAs(UzivatelRole.Fyzik);
+        UpdateSerieCommand command = CurrentValues() with
+        {
+            KonturaceUzivatelId = withWorker ? _doctor.UzivatelID : null,
+            KonturaceDatumCas = withTime ? s_contouredAt : null,
+            ZakresleniDatum = withDrawingDate ? s_contoursDrawnOn : null,
+        };
+
+        Func<Task> handle = () => HandleAsync(command);
+
+        await handle.Should().ThrowAsync<ForbiddenException>().WithMessage("Zakreslení může měnit pouze lékař.");
+        await AssertSeriesUnchangedAsync();
+    }
+
+    [Test]
+    public async Task Handle_PhysicistStagesPreserved_KeepsThemWhateverTheCommandCarriesAndNeedsNoRole()
+    {
+        UpdateSerieCommand command = CurrentValues() with
+        {
+            Name = "C1b",
+            StazeniUzivatelId = null,
+            StazenoDatumCas = null,
+            PlanovaniUzivatelId = _otherPhysicist.UzivatelID,
+            PlanovaniDatumCas = s_plannedAt,
+            PreserveFyzikStages = true,
+        };
+
+        await HandleAsync(command);
+
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.SingleAsync()).Should().BeEquivalentTo(new
+        {
+            Name = "C1b",
+            StazeniUzivatelID = (int?)_physicist.UzivatelID,
+            StazenoDatumCas = s_downloadedAt,
+            PlanovaniUzivatelID = (int?)null,
+            PlanovaniDatumCas = (DateTime?)null,
+        });
+        _notifications.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task Handle_DrawingStagePreserved_KeepsItWhateverTheCommandCarriesAndNeedsNoRole()
+    {
+        await SeedDrawingStageAsync();
+        UpdateSerieCommand command = CurrentValues() with
+        {
+            Name = "C1b",
+            KonturaceUzivatelId = null,
+            KonturaceDatumCas = null,
+            ZakresleniDatum = null,
+            PreserveZakresleni = true,
+        };
+
+        await HandleAsync(command);
+
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.SingleAsync()).Should().BeEquivalentTo(new
+        {
+            Name = "C1b",
+            KonturaceUzivatelID = (int?)_doctor.UzivatelID,
+            KonturaceDatumCas = s_contouredAt,
+            ZakresleniDatum = s_contoursDrawnOn,
+        });
+        _notifications.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task Handle_PreservedStagesOfTheOtherRole_LetADoctorChangeTheDrawingStage()
+    {
+        SignInAs(UzivatelRole.Lekar);
+        UpdateSerieCommand command = CurrentValues() with
+        {
+            StazeniUzivatelId = null,
+            StazenoDatumCas = null,
+            KonturaceUzivatelId = _doctor.UzivatelID,
+            KonturaceDatumCas = s_contouredAt,
+            ZakresleniDatum = s_contoursDrawnOn,
+            PreserveFyzikStages = true,
+        };
+
+        await HandleAsync(command);
+
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.SingleAsync()).Should().BeEquivalentTo(new
+        {
+            StazeniUzivatelID = (int?)_physicist.UzivatelID,
+            StazenoDatumCas = s_downloadedAt,
+            KonturaceUzivatelID = (int?)_doctor.UzivatelID,
+            KonturaceDatumCas = s_contouredAt,
+            ZakresleniDatum = s_contoursDrawnOn,
+        });
+    }
+
+    [Test]
+    public async Task Handle_TreatmentStartDateChanged_ForgetsWhoRecordedTheStart()
+    {
+        await SeedRecordedTreatmentStartAsync();
+        UpdateSerieCommand command = CurrentValues() with { ZahajeniDatum = s_treatmentStart.AddDays(7) };
+
+        SerieDetailDto result = await HandleAsync(command);
+
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.SingleAsync()).Should().BeEquivalentTo(new
+        {
+            ZahajeniDatum = s_treatmentStart.AddDays(7),
+            ZahajeniUzivatelID = (int?)null,
+            ZahajeniDatumCas = (DateTime?)null,
+        });
+        result.Workflow.StepZahajeni.Should().Be(new WorkflowDateStepDto(true, s_treatmentStart.AddDays(7)));
+    }
+
+    [Test]
+    public async Task Handle_TreatmentStartDateUnchanged_KeepsWhoRecordedTheStartAndReturnsIt()
+    {
+        await SeedRecordedTreatmentStartAsync();
+        UpdateSerieCommand command = CurrentValues() with { Name = "C1b" };
+
+        SerieDetailDto result = await HandleAsync(command);
+
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.SingleAsync()).Should().BeEquivalentTo(new
+        {
+            ZahajeniDatum = s_treatmentStart,
+            ZahajeniUzivatelID = (int?)_doctor.UzivatelID,
+            ZahajeniDatumCas = s_treatmentStartRecordedAt,
+        });
+        result.Workflow.StepZahajeni.Should().Be(new WorkflowDateStepDto(true, s_treatmentStart)
+        {
+            Uzivatel = new UzivatelRefDto(_doctor.UzivatelID, "Dvořáková Eva", UzivatelRole.Lekar),
+            DatumCas = s_treatmentStartRecordedAt,
+        });
+    }
+
+    [Test]
+    public async Task Handle_TreatmentStartPreserved_KeepsItWhateverTheCommandCarries()
+    {
+        await SeedRecordedTreatmentStartAsync();
+        UpdateSerieCommand command = CurrentValues() with { ZahajeniDatum = null, PreserveZahajeni = true };
+
+        await HandleAsync(command);
+
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.SingleAsync()).Should().BeEquivalentTo(new
+        {
+            ZahajeniDatum = s_treatmentStart,
+            ZahajeniUzivatelID = (int?)_doctor.UzivatelID,
+            ZahajeniDatumCas = s_treatmentStartRecordedAt,
+        });
+    }
+
+    [Test]
+    public void Constructor_NoCurrentUser_Throws()
+    {
+        using AppDbContext db = _database.CreateContext();
+
+        Action create = () => _ = new UpdateSerieHandler(db, _notifications.Object, null!);
+
+        create.Should().Throw<ArgumentNullException>();
+    }
+
     private async Task<SerieDetailDto> HandleAsync(UpdateSerieCommand command)
     {
         await using AppDbContext db = _database.CreateContext();
-        return await new UpdateSerieHandler(db, _notifications.Object).Handle(command, CancellationToken.None);
+        return await new UpdateSerieHandler(db, _notifications.Object, _currentUser.Object).Handle(command, CancellationToken.None);
+    }
+
+    /// <summary>Gives the signed-in user the roles; a user of the application has one, a test may need both.</summary>
+    private void SignInAs(params UzivatelRole[] roles)
+    {
+        foreach (UzivatelRole role in roles)
+        {
+            _currentUser.Setup(user => user.IsInRole(role)).Returns(true);
+        }
+    }
+
+    private async Task SeedDrawingStageAsync()
+    {
+        await using AppDbContext db = _database.CreateContext();
+        Serie stored = await db.Serie.SingleAsync();
+        stored.KonturaceUzivatelID = _doctor.UzivatelID;
+        stored.KonturaceDatumCas = s_contouredAt;
+        stored.ZakresleniDatum = s_contoursDrawnOn;
+        await db.SaveChangesAsync();
+
+        _series.KonturaceUzivatelID = stored.KonturaceUzivatelID;
+        _series.KonturaceDatumCas = stored.KonturaceDatumCas;
+        _series.ZakresleniDatum = stored.ZakresleniDatum;
+    }
+
+    private async Task SeedRecordedTreatmentStartAsync()
+    {
+        await using AppDbContext db = _database.CreateContext();
+        Serie stored = await db.Serie.SingleAsync();
+        stored.ZahajeniDatum = s_treatmentStart;
+        stored.ZahajeniUzivatelID = _doctor.UzivatelID;
+        stored.ZahajeniDatumCas = s_treatmentStartRecordedAt;
+        await db.SaveChangesAsync();
+
+        _series.ZahajeniDatum = stored.ZahajeniDatum;
+    }
+
+    private async Task AssertSeriesUnchangedAsync()
+    {
+        await using AppDbContext db = _database.CreateContext();
+        (await db.Serie.SingleAsync()).Should().BeEquivalentTo(new
+        {
+            Name = "C1",
+            StazeniUzivatelID = (int?)_physicist.UzivatelID,
+            StazenoDatumCas = s_downloadedAt,
+            KonturaceUzivatelID = (int?)null,
+            KonturaceDatumCas = (DateTime?)null,
+            ZakresleniDatum = (DateOnly?)null,
+            PlanovaniUzivatelID = (int?)null,
+            PlanovaniDatumCas = (DateTime?)null,
+        });
+        _notifications.VerifyNoOtherCalls();
     }
 
     /// <summary>A command that changes nothing; tests override what they are about.</summary>

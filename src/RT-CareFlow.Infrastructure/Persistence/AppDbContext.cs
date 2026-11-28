@@ -1,5 +1,9 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage;
+using RT_CareFlow.Application.Common.Exceptions;
 using RT_CareFlow.Domain.Entities;
 using RT_CareFlow.Domain.Interfaces;
 
@@ -12,18 +16,26 @@ namespace RT_CareFlow.Infrastructure.Persistence;
 /// </summary>
 /// <example>
 /// <code>
+/// services.AddHttpContextAccessor();
 /// services.AddDbContext&lt;AppDbContext&gt;(options => options.UseSqlServer(connectionString));
 /// services.AddScoped&lt;IAppDbContext&gt;(provider => provider.GetRequiredService&lt;AppDbContext&gt;());
 /// </code>
 /// </example>
 public class AppDbContext : DbContext, IAppDbContext
 {
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
     /// <summary>Initializes a new instance of the <see cref="AppDbContext"/> class.</summary>
     /// <param name="options">The provider and connection settings of the context.</param>
-    /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <c>null</c>.</exception>
-    public AppDbContext(DbContextOptions<AppDbContext> options)
+    /// <param name="httpContextAccessor">
+    /// Gives access to the current HTTP request, if there is one; the patient edit lock of the caller is read from it.
+    /// </param>
+    /// <exception cref="ArgumentNullException">Thrown when an argument is <c>null</c>.</exception>
+    public AppDbContext(DbContextOptions<AppDbContext> options, IHttpContextAccessor httpContextAccessor)
         : base(options ?? throw new ArgumentNullException(nameof(options)))
     {
+        ArgumentNullException.ThrowIfNull(httpContextAccessor);
+        _httpContextAccessor = httpContextAccessor;
     }
 
     /// <inheritdoc />
@@ -65,8 +77,71 @@ public class AppDbContext : DbContext, IAppDbContext
     /// <inheritdoc />
     public DbSet<LegacyMigrationRun> LegacyMigrationRuns => Set<LegacyMigrationRun>();
 
-    /// <inheritdoc cref="IAppDbContext.SaveChangesAsync(CancellationToken)" />
-    public new Task<int> SaveChangesAsync(CancellationToken ct = default) => base.SaveChangesAsync(ct);
+    /// <summary>Gets the edit locks that users currently hold on patients.</summary>
+    internal DbSet<PatientEditLease> PatientEditLeases => Set<PatientEditLease>();
+
+    /// <summary>
+    /// Saves the changes. When they touch a patient, a series or a course, the save first checks, inside
+    /// one transaction with the save itself, that nobody else holds the edit lock of the affected patients.
+    /// </summary>
+    /// <param name="cancellationToken">Token to cancel the operation.</param>
+    /// <returns>The number of saved rows.</returns>
+    /// <exception cref="PatientLockedException">
+    /// Thrown when an affected patient is being edited by somebody else, or when the request carries an
+    /// edit token whose lock is no longer valid.
+    /// </exception>
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        HashSet<int> patientIds = ChangeTracker.Entries<Pacient>()
+            .Where(entry => entry.State is EntityState.Modified or EntityState.Deleted)
+            .Select(entry => entry.Entity.PacientID)
+            .ToHashSet();
+        IEnumerable<EntityEntry<Serie>> changedSeries = ChangeTracker.Entries<Serie>()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
+        foreach (EntityEntry<Serie> entry in changedSeries)
+        {
+            patientIds.Add(entry.Entity.PacientID);
+            if (entry.State == EntityState.Modified)
+            {
+                patientIds.Add(entry.Property(series => series.PacientID).OriginalValue);
+            }
+        }
+
+        // A course is locked through the patient of its series, which is looked up when the check runs.
+        int[] seriesIds = ChangeTracker.Entries<Kurz>()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .SelectMany(entry => entry.State == EntityState.Modified
+                ? new[] { entry.Entity.SerieID, entry.Property(course => course.SerieID).OriginalValue }
+                : new[] { entry.Entity.SerieID })
+            .Where(id => id > 0)
+            .Distinct()
+            .ToArray();
+
+        // Rows that are not saved yet have no identifier and cannot be locked by anybody.
+        patientIds.RemoveWhere(id => id <= 0);
+        if (patientIds.Count == 0 && seriesIds.Length == 0)
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+
+        if (Database.CurrentTransaction is not null)
+        {
+            await AssertPatientsWritableAsync(patientIds, seriesIds, cancellationToken);
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+
+        return await Database.CreateExecutionStrategy().ExecuteAsync(
+            async token =>
+            {
+                await using IDbContextTransaction transaction = await Database.BeginTransactionAsync(token);
+                await AssertPatientsWritableAsync(patientIds, seriesIds, token);
+                int changes = await base.SaveChangesAsync(acceptAllChangesOnSuccess: false, token);
+                await transaction.CommitAsync(token);
+                ChangeTracker.AcceptAllChanges();
+                return changes;
+            },
+            cancellationToken);
+    }
 
     /// <inheritdoc />
     public void DiscardChanges() => ChangeTracker.Clear();
@@ -75,6 +150,15 @@ public class AppDbContext : DbContext, IAppDbContext
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
+
+        mb.Entity<PatientEditLease>(e =>
+        {
+            e.ToTable("PatientEditLease");
+            e.HasKey(x => x.PatientId);
+            e.Property(x => x.PatientId).ValueGeneratedNever();
+            e.Property(x => x.UserId).HasMaxLength(128);
+            e.Property(x => x.Holder).HasMaxLength(256);
+        });
 
         mb.Entity<Uzivatel>(e =>
         {
@@ -145,11 +229,13 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(255).IsRequired();
             e.Property(x => x.Note).HasColumnName("Poznamka");
             e.Ignore(x => x.OVS);
+            e.Ignore(x => x.EffectiveZakresleniDatum);
 
             e.HasOne(x => x.Pacient).WithMany(p => p.Serie).HasForeignKey(x => x.PacientID).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.StazeniUzivatel).WithMany().HasForeignKey(x => x.StazeniUzivatelID).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.KonturaceUzivatel).WithMany().HasForeignKey(x => x.KonturaceUzivatelID).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.PlanovaniUzivatel).WithMany().HasForeignKey(x => x.PlanovaniUzivatelID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ZahajeniUzivatel).WithMany().HasForeignKey(x => x.ZahajeniUzivatelID).OnDelete(DeleteBehavior.Restrict);
 
             e.HasIndex(x => x.PacientID);
             e.HasIndex(x => x.StazeniUzivatelID);
@@ -190,11 +276,16 @@ public class AppDbContext : DbContext, IAppDbContext
         {
             e.ToTable("LuAktivita");
             e.HasKey(x => x.LuAktivitaID);
+            e.Property(x => x.AppointmentDateTime).HasPrecision(7);
             e.Property(x => x.ActivityName).HasColumnName("Nazev").HasMaxLength(255);
             e.Property(x => x.MachineId).HasMaxLength(50);
             e.Property(x => x.PatientFirstName).HasMaxLength(100);
             e.Property(x => x.AppointmentStatus).HasMaxLength(50);
             e.Property(x => x.VytvorenoDatumCas).HasColumnType("DATETIME2(0)");
+            e.HasIndex(x => new { x.AppointmentDateTime, x.ActivityName, x.DimPatientID, x.MachineId })
+                .HasDatabaseName("UX_LuAktivita_AriaAppointment")
+                .IsUnique()
+                .HasFilter("[IsAriaFeedAppointment] = 1");
         });
 
         mb.Entity<ApiKlic>(e =>
@@ -240,6 +331,24 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasIndex(x => x.PrijatoDatumCas);
             e.HasIndex(x => x.HashSouboru);
         });
+    }
+
+    private async Task AssertPatientsWritableAsync(HashSet<int> patientIds, int[] seriesIds, CancellationToken cancellationToken)
+    {
+        var affected = new HashSet<int>(patientIds);
+        if (seriesIds.Length > 0)
+        {
+            affected.UnionWith(await Serie.AsNoTracking()
+                .Where(series => seriesIds.Contains(series.SerieID))
+                .Select(series => series.PacientID)
+                .ToListAsync(cancellationToken));
+        }
+
+        // The locks are always taken in the same order, so that two saves cannot block each other.
+        foreach (int patientId in affected.Order())
+        {
+            await PatientEditLocks.AssertWritableAsync(this, patientId, _httpContextAccessor.HttpContext, cancellationToken);
+        }
     }
 
     private static void ConfigureLegacyMigrationRun(ModelBuilder mb) =>

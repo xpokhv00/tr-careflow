@@ -7,7 +7,8 @@ namespace RT_CareFlow.Api.Middleware;
 
 /// <summary>
 /// Turns exceptions that escape the request pipeline into JSON error responses:
-/// a failed validation into <c>400</c>, a missing entity into <c>404</c> and anything else into <c>500</c>.
+/// a failed validation into <c>400</c>, an action the role of the user does not allow into <c>403</c>,
+/// a missing entity into <c>404</c>, a patient locked for editing into <c>423</c> and anything else into <c>500</c>.
 /// </summary>
 /// <example>
 /// <code>
@@ -55,6 +56,14 @@ public class GlobalExceptionMiddleware
                 Type = ApiErrorResponse.ValidationErrorType,
                 Errors = ex.Errors,
             });
+        }
+        catch (ForbiddenException ex)
+        {
+            await WriteAsync(context, StatusCodes.Status403Forbidden, new ApiErrorResponse { Error = ex.Message });
+        }
+        catch (PatientLockedException ex)
+        {
+            await WriteAsync(context, StatusCodes.Status423Locked, new ApiErrorResponse { Error = ex.Message, Holder = ex.Holder });
         }
         catch (KeyNotFoundException ex)
         {

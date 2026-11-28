@@ -49,4 +49,30 @@ public class AppExceptionsTests
 
         exception.Message.Should().Be("Entity \"Serie\" with key 38382 was not found.");
     }
+
+    [Test]
+    public void ForbiddenException_Reason_IsTheMessage()
+    {
+        var exception = new ForbiddenException("Zakreslení může měnit pouze lékař.");
+
+        exception.Message.Should().Be("Zakreslení může měnit pouze lékař.");
+    }
+
+    [Test]
+    public void PatientLockedException_LockHeldBySomebody_NamesTheHolder()
+    {
+        var exception = new PatientLockedException("Dvořáková Eva");
+
+        exception.Holder.Should().Be("Dvořáková Eva");
+        exception.Message.Should().Be("Pacienta právě upravuje Dvořáková Eva.");
+    }
+
+    [Test]
+    public void PatientLockedException_NoHolder_SaysThatTheLockExpired()
+    {
+        var exception = new PatientLockedException();
+
+        exception.Holder.Should().BeNull();
+        exception.Message.Should().Be("Platnost zámku vypršela. Otevřete úpravy znovu.");
+    }
 }

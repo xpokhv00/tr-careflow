@@ -8,8 +8,8 @@ key check and the reader of Access database files. It implements the interfaces 
 
 | Folder | Content |
 | --- | --- |
-| `Persistence/` | `AppDbContext` – the EF Core mapping of the entities to the tables and columns given by the assignment. `AuditInterceptor` – writes who created and changed a record. `DatabaseInitialiser` – creates the database and runs `Scripts/schema.sql` and `Scripts/seed.sql` at startup. |
-| `Services/` | `CsvImportService` – background service that reads CSV batches of patients from a shared folder into the import inbox. `OutboxDispatcherService` – background service that e-mails the queued workflow notifications. `WorkflowNotificationService` – queues a notification. `SmtpEmailSender` – sends e-mail. `CurrentUserService` – the name of the signed-in user. |
+| `Persistence/` | `AppDbContext` – the EF Core mapping of the entities to the tables and columns given by the assignment; every save that touches a patient, a series or a course first checks the edit lock of the patient. `AuditInterceptor` – writes who created and changed a record. `DatabaseInitialiser` – creates the database and runs `Scripts/schema.sql` and, after the legacy migration, `Scripts/seed.sql` at startup. `PatientEditLocks` – takes, renews and releases the edit lock of a patient. `LuAppointmentBatchWriter` – stores a validated batch of the appointment feed of the treatment machines. |
+| `Services/` | `CsvImportService` – background service that reads CSV batches of patients from a shared folder into the import inbox. `OutboxDispatcherService` – background service that e-mails the queued workflow notifications. `WorkflowNotificationService` – queues a notification. `SmtpEmailSender` – sends e-mail. `CurrentUserService` – the name and the role of the signed-in user. |
 | `Middleware/` | `ApiKeyMiddleware` – checks the `X-Api-Key` header of requests to the public API (`/public/...`). |
 | `LegacyMigration/` | `AccessLegacyDatasetReader` – reads the `.accdb` / `.mdb` file of the old application. `LegacyStartupMigration` – migrates the legacy files shipped with the API when it starts for the first time. |
 | `DependencyInjection.cs` | `AddInfrastructure(configuration)` registers everything above. |
@@ -22,6 +22,8 @@ Things worth knowing:
 - The background services create their own dependency injection scope for each piece of work
   (a delivery round, a CSV file).
 - Only the SHA-256 hash of an API key is stored; `ApiKeyMiddleware.HashKey` computes it.
+- `PatientEditLocks` and `LuAppointmentBatchWriter` serialise their work with SQL Server application locks
+  (`sp_getapplock`) and write with SQL statements, so storing a lock and a batch run only on SQL Server.
 
 ## Configuration
 

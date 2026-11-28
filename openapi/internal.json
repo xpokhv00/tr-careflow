@@ -315,6 +315,17 @@
         ],
         "summary": "Adds an anatomical location.",
         "operationId": "Codebooks_CreateLokalita",
+        "parameters": [
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The values of the new location.",
           "content": {
@@ -378,6 +389,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -398,6 +429,15 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -464,6 +504,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -546,6 +606,17 @@
         ],
         "summary": "Adds an irradiation technique.",
         "operationId": "Codebooks_CreateTechnika",
+        "parameters": [
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The values of the new technique.",
           "content": {
@@ -609,6 +680,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -629,6 +720,15 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -695,6 +795,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -777,6 +897,17 @@
         ],
         "summary": "Adds an accelerator.",
         "operationId": "Codebooks_CreateUrychlovac",
+        "parameters": [
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The values of the new accelerator.",
           "content": {
@@ -840,6 +971,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -860,6 +1011,15 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -926,6 +1086,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1296,6 +1476,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -1341,6 +1530,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1352,6 +1561,17 @@
         ],
         "summary": "Confirms the selected records: creates patients and series according to the import rules.",
         "operationId": "Importy_Zpracovat",
+        "parameters": [
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The identifiers of the selected records.",
           "content": {
@@ -1424,6 +1644,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1435,6 +1675,17 @@
         ],
         "summary": "Rejects the selected records — nothing is created.",
         "operationId": "Importy_Zamitnout",
+        "parameters": [
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The identifiers of the selected records.",
           "content": {
@@ -1507,6 +1758,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1609,6 +1880,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {
@@ -1674,6 +1954,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1779,6 +2079,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {
@@ -1844,6 +2153,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -1873,6 +2202,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -1901,6 +2239,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1932,6 +2290,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -1960,6 +2327,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2041,6 +2428,15 @@
               "type": "boolean",
               "default": false
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {
@@ -2083,6 +2479,91 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LegacyMigrationRunDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lu-dashboard": {
+      "get": {
+        "tags": [
+          "LuDashboard"
+        ],
+        "summary": "Returns the dashboard for one day: the numbers of patients of that day and, for every machine,\r\nthe progress of the day and the load of the five days around it.",
+        "operationId": "LuDashboard_Get",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "The selected day as `yyyy-MM-dd`, a calendar day in the Europe/Prague time zone.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuDashboardDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuDashboardDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LuDashboardDto"
                 }
               }
             }
@@ -2211,6 +2692,17 @@
         ],
         "summary": "Registers a new patient.",
         "operationId": "Pacienti_Create",
+        "parameters": [
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The birth number and the name of the patient.",
           "content": {
@@ -2274,6 +2766,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2359,6 +2871,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "requestBody": {
@@ -2424,6 +2945,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -2442,6 +2983,15 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2471,6 +3021,190 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pacienti/{patientId}/edit-lock/{token}": {
+      "put": {
+        "tags": [
+          "PatientEditLock"
+        ],
+        "summary": "Takes the edit lock of a patient, or keeps the lock the caller holds alive.",
+        "operationId": "PatientEditLock_Renew",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "description": "The identifier of the patient.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "description": "The token of the lock: a GUID chosen by the client, the same in every call for one editing.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "acquire",
+            "in": "query",
+            "description": "`true` to take the lock when the patient is free; `false` (the default) only prolongs a lock that is still alive.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "PatientEditLock"
+        ],
+        "summary": "Releases the edit lock of a patient. A lock the caller does not hold is left alone.",
+        "operationId": "PatientEditLock_Release",
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "description": "The identifier of the patient.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "description": "The token of the lock.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2592,7 +3326,7 @@
           {
             "name": "kPlanovani",
             "in": "query",
-            "description": "Only series waiting for planning: the contours are drawn but no planning physicist is assigned.",
+            "description": "Only series waiting for planning: the contours are drawn, or at least the contouring has a time, but no planning physicist is assigned.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -2637,7 +3371,7 @@
           {
             "name": "zakresleniOd",
             "in": "query",
-            "description": "The earliest date of drawing the contours.",
+            "description": "The earliest date of drawing the contours; a series without that date is judged by the day of its contouring.",
             "schema": {
               "type": "string",
               "format": "date"
@@ -2646,7 +3380,7 @@
           {
             "name": "zakresleniDo",
             "in": "query",
-            "description": "The latest date of drawing the contours.",
+            "description": "The latest date of drawing the contours; a series without that date is judged by the day of its contouring.",
             "schema": {
               "type": "string",
               "format": "date"
@@ -2705,6 +3439,17 @@
         ],
         "summary": "Opens a new series for a patient.",
         "operationId": "Serie_Create",
+        "parameters": [
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
         "requestBody": {
           "description": "The values of the new series.",
           "content": {
@@ -2768,6 +3513,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2841,7 +3606,7 @@
         "tags": [
           "Serie"
         ],
-        "summary": "Changes a series, typically to record the next workflow step.",
+        "summary": "Changes a series. The whole series is replaced; a client that does not edit a part of the workflow\r\nsets the matching `preserve…` flag and that part stays as it is.",
         "operationId": "Serie_Update",
         "parameters": [
           {
@@ -2852,6 +3617,15 @@
             "schema": {
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2918,6 +3692,133 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/serie/{id}/workflow/{stage}": {
+      "post": {
+        "tags": [
+          "Serie"
+        ],
+        "summary": "Records one stage of the workflow as done by the signed-in worker. Download, drawing of the contours\r\nand treatment start take the current time; planning takes the time given in the body.\r\nDownload and planning can be recorded by a physicist, drawing of the contours by a doctor, the\r\ntreatment start by anybody. The caller has to hold the edit lock of the patient and send its token\r\nin the header `X-Patient-Edit-Token`.",
+        "operationId": "Serie_RecordStage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the series.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "stage",
+            "in": "path",
+            "description": "The stage to record; the letter case does not matter.",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/SerieWorkflowStage"
+            }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The time of the planning, for the stage `Planovani`; an empty object otherwise.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowStageRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowStageRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowStageRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2939,6 +3840,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -2967,6 +3877,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2988,6 +3918,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "description": "The token of the edit lock the caller holds on the patient that the request changes (see the edit-lock operations). Without it the change is refused while somebody else is editing the patient.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -3016,6 +3955,26 @@
           },
           "401": {
             "description": "The access token is missing or not valid."
+          },
+          "403": {
+            "description": "The signed-in user is not allowed to make this change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "423": {
+            "description": "The patient is being edited by somebody else, or the edit lock of the caller has expired or is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -3190,6 +4149,10 @@
             "type": "string",
             "description": "Gets the message of an error that is not tied to particular fields."
           },
+          "holder": {
+            "type": "string",
+            "description": "Gets the name of the user who is editing the patient, when the request was refused (`423`)\r\nbecause that user holds the edit lock. It is missing when the caller's own lock has expired."
+          },
           "title": {
             "type": "string",
             "description": "Gets the summary of a request the framework rejected before it reached the application."
@@ -3206,7 +4169,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Body of an error response. Which members are present depends on the kind of error:\r\na failed validation has RT_CareFlow.Api.Contracts.ApiErrorResponse.Type and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors, any other error has RT_CareFlow.Api.Contracts.ApiErrorResponse.Error,\r\nand a request the framework could not read has RT_CareFlow.Api.Contracts.ApiErrorResponse.Title and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors."
+        "description": "Body of an error response. Which members are present depends on the kind of error:\r\na failed validation has RT_CareFlow.Api.Contracts.ApiErrorResponse.Type and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors, any other error has RT_CareFlow.Api.Contracts.ApiErrorResponse.Error\r\n(a patient locked by somebody else also has RT_CareFlow.Api.Contracts.ApiErrorResponse.Holder),\r\nand a request the framework could not read has RT_CareFlow.Api.Contracts.ApiErrorResponse.Title and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors."
       },
       "CreateKurzCommand": {
         "required": [
@@ -3386,7 +4349,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Opens a new series for a patient. Workers assigned to the workflow steps are notified."
+        "description": "Opens a new series for a patient. Workers assigned to the workflow steps are notified.\r\nFilling in the steps of the physicist needs the role of a physicist, filling in the stage of the\r\ndoctor the role of a doctor."
       },
       "CreateTechnikaCommand": {
         "required": [
@@ -4197,6 +5160,144 @@
         "additionalProperties": false,
         "description": "An anatomical location from the codebook."
       },
+      "LuDashboardDayDto": {
+        "required": [
+          "date",
+          "patientCount"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day.",
+            "format": "date"
+          },
+          "patientCount": {
+            "type": "integer",
+            "description": "The number of distinct patients with a treatment appointment.",
+            "format": "int32"
+          },
+          "firstScheduledTime": {
+            "type": "string",
+            "description": "The scheduled time of the first treatment appointment as `HH:mm`; missing on a day without treatments."
+          },
+          "lastScheduledTime": {
+            "type": "string",
+            "description": "The scheduled time of the last treatment appointment as `HH:mm`; missing on a day without treatments."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The load of one machine on one day."
+      },
+      "LuDashboardDto": {
+        "required": [
+          "date",
+          "dates",
+          "kpis",
+          "machines"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The selected day.",
+            "format": "date"
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "The five days shown for every machine: two days before the selected day to two days after it."
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/LuDashboardKpisDto"
+          },
+          "machines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LuDashboardMachineDto"
+            },
+            "description": "The machines LU1 to LU5 and after them any other named machine with appointments in the five days."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The dashboard of the treatment machines for one day: the numbers of patients of that day and, per\r\nmachine, the progress of the day and the load of the five days around it. It carries totals only,\r\nnever the identifiers of patients. All days are calendar days in the Europe/Prague time zone."
+      },
+      "LuDashboardKpisDto": {
+        "required": [
+          "interruptedPatients",
+          "newSetups",
+          "pediatricPatients",
+          "stereotacticPatients",
+          "treatmentPatients"
+        ],
+        "type": "object",
+        "properties": {
+          "treatmentPatients": {
+            "type": "integer",
+            "description": "Patients with a treatment appointment.",
+            "format": "int32"
+          },
+          "newSetups": {
+            "type": "integer",
+            "description": "Patients who start their treatment (a new setup).",
+            "format": "int32"
+          },
+          "pediatricPatients": {
+            "type": "integer",
+            "description": "Children with a treatment appointment.",
+            "format": "int32"
+          },
+          "stereotacticPatients": {
+            "type": "integer",
+            "description": "Patients with a stereotactic treatment.",
+            "format": "int32"
+          },
+          "interruptedPatients": {
+            "type": "integer",
+            "description": "Patients whose treatment is interrupted.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The numbers of distinct patients of the selected day over all machines. The groups overlap: a new\r\nsetup, a pediatric or a stereotactic treatment is counted among the treated patients too."
+      },
+      "LuDashboardMachineDto": {
+        "required": [
+          "completedPatients",
+          "days",
+          "machineId",
+          "remainingPatients"
+        ],
+        "type": "object",
+        "properties": {
+          "machineId": {
+            "type": "string",
+            "description": "The name of the machine in the accelerator codebook, for example \"LU1\"."
+          },
+          "completedPatients": {
+            "type": "integer",
+            "description": "Patients of the selected day whose treatment appointments on the machine are all completed.",
+            "format": "int32"
+          },
+          "remainingPatients": {
+            "type": "integer",
+            "description": "Patients of the selected day with at least one treatment appointment on the machine that is not completed yet.",
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LuDashboardDayDto"
+            },
+            "description": "The load of the machine on each of the five days, in the order of RT_CareFlow.Application.DTOs.LuDashboardDto.Dates."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One treatment machine in the dashboard."
+      },
       "PacientDetailDto": {
         "required": [
           "firstName",
@@ -4471,7 +5572,7 @@
           },
           "zakresleniDatum": {
             "type": "string",
-            "description": "The date when the contours were drawn.",
+            "description": "The date when the contours were drawn, or the day of the contouring when only that is recorded.",
             "format": "date"
           },
           "archivovano": {
@@ -4572,7 +5673,7 @@
           },
           "zakresleniDatum": {
             "type": "string",
-            "description": "The date when the contours were drawn.",
+            "description": "The date when the contours were drawn, or the day of the contouring when only that is recorded.",
             "format": "date"
           },
           "archivovano": {
@@ -4642,6 +5743,16 @@
         },
         "additionalProperties": false,
         "description": "One page of a longer list together with the size of the whole list."
+      },
+      "SerieWorkflowStage": {
+        "enum": [
+          "Stazeni",
+          "Zakresleni",
+          "Planovani",
+          "Zahajeni"
+        ],
+        "type": "string",
+        "description": "A stage of the series workflow that a worker records as done with one action."
       },
       "StatItem": {
         "required": [
@@ -4929,10 +6040,22 @@
             "type": "string",
             "description": "The new note.",
             "nullable": true
+          },
+          "preserveFyzikStages": {
+            "type": "boolean",
+            "description": "Gets a value indicating whether the download and planning steps stay as they are; their values in\r\nthe command are then ignored. Use it when the caller does not edit the steps of the physicist."
+          },
+          "preserveZakresleni": {
+            "type": "boolean",
+            "description": "Gets a value indicating whether the contouring and drawing stage stays as it is; its values in the\r\ncommand are then ignored. Use it when the caller does not edit the stage of the doctor."
+          },
+          "preserveZahajeni": {
+            "type": "boolean",
+            "description": "Gets a value indicating whether the treatment start stays as it is; `ZahajeniDatum` of the\r\ncommand is then ignored."
           }
         },
         "additionalProperties": false,
-        "description": "Changes a series, typically to record the next workflow step. Every value is replaced, so the caller\r\nsends the whole series. A worker newly assigned to a step is notified."
+        "description": "Changes a series. Every value is replaced, so the caller sends the whole series; the workflow stages\r\nthe caller does not edit are kept with the `Preserve…` flags. A worker newly assigned to a step is\r\nnotified. Changing the steps of the physicist needs the role of a physicist, changing the stage of\r\nthe doctor the role of a doctor."
       },
       "UpdateTechnikaCommand": {
         "required": [
@@ -5147,6 +6270,14 @@
             "type": "string",
             "description": "The date of the step.",
             "format": "date"
+          },
+          "uzivatel": {
+            "$ref": "#/components/schemas/UzivatelRefDto"
+          },
+          "datumCas": {
+            "type": "string",
+            "description": "Gets the time when the step was recorded, when the step keeps track of it.",
+            "format": "date-time"
           }
         },
         "additionalProperties": false,
@@ -5161,6 +6292,8 @@
           "step3Konturace",
           "step4Zakresleni",
           "step5Planovani",
+          "stepZahajeni",
+          "supportsStageActions",
           "totalSteps",
           "zakresleniChybi"
         ],
@@ -5181,14 +6314,17 @@
           "step5Planovani": {
             "$ref": "#/components/schemas/WorkflowUserStepDto"
           },
+          "stepZahajeni": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
           "completedSteps": {
             "type": "integer",
-            "description": "The number of finished steps.",
+            "description": "The number of finished stages out of TotalSteps.",
             "format": "int32"
           },
           "totalSteps": {
             "type": "integer",
-            "description": "The number of all steps.",
+            "description": "The number of counted stages.",
             "format": "int32"
           },
           "zakresleniChybi": {
@@ -5198,10 +6334,28 @@
           "planovatChybi": {
             "type": "boolean",
             "description": "Warning: the contours are drawn but no planning physicist is assigned."
+          },
+          "supportsStageActions": {
+            "type": "boolean",
+            "description": "Gets a value indicating whether the stages can be recorded one by one\r\n(`POST /api/v1/serie/{id}/workflow/{stage}`). It is always `true`; a client uses it to\r\ntell this API from an older one.",
+            "readOnly": true
           }
         },
         "additionalProperties": false,
-        "description": "The preparation workflow of a series: five steps and the warnings shown in the work list."
+        "description": "The preparation workflow of a series and the warnings shown in the work list. Four stages are counted:\r\ndownload, drawing of the contours, planning and treatment start. The CT simulation and the contouring\r\nare reported as well, but they are not counted."
+      },
+      "WorkflowStageRequest": {
+        "type": "object",
+        "properties": {
+          "plannedAt": {
+            "type": "string",
+            "description": "The time of the planning as the worker typed it in: a local date and time without an offset, for\r\nexample `2026-11-10T07:00:00`. Required for the stage `Planovani`, ignored by the other stages.",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Body of the request that records a stage of the series workflow."
       },
       "WorkflowUserStepDto": {
         "required": [
@@ -5211,7 +6365,7 @@
         "properties": {
           "done": {
             "type": "boolean",
-            "description": "Whether the step is finished: both the worker and the time are recorded."
+            "description": "Whether the step is finished."
           },
           "uzivatel": {
             "$ref": "#/components/schemas/UzivatelRefDto"

@@ -212,6 +212,59 @@ public class GetSerieListHandlerTests
     }
 
     [Test]
+    public async Task Handle_ContoursDrawnPeriod_TakesTheDayOfTheContouringWhenNoDrawingDateIsRecorded()
+    {
+        Pacient patient = TestData.Patient();
+        await _database.SeedAsync(
+            TestData.Series(patient, "contoured the evening before", contouredAt: s_firstOfDecember.AddDays(-1).ToDateTime(new TimeOnly(23, 59))),
+            TestData.Series(patient, "contoured on the first day", contouredAt: s_firstOfDecember.ToDateTime(new TimeOnly(0, 0))),
+            TestData.Series(patient, "contoured on the last day", contouredAt: s_tenthOfDecember.ToDateTime(new TimeOnly(23, 59))),
+            TestData.Series(patient, "contoured the morning after", contouredAt: s_tenthOfDecember.AddDays(1).ToDateTime(new TimeOnly(0, 0))));
+
+        PagedResult<SerieListItemDto> result = await HandleAsync(
+            new GetSerieListQuery(ZakresleniOd: s_firstOfDecember, ZakresleniDo: s_tenthOfDecember));
+
+        result.Items.Select(item => item.Name).Should().BeEquivalentTo("contoured on the first day", "contoured on the last day");
+    }
+
+    [Test]
+    public async Task Handle_ContoursDrawnPeriod_PrefersTheDrawingDateOverTheDayOfTheContouring()
+    {
+        Pacient patient = TestData.Patient();
+        await _database.SeedAsync(
+            TestData.Series(
+                patient,
+                "drawn in the period",
+                contouredAt: s_firstOfDecember.AddDays(-5).ToDateTime(new TimeOnly(10, 0)),
+                contoursDrawnOn: s_firstOfDecember),
+            TestData.Series(
+                patient,
+                "drawn before the period",
+                contouredAt: s_firstOfDecember.ToDateTime(new TimeOnly(10, 0)),
+                contoursDrawnOn: s_firstOfDecember.AddDays(-5)));
+
+        PagedResult<SerieListItemDto> result = await HandleAsync(
+            new GetSerieListQuery(ZakresleniOd: s_firstOfDecember, ZakresleniDo: s_tenthOfDecember));
+
+        result.Items.Select(item => item.Name).Should().BeEquivalentTo("drawn in the period");
+    }
+
+    [Test]
+    public async Task Handle_WaitingForPlanningRequested_IncludesSeriesThatHaveOnlyTheContouringTime()
+    {
+        Pacient patient = TestData.Patient();
+        DateTime contouredAt = s_firstOfDecember.ToDateTime(new TimeOnly(13, 40));
+        await _database.SeedAsync(
+            TestData.Series(patient, "contoured", contouredAt: contouredAt),
+            TestData.Series(patient, "contoured, planner assigned", contouredAt: contouredAt, plannedBy: TestData.Physicist()),
+            TestData.Series(patient, "doctor assigned but not contoured yet", contouredBy: TestData.Doctor()));
+
+        PagedResult<SerieListItemDto> result = await HandleAsync(new GetSerieListQuery(KPlanovani: true));
+
+        result.Items.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Name = "contoured", Workflow = new { PlanovatChybi = true } });
+    }
+
+    [Test]
     public async Task Handle_WaitingForPlanningRequested_ReturnsSeriesWithContoursDrawnButNoPlanner()
     {
         Pacient patient = TestData.Patient();
@@ -371,8 +424,9 @@ public class GetSerieListHandlerTests
             CtSimDatum = new DateOnly(2026, 11, 23),
             ZahajeniDatum = new DateOnly(2026, 12, 7),
             OVS = new DateOnly(2026, 12, 4),
+            ZakresleniDatum = new DateOnly(2026, 11, 25),
         });
-        item.Workflow.Should().BeEquivalentTo(new { CompletedSteps = 2, ZakresleniChybi = true, PlanovatChybi = false });
+        item.Workflow.Should().BeEquivalentTo(new { CompletedSteps = 2, TotalSteps = 4, ZakresleniChybi = false, PlanovatChybi = true });
         item.Workflow.Step3Konturace.Uzivatel.Should().Be(new UzivatelRefDto(doctor.UzivatelID, "Dvořáková Eva", UzivatelRole.Lekar));
     }
 

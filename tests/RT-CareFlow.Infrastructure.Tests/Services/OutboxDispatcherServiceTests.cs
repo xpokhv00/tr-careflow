@@ -186,7 +186,8 @@ public class OutboxDispatcherServiceTests
     }
 
     [TestCase("stazeni", "Stažení dat")]
-    [TestCase("konturace", "Konturace")]
+    [TestCase("konturace", "Zakreslení")]
+    [TestCase("Konturace", "Zakreslení")]
     [TestCase("planovani", "Plánování")]
     [TestCase("Planovani", "Plánování")]
     public async Task ExecuteAsync_WaitingNotification_NamesTheStepAndTheSeriesInTheSubject(string step, string expectedLabel)

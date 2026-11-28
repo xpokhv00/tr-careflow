@@ -83,19 +83,25 @@ public class GetSerieListHandler : IRequestHandler<GetSerieListQuery, PagedResul
             query = query.Where(s => s.CtSimDatum <= q.CtSimDo.Value);
         }
 
+        // The drawing date falls back to the day of the contouring, like Serie.EffectiveZakresleniDatum;
+        // the expression is repeated here because the computed property cannot be translated to SQL.
         if (q.ZakresleniOd.HasValue)
         {
-            query = query.Where(s => s.ZakresleniDatum >= q.ZakresleniOd.Value);
+            query = query.Where(s =>
+                (s.ZakresleniDatum ?? (s.KonturaceDatumCas.HasValue ? DateOnly.FromDateTime(s.KonturaceDatumCas.Value) : null))
+                >= q.ZakresleniOd.Value);
         }
 
         if (q.ZakresleniDo.HasValue)
         {
-            query = query.Where(s => s.ZakresleniDatum <= q.ZakresleniDo.Value);
+            query = query.Where(s =>
+                (s.ZakresleniDatum ?? (s.KonturaceDatumCas.HasValue ? DateOnly.FromDateTime(s.KonturaceDatumCas.Value) : null))
+                <= q.ZakresleniDo.Value);
         }
 
         if (q.KPlanovani)
         {
-            query = query.Where(s => s.ZakresleniDatum != null && s.PlanovaniUzivatelID == null);
+            query = query.Where(s => (s.ZakresleniDatum.HasValue || s.KonturaceDatumCas.HasValue) && s.PlanovaniUzivatelID == null);
         }
 
         if (q.UrgentOvs)

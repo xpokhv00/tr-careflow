@@ -31,6 +31,9 @@ public sealed class LegacyDatasetMigrator
     /// <summary>Audit name written to records created or updated by the migration.</summary>
     public const string AuditActor = "LEGACY";
 
+    /// <summary>Audit name written by the scripts of the application itself, for example the seed script.</summary>
+    private const string ScriptActor = "SYSTEM";
+
     private const int CodebookNameMaxLength = 100;
     private const int PersonNameMaxLength = 100;
     private const int SeriesNameMaxLength = 255;
@@ -643,9 +646,13 @@ public sealed class LegacyDatasetMigrator
             return entity;
         }
 
-        /// <summary>Only records that nobody but the migration has touched may be overwritten by it.</summary>
+        /// <summary>
+        /// Only records that no person has touched may be overwritten by the migration: it created them and
+        /// they were changed, if at all, by the migration again or by a script of the application itself
+        /// (the seed script stamps the ARIA identifiers of the treatment machines as <c>SYSTEM</c>).
+        /// </summary>
         private static bool IsOwnedByMigration(AuditableEntity entity) =>
-            entity.VytvorenoKym == AuditActor && entity.ZmenenoKym is null or AuditActor;
+            entity.VytvorenoKym == AuditActor && entity.ZmenenoKym is null or AuditActor or ScriptActor;
 
         private DateTime? ToUtc(DateTime? local)
         {

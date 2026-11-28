@@ -22,6 +22,8 @@ Things worth knowing:
 - `ILegacyTracked` marks the entities that can come from the old Access application. `LegacyID` holds the
   identifier of the record there, which makes the migration repeatable.
 - `Serie.OVS` is the planning deadline: the last working day (Monday to Friday) before the treatment start.
+- `Serie.EffectiveZakresleniDatum` is the date of the drawing stage: the date when the contours were drawn,
+  or the day of the contouring for a series that has only the older contouring record.
 - Closed sets of values are enums: `UzivatelRole`, `ImportStav`, `ImportDavkaStav`, `ImportDavkaTyp`,
   `LegacyMigrationStatus`, `LegacyMigrationSource`, `LegacySourceFormat`. They are stored in the database
   and sent in the JSON by name, so renaming a member changes both.

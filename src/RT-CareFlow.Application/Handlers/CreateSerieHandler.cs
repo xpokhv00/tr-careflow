@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Application.Commands;
+using RT_CareFlow.Application.Common.Exceptions;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Mapping;
 using RT_CareFlow.Domain.Entities;
@@ -15,26 +16,39 @@ public class CreateSerieHandler : IRequestHandler<CreateSerieCommand, SerieDetai
 {
     private readonly IAppDbContext _db;
     private readonly IWorkflowNotificationService _notifications;
+    private readonly ICurrentUserService _currentUser;
 
     /// <summary>Initializes a new instance of the <see cref="CreateSerieHandler"/> class.</summary>
     /// <param name="db">The database context.</param>
     /// <param name="notifications">Queues the notifications for the assigned workers.</param>
-    public CreateSerieHandler(IAppDbContext db, IWorkflowNotificationService notifications)
+    /// <param name="currentUser">The signed-in user, whose role decides which workflow steps may be filled in.</param>
+    public CreateSerieHandler(IAppDbContext db, IWorkflowNotificationService notifications, ICurrentUserService currentUser)
     {
         ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(currentUser);
 
         _db = db;
         _notifications = notifications;
+        _currentUser = currentUser;
     }
 
     /// <summary>Saves the series, queues one notification per assigned worker and returns the saved series.</summary>
     /// <param name="cmd">The values of the new series.</param>
     /// <param name="ct">Token to cancel the operation.</param>
     /// <returns>The detail of the saved series.</returns>
+    /// <exception cref="ForbiddenException">
+    /// Thrown when the command fills in a workflow step that the role of the signed-in user may not record.
+    /// </exception>
     /// <exception cref="KeyNotFoundException">Thrown when the patient does not exist.</exception>
     public async Task<SerieDetailDto> Handle(CreateSerieCommand cmd, CancellationToken ct)
     {
+        SerieWorkflowPermissions.Demand(
+            _currentUser,
+            physicistStagesChanged: cmd.StazeniUzivatelId.HasValue || cmd.StazenoDatumCas.HasValue
+                || cmd.PlanovaniUzivatelId.HasValue || cmd.PlanovaniDatumCas.HasValue,
+            doctorStageChanged: cmd.KonturaceUzivatelId.HasValue || cmd.KonturaceDatumCas.HasValue || cmd.ZakresleniDatum.HasValue);
+
         string birthNumber = await _db.Pacienti
             .Where(patient => patient.PacientID == cmd.PacientId)
             .Select(patient => patient.RodneCislo)

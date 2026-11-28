@@ -60,11 +60,14 @@ if (app.Configuration[OpenApiExport.Option] is { Length: > 0 } exportFolder)
 }
 
 // The database is prepared, and the legacy data taken over, before the first request is served.
+// The seed runs last: it gives the treatment machines taken over from the old system their ARIA identifiers
+// and creates only the machines that are still missing, so seeding first would duplicate them.
 using (IServiceScope scope = app.Services.CreateScope())
 {
     IDatabaseInitialiser init = scope.ServiceProvider.GetRequiredService<IDatabaseInitialiser>();
-    await init.InitialiseAsync();
+    await init.InitialiseSchemaAsync();
     await scope.ServiceProvider.GetRequiredService<ILegacyStartupMigration>().RunAsync();
+    await init.SeedAsync();
 }
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
