@@ -11,6 +11,7 @@ import { useSerieDetail, useArchiveSerie, useRestoreSerie, useUpdateSerie } from
 import type { UpdateSerieRequest } from '../api/serie'
 import { useUzivatele } from '../api/codebooks'
 import WorkflowStepper from '../components/WorkflowStepper'
+import KurzyEditor from '../components/KurzyEditor'
 
 interface EditForm {
   name: string
@@ -310,32 +311,7 @@ export default function SerieObjectPage() {
         </ObjectPageSection>
 
         <ObjectPageSection titleText="Kurzy" id="kurzy">
-          {serie.kurzy.length === 0
-            ? <Text>Žádné kurzy</Text>
-            : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-                <thead>
-                  <tr style={{ background: 'var(--sapList_HeaderBackground)' }}>
-                    {['Název', 'Lokalita', 'Technika', 'Urychlovač', 'Naplánováno', 'Ověřeno', 'Poznámka'].map(h => (
-                      <th key={h} style={{ padding: '8px 12px', textAlign: 'left', borderBottom: '1px solid var(--sapList_BorderColor)', fontWeight: 600 }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {serie.kurzy.map(k => (
-                    <tr key={k.kurzID} style={{ borderBottom: '1px solid var(--sapList_BorderColor)' }}>
-                      <td style={{ padding: '8px 12px' }}>{k.name}</td>
-                      <td style={{ padding: '8px 12px' }}>{k.lokalitaName ?? '–'}</td>
-                      <td style={{ padding: '8px 12px' }}>{k.technikaName ?? '–'}</td>
-                      <td style={{ padding: '8px 12px' }}>{k.urychlovacName ?? '–'}</td>
-                      <td style={{ padding: '8px 12px' }}><Tag hideStateIcon colorScheme={k.naplanovano ? '8' : '1'}>{k.naplanovano ? 'Ano' : 'Ne'}</Tag></td>
-                      <td style={{ padding: '8px 12px' }}><Tag hideStateIcon colorScheme={k.overeno ? '8' : '1'}>{k.overeno ? 'Ano' : 'Ne'}</Tag></td>
-                      <td style={{ padding: '8px 12px' }}>{k.note ?? '–'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+          <KurzyEditor serieId={serieId} />
         </ObjectPageSection>
 
         <ObjectPageSection titleText="Audit" id="audit">

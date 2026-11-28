@@ -18,7 +18,7 @@ public class GetKurzListHandler : IRequestHandler<GetKurzListQuery, IReadOnlyLis
     {
         var items = await _db.Kurzy
             .Include(k => k.Lokalita).Include(k => k.Technika).Include(k => k.Urychlovac)
-            .Where(k => k.SerieID == q.SerieId && k.Aktivni)
+            .Where(k => k.SerieID == q.SerieId && k.Aktivni == !q.Archived)
             .ToListAsync(ct);
         return items.Select(KurzMapper.ToDto).ToList();
     }
@@ -90,6 +90,20 @@ public class DeleteKurzHandler : IRequestHandler<DeleteKurzCommand>
         var k = await _db.Kurzy.FindAsync([cmd.KurzId], ct)
             ?? throw new KeyNotFoundException($"Kurz {cmd.KurzId} not found");
         k.Aktivni = false;
+        await _db.SaveChangesAsync(ct);
+    }
+}
+
+public class RestoreKurzHandler : IRequestHandler<RestoreKurzCommand>
+{
+    private readonly IAppDbContext _db;
+    public RestoreKurzHandler(IAppDbContext db) => _db = db;
+
+    public async Task Handle(RestoreKurzCommand cmd, CancellationToken ct)
+    {
+        var k = await _db.Kurzy.FindAsync([cmd.KurzId], ct)
+            ?? throw new KeyNotFoundException($"Kurz {cmd.KurzId} not found");
+        k.Aktivni = true;
         await _db.SaveChangesAsync(ct);
     }
 }

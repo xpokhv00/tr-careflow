@@ -17,9 +17,9 @@ public class KurzyController : ControllerBase
     public KurzyController(ISender sender) => _sender = sender;
 
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<KurzDto>>> GetList(int serieId, CancellationToken ct)
+    public async Task<ActionResult<IReadOnlyList<KurzDto>>> GetList(int serieId, [FromQuery] bool archived, CancellationToken ct)
     {
-        var result = await _sender.Send(new GetKurzListQuery(serieId), ct);
+        var result = await _sender.Send(new GetKurzListQuery(serieId, archived), ct);
         return Ok(result);
     }
 
@@ -51,6 +51,13 @@ public class KurzyController : ControllerBase
     public async Task<IActionResult> Delete(int serieId, int id, CancellationToken ct)
     {
         await _sender.Send(new DeleteKurzCommand(id), ct);
+        return NoContent();
+    }
+
+    [HttpPost("{id:int}/restore")]
+    public async Task<IActionResult> Restore(int serieId, int id, CancellationToken ct)
+    {
+        await _sender.Send(new RestoreKurzCommand(id), ct);
         return NoContent();
     }
 }

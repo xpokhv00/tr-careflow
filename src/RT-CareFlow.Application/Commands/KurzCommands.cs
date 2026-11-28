@@ -26,3 +26,4 @@ public record UpdateKurzCommand(
 ) : IRequest<KurzDto>;
 
 public record DeleteKurzCommand(int KurzId) : IRequest;
+public record RestoreKurzCommand(int KurzId) : IRequest;
