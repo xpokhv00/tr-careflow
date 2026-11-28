@@ -38,6 +38,14 @@ export type UpdateSerieVariables = {
   request: UpdateSerieRequest;
 };
 
+export type SerieWorkflowStage = Schemas['SerieWorkflowStage'];
+
+export type RecordSerieStageVariables = {
+  serieId: number;
+  stage: SerieWorkflowStage;
+  request: Schemas['WorkflowStageRequest'];
+};
+
 export function useSerieList(
   params: SerieListParams
 ): UseQueryResult<PagedResult<SerieListItem>> {
@@ -82,6 +90,21 @@ export function useUpdateSerie(): UseMutationResult<
   return useMutation({
     mutationFn: ({ serieId, request }: UpdateSerieVariables) =>
       apiClient.put<SerieDetail>(`/serie/${serieId}`, request).then(getData),
+    onSuccess: () => invalidateSerieQueries(queryClient),
+  });
+}
+
+export function useRecordSerieStage(): UseMutationResult<
+  void,
+  Error,
+  RecordSerieStageVariables
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ serieId, stage, request }: RecordSerieStageVariables) =>
+      apiClient
+        .post<void>(`/serie/${serieId}/workflow/${stage}`, request)
+        .then(getData),
     onSuccess: () => invalidateSerieQueries(queryClient),
   });
 }

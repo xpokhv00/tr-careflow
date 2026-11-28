@@ -4,6 +4,7 @@ import { RequireAuth } from '../features/Auth/components/RequireAuth';
 import { CodebooksPage } from '../features/Codebooks/CodebooksPage';
 import { ImportPage } from '../features/Import/ImportPage';
 import { LegacyMigrationPage } from '../features/LegacyMigration/LegacyMigrationPage';
+import { LuDashboardPage } from '../features/LuDashboard/LuDashboardPage';
 import { PacientDetailPane } from '../features/Pacient/PacientDetailPane';
 import { PacientPage } from '../features/Pacient/PacientPage';
 import { SerieDetailPane } from '../features/Serie/SerieDetailPane';
@@ -29,6 +30,7 @@ export const AppRoutes: React.FC = () => (
         <Route path={ROUTE.pacientDetail} element={<PacientDetailPane />} />
       </Route>
       <Route path={ROUTE.statistika} element={<StatisticsPage />} />
+      <Route path={ROUTE.provozLu} element={<LuDashboardPage />} />
       <Route path={ROUTE.ciselniky} element={<CodebooksPage />} />
       <Route path={ROUTE.import} element={<ImportPage />} />
       <Route path={ROUTE.migrace} element={<LegacyMigrationPage />} />

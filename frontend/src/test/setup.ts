@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import '../i18n/i18n';
+import { pacientEditLockStore } from '../api/pacientEditLockStore';
 import { sessionStore } from '../api/session';
 import { server } from './server';
 
@@ -40,6 +41,9 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  // An edit lock that a test leaves behind is dropped before the unmount,
+  // which would otherwise release it with a request after the test has ended.
+  pacientEditLockStore.clear();
   cleanup();
   server.resetHandlers();
   sessionStore.clear();

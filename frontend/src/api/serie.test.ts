@@ -7,16 +7,19 @@ import {
   mockCreateSerie,
   mockGetSerieDetail,
   mockGetSerieList,
+  mockRecordSerieStage,
   mockRestoreSerie,
   mockSerieDetail,
   mockSerieListItem,
   mockUpdateSerie,
+  mockWorkflow,
 } from '../test/mocks/serie';
 import { renderHookWithProviders } from '../test/renderWithProviders';
 import { usePacientDetail } from './pacient';
 import {
   useArchiveSerie,
   useCreateSerie,
+  useRecordSerieStage,
   useRestoreSerie,
   useSerieDetail,
   useSerieList,
@@ -197,6 +200,129 @@ describe('serie', () => {
         body: { name: 'C1 boost', note: null },
       });
       await waitFor(() => expect(result.current.detail.data).toEqual(updated));
+    });
+  });
+
+  describe('useRecordSerieStage', () => {
+    it('should post the stage without a time and reload the detail', async () => {
+      const onRequest = vi.fn();
+      const original = mockSerieDetail({ serieID: 5 });
+      const recorded = mockSerieDetail({
+        serieID: 5,
+        workflow: mockWorkflow({
+          step2Stazeni: { done: true, datumCas: '2026-03-03T08:15:00' },
+          completedSteps: 1,
+        }),
+      });
+      const { result } = renderHookWithProviders(
+        () => ({ detail: useSerieDetail(5), record: useRecordSerieStage() }),
+        {
+          mocks: [
+            mockGetSerieDetail({ result: original }),
+            mockRecordSerieStage({ serieId: 5, stage: 'Stazeni', onRequest }),
+            mockGetSerieDetail({ result: recorded }),
+          ],
+        }
+      );
+      await waitFor(() => expect(result.current.detail.isSuccess).toBe(true));
+
+      await act(() =>
+        result.current.record.mutateAsync({
+          serieId: 5,
+          stage: 'Stazeni',
+          request: {},
+        })
+      );
+
+      expect(onRequest).toHaveBeenCalledWith({ query: {}, body: {} });
+      await waitFor(() => expect(result.current.detail.data).toEqual(recorded));
+    });
+
+    it('should post the planning with the time it is planned for', async () => {
+      const onRequest = vi.fn();
+      const { result } = renderHookWithProviders(() => useRecordSerieStage(), {
+        mocks: [
+          mockRecordSerieStage({ serieId: 5, stage: 'Planovani', onRequest }),
+        ],
+      });
+
+      await act(() =>
+        result.current.mutateAsync({
+          serieId: 5,
+          stage: 'Planovani',
+          request: { plannedAt: '2026-03-10T07:00:00' },
+        })
+      );
+
+      expect(onRequest).toHaveBeenCalledWith({
+        query: {},
+        body: { plannedAt: '2026-03-10T07:00:00' },
+      });
+    });
+
+    it('should reload the list and the detail of a patient, which show the workflow', async () => {
+      const serie = mockSerieListItem({ serieID: 5, pacientID: 4 });
+      const started = mockSerieListItem({
+        serieID: 5,
+        pacientID: 4,
+        zahajeniDatum: '2026-03-20',
+      });
+      const { result } = renderHookWithProviders(
+        () => ({
+          list: useSerieList({}),
+          pacient: usePacientDetail(4),
+          record: useRecordSerieStage(),
+        }),
+        {
+          mocks: [
+            mockGetSerieList({ result: mockPagedResult([serie]) }),
+            mockGetPacientDetail({
+              result: mockPacientDetail({ pacientID: 4, serie: [serie] }),
+            }),
+            mockRecordSerieStage({ serieId: 5, stage: 'Zahajeni' }),
+            mockGetSerieList({ result: mockPagedResult([started]) }),
+            mockGetPacientDetail({
+              result: mockPacientDetail({ pacientID: 4, serie: [started] }),
+            }),
+          ],
+        }
+      );
+      await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+      await waitFor(() => expect(result.current.pacient.isSuccess).toBe(true));
+
+      await act(() =>
+        result.current.record.mutateAsync({
+          serieId: 5,
+          stage: 'Zahajeni',
+          request: {},
+        })
+      );
+
+      await waitFor(() =>
+        expect(result.current.list.data?.items).toEqual([started])
+      );
+      await waitFor(() =>
+        expect(result.current.pacient.data?.serie).toEqual([started])
+      );
+    });
+
+    it('should report the refusal of the API', async () => {
+      const { result } = renderHookWithProviders(() => useRecordSerieStage(), {
+        mocks: [
+          mockRecordSerieStage({
+            serieId: 5,
+            stage: 'Zakresleni',
+            status: 403,
+            errorBody: { error: 'Zakreslení může měnit pouze lékař.' },
+          }),
+        ],
+      });
+
+      act(() =>
+        result.current.mutate({ serieId: 5, stage: 'Zakresleni', request: {} })
+      );
+
+      await waitFor(() => expect(result.current.isError).toBe(true));
     });
   });
 

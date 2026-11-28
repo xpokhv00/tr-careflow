@@ -84,12 +84,15 @@ export function useUrychlovace(
 ): UseQueryResult<Array<Urychlovac>> {
   return useQuery({
     queryKey: [...CODEBOOK_KEYS.urychlovace, getAktivniKey(aktivni)],
-    queryFn: () =>
-      apiClient
-        .get<Array<Urychlovac>>('/codebooks/urychlovace', {
-          params: { aktivni },
-        })
-        .then(getData),
+    queryFn: () => getUrychlovace(aktivni),
+    select: selectNamed,
+  });
+}
+
+export function useAllUrychlovace(): UseQueryResult<Array<Urychlovac>> {
+  return useQuery({
+    queryKey: [...CODEBOOK_KEYS.urychlovace, getAktivniKey(undefined)],
+    queryFn: () => getUrychlovace(undefined),
   });
 }
 
@@ -133,6 +136,18 @@ export function useSaveUrychlovac(): UseMutationResult<
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: CODEBOOK_KEYS.urychlovace }),
   });
+}
+
+function getUrychlovace(
+  aktivni: boolean | undefined
+): Promise<Array<Urychlovac>> {
+  return apiClient
+    .get<Array<Urychlovac>>('/codebooks/urychlovace', { params: { aktivni } })
+    .then(getData);
+}
+
+function selectNamed(urychlovace: Array<Urychlovac>): Array<Urychlovac> {
+  return urychlovace.filter(({ name }) => name.trim() !== '');
 }
 
 function saveCodebookEntry<Entry>(

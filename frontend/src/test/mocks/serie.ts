@@ -1,5 +1,10 @@
 import type { HttpHandler } from 'msw';
-import type { SerieDetail, SerieListItem, Workflow } from '../../api/serie';
+import type {
+  SerieDetail,
+  SerieListItem,
+  SerieWorkflowStage,
+  Workflow,
+} from '../../api/serie';
 import type { PagedResult } from '../../api/types';
 import { mockEndpoint } from '../mockEndpoint';
 import type { MockOptions } from '../mockEndpoint';
@@ -12,6 +17,10 @@ type SeriePathOptions = {
   serieId?: number;
 };
 
+type SerieStagePathOptions = SeriePathOptions & {
+  stage: SerieWorkflowStage;
+};
+
 export function mockWorkflow(overrides: Partial<Workflow> = {}): Workflow {
   return {
     step1CtSim: { done: false },
@@ -19,10 +28,12 @@ export function mockWorkflow(overrides: Partial<Workflow> = {}): Workflow {
     step3Konturace: { done: false },
     step4Zakresleni: { done: false },
     step5Planovani: { done: false },
+    stepZahajeni: { done: false },
     completedSteps: 0,
-    totalSteps: 5,
+    totalSteps: 4,
     zakresleniChybi: false,
     planovatChybi: false,
+    supportsStageActions: true,
     ...overrides,
   };
 }
@@ -101,6 +112,19 @@ export function mockUpdateSerie({
     path: `/serie/${serieId ?? result.serieID}`,
     ...options,
     result,
+  });
+}
+
+export function mockRecordSerieStage({
+  serieId = 1,
+  stage,
+  ...options
+}: MockOptions<never> & SerieStagePathOptions): HttpHandler {
+  return mockEndpoint({
+    method: 'post',
+    path: `/serie/${serieId}/workflow/${stage}`,
+    status: HTTP_NO_CONTENT,
+    ...options,
   });
 }
 

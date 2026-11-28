@@ -1,6 +1,7 @@
 import {
   Catalog,
   ChartColumn,
+  Dashboard,
   DocumentImport,
   ListChecked,
   Migrate,
@@ -26,6 +27,7 @@ export const AppSideNav: React.FC<AppSideNavProps> = ({
     { to: ROUTE.serie, icon: ListChecked, label: t('NavSerie') },
     { to: ROUTE.pacienti, icon: UserMultiple, label: t('NavPacienti') },
     { to: ROUTE.statistika, icon: ChartColumn, label: t('NavStatistika') },
+    { to: ROUTE.provozLu, icon: Dashboard, label: t('NavDashboard') },
     { to: ROUTE.ciselniky, icon: Catalog, label: t('NavCiselniky') },
     { to: ROUTE.import, icon: DocumentImport, label: t('NavImport') },
     { to: ROUTE.migrace, icon: Migrate, label: t('NavMigrace') },

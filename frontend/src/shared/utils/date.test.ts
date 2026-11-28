@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addDaysToIsoDate,
   formatDate,
   formatLocalDateTime,
   formatServerDateTime,
+  formatWeekday,
   getDaysUntil,
   isValidTime,
   joinLocalDateTime,
   parseIsoDate,
   splitLocalDateTime,
   toIsoDate,
+  toIsoDateInTimeZone,
 } from './date';
 
 describe('date', () => {
@@ -87,6 +90,40 @@ describe('date', () => {
       ['2026-03-08', -1],
     ])('should count calendar days from today to %s as %i', (date, days) => {
       expect(getDaysUntil(date, new Date(2026, 2, 9, 23, 30))).toBe(days);
+    });
+  });
+
+  describe('addDaysToIsoDate', () => {
+    it.each([
+      ['2026-11-10', 1, '2026-11-11'],
+      ['2026-11-10', -2, '2026-11-08'],
+      ['2026-12-31', 1, '2027-01-01'],
+      ['2026-03-01', -1, '2026-02-28'],
+      ['2026-03-28', 1, '2026-03-29'],
+      ['2026-10-25', 1, '2026-10-26'],
+    ])('should move %s by %i days to %s', (isoDate, days, expected) => {
+      expect(addDaysToIsoDate(isoDate, days)).toBe(expected);
+    });
+  });
+
+  describe('toIsoDateInTimeZone', () => {
+    it.each([
+      ['Europe/Prague', '2026-11-11'],
+      ['America/New_York', '2026-11-10'],
+    ])('should give the calendar day of %s', (timeZone, expected) => {
+      expect(
+        toIsoDateInTimeZone(new Date('2026-11-10T23:30:00Z'), timeZone)
+      ).toBe(expected);
+    });
+  });
+
+  describe('formatWeekday', () => {
+    it('should name the day of the week in the given language', () => {
+      expect(formatWeekday('2026-11-10', 'cs')).toBe('úterý');
+    });
+
+    it('should return undefined when the value is missing', () => {
+      expect(formatWeekday(undefined, 'cs')).toBeUndefined();
     });
   });
 

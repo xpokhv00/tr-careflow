@@ -31,6 +31,11 @@ export const useStatisticsTranslation = (): UseTranslationResponse<
   undefined
 > => useTranslation('statistics');
 
+export const useLuDashboardTranslation = (): UseTranslationResponse<
+  'luDashboard',
+  undefined
+> => useTranslation('luDashboard');
+
 export const useImportTranslation = (): UseTranslationResponse<
   'import',
   undefined

@@ -6,6 +6,7 @@ export const ROUTE = {
   pacienti: '/pacienti',
   pacientDetail: '/pacienti/:id',
   statistika: '/statistika',
+  provozLu: '/provoz-lu',
   ciselniky: '/ciselniky',
   import: '/import',
   migrace: '/migrace',

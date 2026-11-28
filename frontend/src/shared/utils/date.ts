@@ -1,4 +1,5 @@
 import {
+  addDays,
   differenceInCalendarDays,
   format,
   isValid,
@@ -14,6 +15,7 @@ const TIME_FORMAT = 'HH:mm';
 const START_OF_DAY_TIME = '00:00';
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TIME_ZONE_SUFFIX_PATTERN = /([zZ]|[+-]\d{2}:\d{2})$/;
+const DATE_PARTS_LOCALE = 'en-US';
 
 export const DATE_PICKER_FORMAT = 'd.m.Y';
 
@@ -56,6 +58,34 @@ export function parseIsoDate(isoDate: string | undefined): Date | undefined {
 
 export function getDaysUntil(isoDate: string, today: Date): number {
   return differenceInCalendarDays(parseISO(isoDate), today);
+}
+
+export function addDaysToIsoDate(isoDate: string, days: number): string {
+  return toIsoDate(addDays(parseISO(isoDate), days));
+}
+
+export function toIsoDateInTimeZone(date: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat(DATE_PARTS_LOCALE, {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  return [
+    getDatePart(parts, 'year'),
+    getDatePart(parts, 'month'),
+    getDatePart(parts, 'day'),
+  ].join('-');
+}
+
+export function formatWeekday(
+  isoDate: string | undefined,
+  language: string
+): string | undefined {
+  const date = parseIsoDate(isoDate);
+  return date
+    ? new Intl.DateTimeFormat(language, { weekday: 'long' }).format(date)
+    : undefined;
 }
 
 export function isValidTime(time: string): boolean {
@@ -101,4 +131,11 @@ function formatIso(
   }
   const date = parseISO(isoValue);
   return isValid(date) ? format(date, displayFormat) : undefined;
+}
+
+function getDatePart(
+  parts: Array<Intl.DateTimeFormatPart>,
+  type: Intl.DateTimeFormatPartTypes
+): string {
+  return parts.find((part) => part.type === type)?.value ?? '';
 }

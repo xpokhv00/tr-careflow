@@ -18,6 +18,7 @@ import {
 } from '../test/mocks/codebooks';
 import { renderHookWithProviders } from '../test/renderWithProviders';
 import {
+  useAllUrychlovace,
   useAllUzivatele,
   useLokality,
   useSaveLokalita,
@@ -149,6 +150,51 @@ describe('codebooks', () => {
       });
 
       await waitFor(() => expect(result.current.data).toEqual(urychlovace));
+    });
+
+    it('should leave out the accelerators that have no name yet', async () => {
+      const named = mockUrychlovac({ urychlovacID: 1, name: 'LU1' });
+
+      const { result } = renderHookWithProviders(() => useUrychlovace(), {
+        mocks: [
+          mockGetUrychlovace({
+            result: [
+              named,
+              mockUrychlovac({
+                urychlovacID: 2,
+                name: '',
+                externalID: 'TrueBeam_LU9',
+              }),
+              mockUrychlovac({ urychlovacID: 3, name: '   ' }),
+            ],
+          }),
+        ],
+      });
+
+      await waitFor(() => expect(result.current.data).toEqual([named]));
+    });
+  });
+
+  describe('useAllUrychlovace', () => {
+    it('should return every accelerator, named or not, with one request shared with the named ones', async () => {
+      const onRequest = vi.fn();
+      const named = mockUrychlovac({ urychlovacID: 1, name: 'LU1' });
+      const unnamed = mockUrychlovac({
+        urychlovacID: 2,
+        name: '',
+        externalID: 'TrueBeam_LU9',
+      });
+
+      const { result } = renderHookWithProviders(
+        () => ({ everything: useAllUrychlovace(), named: useUrychlovace() }),
+        { mocks: [mockGetUrychlovace({ result: [named, unnamed], onRequest })] }
+      );
+
+      await waitFor(() =>
+        expect(result.current.everything.data).toEqual([named, unnamed])
+      );
+      expect(result.current.named.data).toEqual([named]);
+      expect(onRequest).toHaveBeenCalledWith({ query: {}, body: undefined });
     });
   });
 

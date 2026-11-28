@@ -1,0 +1,28 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+.tiles {
+  display: grid;
+  gap: $spacing-05;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: $spacing-05;
+}
+
+.label {
+  @include type-style('body-compact-01');
+
+  color: $text-secondary;
+}
+
+.value {
+  @include type-style('heading-06');
+
+  font-variant-numeric: tabular-nums;
+}

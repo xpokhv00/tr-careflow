@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mockEndpoint } from '../test/mockEndpoint';
 import { server } from '../test/server';
-import { getApiErrorMessages } from './apiError';
+import { getApiErrorLockHolder, getApiErrorMessages } from './apiError';
 import { apiClient } from './client';
 
 describe('getApiErrorMessages', () => {
@@ -55,5 +55,56 @@ describe('getApiErrorMessages', () => {
 
   it('should return no messages for an error that did not come from the API', () => {
     expect(getApiErrorMessages(new Error('Unexpected'))).toEqual([]);
+  });
+});
+
+describe('getApiErrorLockHolder', () => {
+  it('should return who holds the edit lock of the patient', async () => {
+    server.use(
+      mockEndpoint({
+        method: 'post',
+        path: '/serie/5/archive',
+        status: 423,
+        errorBody: {
+          error: 'Pacienta právě upravuje Novák Jan.',
+          holder: 'Novák Jan',
+        },
+      })
+    );
+
+    const error: unknown = await apiClient
+      .post('/serie/5/archive')
+      .catch((e) => e);
+
+    expect(getApiErrorLockHolder(error)).toBe('Novák Jan');
+  });
+
+  it('should return nothing for a response that names no holder', async () => {
+    server.use(
+      mockEndpoint({
+        method: 'post',
+        path: '/serie/5/archive',
+        status: 423,
+        errorBody: { error: 'Platnost zámku vypršela. Otevřete úpravy znovu.' },
+      })
+    );
+
+    const error: unknown = await apiClient
+      .post('/serie/5/archive')
+      .catch((e) => e);
+
+    expect(getApiErrorLockHolder(error)).toBeUndefined();
+  });
+
+  it('should return nothing for a response without a body', async () => {
+    server.use(mockEndpoint({ method: 'get', path: '/serie', status: 500 }));
+
+    const error: unknown = await apiClient.get('/serie').catch((e) => e);
+
+    expect(getApiErrorLockHolder(error)).toBeUndefined();
+  });
+
+  it('should return nothing for an error that did not come from the API', () => {
+    expect(getApiErrorLockHolder(new Error('Unexpected'))).toBeUndefined();
   });
 });

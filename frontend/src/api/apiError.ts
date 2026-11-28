@@ -19,6 +19,16 @@ export function getApiErrorMessages(error: unknown): Array<string> {
   return isMessageErrorBody(body) ? [body.error] : [];
 }
 
+export function getApiErrorLockHolder(error: unknown): string | undefined {
+  if (!isAxiosError(error)) {
+    return undefined;
+  }
+  const body: unknown = error.response?.data;
+  return isRecord(body) && typeof body.holder === 'string'
+    ? body.holder
+    : undefined;
+}
+
 function isValidationErrorBody(body: unknown): body is ValidationErrorBody {
   if (!isRecord(body) || !isRecord(body.errors)) {
     return false;
