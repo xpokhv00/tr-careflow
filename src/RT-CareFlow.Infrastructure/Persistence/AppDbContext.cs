@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Domain.Entities;
 using RT_CareFlow.Domain.Interfaces;
@@ -6,7 +7,12 @@ namespace RT_CareFlow.Infrastructure.Persistence;
 
 public class AppDbContext : DbContext, IAppDbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+    private readonly IHttpContextAccessor _http;
+
+    public AppDbContext(DbContextOptions<AppDbContext> options, IHttpContextAccessor http) : base(options)
+        => _http = http;
+
+    internal DbSet<PatientEditLease> PatientEditLeases => Set<PatientEditLease>();
 
     public DbSet<Pacient> Pacienti => Set<Pacient>();
     public DbSet<Serie> Serie => Set<Serie>();
@@ -21,11 +27,69 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<ImportZaznam> ImportZaznamy => Set<ImportZaznam>();
     public DbSet<ImportDavka> ImportDavky => Set<ImportDavka>();
 
-    public new Task<int> SaveChangesAsync(CancellationToken ct = default) => base.SaveChangesAsync(ct);
+    public override async Task<int> SaveChangesAsync(CancellationToken ct = default)
+    {
+        var patientIds = ChangeTracker.Entries<Pacient>()
+            .Where(e => e.State is EntityState.Modified or EntityState.Deleted)
+            .Select(e => e.Entity.PacientID).ToHashSet();
+        var changedSeries = ChangeTracker.Entries<Serie>()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
+        foreach (var entry in changedSeries)
+        {
+            patientIds.Add(entry.Entity.PacientID);
+            if (entry.State == EntityState.Modified)
+                patientIds.Add(entry.Property(x => x.PacientID).OriginalValue);
+        }
+
+        var seriesIds = ChangeTracker.Entries<Kurz>()
+            .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            .SelectMany(e => e.State == EntityState.Modified
+                ? new[] { e.Entity.SerieID, e.Property(x => x.SerieID).OriginalValue }
+                : new[] { e.Entity.SerieID })
+            .Where(id => id > 0).Distinct().ToArray();
+        patientIds.RemoveWhere(id => id <= 0);
+        if (patientIds.Count == 0 && seriesIds.Length == 0)
+            return await base.SaveChangesAsync(ct);
+
+        async Task CheckPatientLocks(CancellationToken cancellation)
+        {
+            var affected = new HashSet<int>(patientIds);
+            if (seriesIds.Length > 0)
+                affected.UnionWith(await Serie.AsNoTracking().Where(s => seriesIds.Contains(s.SerieID))
+                    .Select(s => s.PacientID).ToListAsync(cancellation));
+            foreach (var id in affected.Order())
+                await PatientEditLocks.AssertWritableAsync(this, id, _http.HttpContext, cancellation);
+        }
+
+        if (Database.CurrentTransaction is not null)
+        {
+            await CheckPatientLocks(ct);
+            return await base.SaveChangesAsync(ct);
+        }
+
+        return await Database.CreateExecutionStrategy().ExecuteAsync(async cancellation =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(cancellation);
+            await CheckPatientLocks(cancellation);
+            var changes = await base.SaveChangesAsync(false, cancellation);
+            await transaction.CommitAsync(cancellation);
+            ChangeTracker.AcceptAllChanges();
+            return changes;
+        }, ct);
+    }
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
+
+        mb.Entity<PatientEditLease>(entity =>
+        {
+            entity.ToTable("PatientEditLease");
+            entity.HasKey(x => x.PatientId);
+            entity.Property(x => x.PatientId).ValueGeneratedNever();
+            entity.Property(x => x.UserId).HasMaxLength(128);
+            entity.Property(x => x.Holder).HasMaxLength(256);
+        });
 
         mb.Entity<Uzivatel>(e =>
         {

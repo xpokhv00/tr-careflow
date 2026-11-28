@@ -7,7 +7,7 @@ public static class SerieMapper
 {
     public static SerieListItemDto ToListItem(Serie s) => new(
         s.SerieID, s.PacientID, s.Pacient.RodneCislo, s.Pacient.FullName, s.Name,
-        s.CtSimDatum, s.ZahajeniDatum, s.OVS, s.ZakresleniDatum,
+        s.CtSimDatum, s.ZahajeniDatum, s.OVS, s.EffectiveZakresleniDatum,
         s.Archivovano, s.Odstraneno,
         WorkflowMapper.Map(s),
         s.VytvorenoKym, s.VytvorenoDatumCas, s.ZmenenoKym, s.ZmenenoDatumCas
@@ -15,7 +15,7 @@ public static class SerieMapper
 
     public static SerieDetailDto ToDetail(Serie s) => new(
         s.SerieID, s.PacientID, s.Pacient.RodneCislo, s.Pacient.FullName, s.Name,
-        s.CtSimDatum, s.ZahajeniDatum, s.OVS, s.ZakresleniDatum,
+        s.CtSimDatum, s.ZahajeniDatum, s.OVS, s.EffectiveZakresleniDatum,
         s.Archivovano, s.Odstraneno, s.Note,
         WorkflowMapper.Map(s),
         s.Kurzy.Where(k => k.Aktivni).Select(KurzMapper.ToDto).ToList(),

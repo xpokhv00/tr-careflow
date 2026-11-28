@@ -30,6 +30,9 @@ public class Serie : AuditableEntity
     public Uzivatel? PlanovaniUzivatel { get; set; }
     public ICollection<Kurz> Kurzy { get; set; } = new List<Kurz>();
 
+    public DateOnly? EffectiveZakresleniDatum =>
+        ZakresleniDatum ?? (KonturaceDatumCas is { } legacyDate ? DateOnly.FromDateTime(legacyDate) : null);
+
     public DateOnly? OVS => ZahajeniDatum.HasValue ? PreviousWorkingDay(ZahajeniDatum.Value) : null;
 
     private static DateOnly PreviousWorkingDay(DateOnly d)

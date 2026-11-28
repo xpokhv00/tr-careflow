@@ -308,3 +308,17 @@ BEGIN
         CONSTRAINT FK_ImportZaznam_Davka REFERENCES dbo.ImportDavka (ImportDavkaID);
 END
 GO
+
+GO
+IF OBJECT_ID(N'dbo.PatientEditLease', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.PatientEditLease (
+        PatientId int NOT NULL CONSTRAINT PK_PatientEditLease PRIMARY KEY,
+        Token uniqueidentifier NOT NULL,
+        UserId nvarchar(128) NOT NULL,
+        Holder nvarchar(256) NOT NULL,
+        ExpiresAt datetime2 NOT NULL,
+        CONSTRAINT FK_PatientEditLease_Pacient FOREIGN KEY (PatientId)
+            REFERENCES dbo.Pacient(PacientID) ON DELETE CASCADE
+    );
+END

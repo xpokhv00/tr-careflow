@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import '@ui5/webcomponents-icons/dist/edit.js'
+import { nextIdentifier } from './nextIdentifier'
+import { usePatientEditLock } from './usePatientEditLock'
 import {
   Button, Label, Text, CheckBox, Input, Select, Option, FlexBox, BusyIndicator, Tag,
   Dialog, MessageStrip, TextArea
@@ -27,9 +29,10 @@ interface RowProps {
   updating: boolean
   onDelete: (kurzId: number) => void
   saving: boolean
+  editable: boolean
 }
 
-function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, onDelete, saving, updating }: RowProps) {
+function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, onDelete, saving, updating, editable }: RowProps) {
   const [draft, setDraft] = useState(kurz)
   const [noteDraft, setNoteDraft] = useState<string | null>(null)
   const [noteSaving, setNoteSaving] = useState(false)
@@ -51,6 +54,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
   })
 
   const commit = (patch: Partial<KurzDto>) => {
+    if (!editable) return
     const next = { ...draft, ...patch }
     if (!requiresVerification(next.technikaID)) next.overeno = false
     setDraft(next)
@@ -58,7 +62,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
   }
 
   const saveNote = async () => {
-    if (noteDraft === null || noteSaving || updating) return
+    if (!editable || noteDraft === null || noteSaving || updating) return
     setNoteSaving(true)
     setNoteError(false)
     try {
@@ -78,6 +82,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
     <tr style={{ borderBottom: '1px solid var(--sapList_BorderColor)' }}>
       <td style={tdStyle}>
         <Input
+          readonly={!editable}
           value={draft.name}
           onInput={(e: any) => setDraft({ ...draft, name: e.target.value })}
           onChange={() => commit({ name: draft.name })}
@@ -86,6 +91,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
       </td>
       <td style={tdStyle}>
         <Select
+          disabled={!editable}
           key={`lok-${draft.kurzID}-${draft.lokalitaID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
@@ -103,6 +109,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
       </td>
       <td style={tdStyle}>
         <Select
+          disabled={!editable}
           key={`tech-${draft.kurzID}-${draft.technikaID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
@@ -120,6 +127,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
       </td>
       <td style={tdStyle}>
         <Select
+          disabled={!editable}
           key={`ury-${draft.kurzID}-${draft.urychlovacID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
@@ -137,6 +145,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
       </td>
       <td style={{ ...tdStyle, textAlign: 'center' }}>
         <CheckBox
+          disabled={!editable}
           checked={draft.naplanovano}
           onChange={(e: any) => commit({ naplanovano: e.target.checked })}
         />
@@ -144,7 +153,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
       <td style={{ ...tdStyle, textAlign: 'center' }}>
         <CheckBox
           checked={draft.overeno}
-          disabled={!verificationAllowed}
+          disabled={!editable || !verificationAllowed}
           onChange={(e: any) => commit({ overeno: e.target.checked })}
         />
       </td>
@@ -161,7 +170,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
             design="Transparent"
             tooltip="Upravit poznámku"
             accessibleName={`Upravit poznámku ke kurzu ${draft.name}`}
-            disabled={saving}
+            disabled={!editable || saving}
             onClick={() => {
               setNoteError(false)
               setNoteDraft(draft.note ?? '')
@@ -169,7 +178,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
           />
         </FlexBox>
         <Dialog
-          open={noteDraft !== null}
+          open={editable && noteDraft !== null}
           headerText="Poznámka ke kurzu"
           initialFocus={`kurz-note-${kurz.kurzID}`}
           onBeforeClose={event => { if (noteSaving) event.preventDefault() }}
@@ -215,11 +224,19 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onSaveNote, on
   )
 }
 
-export default function KurzyEditor({ serieId }: { serieId: number }) {
+export default function KurzyEditor({ serieId, serieName, patientId }: { serieId: number; serieName: string; patientId: number }) {
   const [showArchived, setShowArchived] = useState(false)
+  const [editingCourses, setEditingCourses] = useState(false)
+  const lock = usePatientEditLock()
+  const editable = editingCourses && lock.ready
 
-  const { data: active = [], isLoading } = useKurzList(serieId, false)
-  const { data: archived = [] } = useKurzList(serieId, true)
+  useEffect(() => {
+    if (!lock.ready) setEditingCourses(false)
+  }, [lock.ready])
+  const [newKurzName, setNewKurzName] = useState<string | null>(null)
+
+  const { data: active = [], isLoading, isFetching: loadingActive, isError: activeError, refetch: refreshActive } = useKurzList(serieId, false)
+  const { data: archived = [], isFetching: loadingArchived, isError: archivedError, refetch: refreshArchived } = useKurzList(serieId, true)
   const { data: lokality = [] } = useLokality()
   const { data: techniky = [] } = useTechniky()
   const { data: urychlovace = [] } = useUrychlovace()
@@ -229,19 +246,101 @@ export default function KurzyEditor({ serieId }: { serieId: number }) {
   const deleteMutation = useDeleteKurz(serieId)
   const restoreMutation = useRestoreKurz(serieId)
 
-  const handleAdd = () => createMutation.mutate({
-    serieId, name: 'Nový kurz', naplanovano: false, overeno: false
-  })
+  const beginCourseEdit = async () => {
+    if (!await lock.acquire(patientId)) return
+    const result = await refreshActive()
+    if (result.isError) {
+      void lock.release()
+      return
+    }
+    setEditingCourses(true)
+  }
+
+  const finishCourseEdit = () => {
+    setEditingCourses(false)
+    void lock.release()
+  }
+
+  const closeCreate = () => {
+    setNewKurzName(null)
+    if (!editingCourses) void lock.release()
+  }
+
+  const openCreate = async () => {
+    if (!await lock.acquire(patientId)) return
+    createMutation.reset()
+    const [activeResult, archivedResult] = await Promise.all([refreshActive(), refreshArchived()])
+    const hasError = activeResult.isError || archivedResult.isError
+    const courses = [...(activeResult.data ?? []), ...(archivedResult.data ?? [])]
+    setNewKurzName(hasError ? '' : nextIdentifier(serieName.trim() + '.', courses))
+  }
+
+  const handleAdd = () => {
+    const name = newKurzName?.trim()
+    if (!lock.ready || !name || createMutation.isPending) return
+    createMutation.mutate(
+      { serieId, name, naplanovano: false, overeno: false },
+      { onSuccess: closeCreate }
+    )
+  }
+
+  const archiveCourse = async (kurzId: number) => {
+    if (!await lock.acquire(patientId)) return
+    deleteMutation.mutate(kurzId, { onSettled: () => { if (!editingCourses) void lock.release() } })
+  }
+
+  const restoreCourse = async (kurzId: number) => {
+    if (!await lock.acquire(patientId)) return
+    restoreMutation.mutate(kurzId, { onSettled: () => { if (!editingCourses) void lock.release() } })
+  }
 
   if (isLoading) return <BusyIndicator active style={{ display: 'block', margin: '20px auto' }} />
 
   return (
     <FlexBox direction="Column" gap="12px">
-      <FlexBox justifyContent="SpaceBetween" alignItems="Center">
+      <Dialog
+        open={newKurzName !== null && lock.ready}
+        headerText="Nový kurz"
+        initialFocus="new-kurz-name"
+        onBeforeClose={event => { if (createMutation.isPending) event.preventDefault() }}
+        onClose={closeCreate}
+        footer={
+          <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
+            <Button disabled={createMutation.isPending} onClick={closeCreate}>Zrušit</Button>
+            <Button design="Emphasized" disabled={createMutation.isPending || !newKurzName?.trim()} onClick={handleAdd}>
+              {createMutation.isPending ? 'Ukládání…' : 'Uložit'}
+            </Button>
+          </FlexBox>
+        }
+      >
+        <FlexBox direction="Column" gap="8px" style={{ width: 'min(320px, 75vw)' }}>
+          <Label for="new-kurz-name" required>Název kurzu</Label>
+          <Input id="new-kurz-name" value={newKurzName ?? ''} onInput={event => setNewKurzName(event.target.value)} />
+          {(activeError || archivedError) && (
+            <MessageStrip design="Information">Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.</MessageStrip>
+          )}
+          {createMutation.isError && <MessageStrip design="Negative">Kurz se nepodařilo uložit</MessageStrip>}
+        </FlexBox>
+      </Dialog>
+      {lock.message && <MessageStrip design="Critical">{lock.message}</MessageStrip>}
+      {activeError && <MessageStrip design="Negative">Kurzy se nepodařilo načíst.</MessageStrip>}
+      <FlexBox justifyContent="SpaceBetween" alignItems="Center" gap="8px" wrap="Wrap">
         <Label style={{ fontWeight: 600 }}>Aktivní kurzy ({active.length})</Label>
-        <Button icon="add" design="Emphasized" onClick={handleAdd} disabled={createMutation.isPending}>
-          Přidat kurz
-        </Button>
+        <FlexBox gap="8px" wrap="Wrap">
+          {editable ? (
+            <Button
+              onClick={finishCourseEdit}
+              disabled={updateMutation.isPending || deleteMutation.isPending || restoreMutation.isPending}
+            >Ukončit úpravy</Button>
+          ) : (
+            <Button onClick={beginCourseEdit} disabled={lock.working || lock.ready || loadingActive}>Upravit kurzy</Button>
+          )}
+          <Button icon="add" design="Emphasized" onClick={openCreate} disabled={
+            lock.working || (lock.ready && !editable) || createMutation.isPending || loadingActive || loadingArchived
+          }>
+            Přidat kurz
+          </Button>
+        </FlexBox>
       </FlexBox>
 
       {active.length === 0
@@ -265,14 +364,15 @@ export default function KurzyEditor({ serieId }: { serieId: number }) {
                 <KurzRow
                   key={k.kurzID}
                   kurz={k}
+                  editable={editable}
                   lokality={lokality}
                   techniky={techniky}
                   urychlovace={urychlovace}
                   onSave={updateMutation.mutate}
                   onSaveNote={updateMutation.mutateAsync}
                   updating={updateMutation.isPending}
-                  onDelete={(id) => deleteMutation.mutate(id)}
-                  saving={deleteMutation.isPending}
+                  onDelete={(id) => { void archiveCourse(id) }}
+                  saving={deleteMutation.isPending || lock.working || (lock.ready && !editable)}
                 />
               ))}
             </tbody>
@@ -322,7 +422,8 @@ export default function KurzyEditor({ serieId }: { serieId: number }) {
                       <Button
                         icon="refresh"
                         design="Transparent"
-                        onClick={() => restoreMutation.mutate(k.kurzID)}
+                        disabled={lock.working || (lock.ready && !editable) || restoreMutation.isPending}
+                        onClick={() => { void restoreCourse(k.kurzID) }}
                         tooltip="Obnovit kurz"
                       />
                     </td>

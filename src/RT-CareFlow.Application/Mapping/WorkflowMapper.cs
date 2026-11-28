@@ -13,19 +13,20 @@ public static class WorkflowMapper
             s.StazeniUzivatel is null ? null : new UzivatelRefDto(s.StazeniUzivatel.UzivatelID, s.StazeniUzivatel.FullName, s.StazeniUzivatel.Role),
             s.StazenoDatumCas);
         var step3 = new WorkflowUserStepDto(
-            s.KonturaceUzivatelID.HasValue && s.KonturaceDatumCas.HasValue,
+            s.EffectiveZakresleniDatum.HasValue,
             s.KonturaceUzivatel is null ? null : new UzivatelRefDto(s.KonturaceUzivatel.UzivatelID, s.KonturaceUzivatel.FullName, s.KonturaceUzivatel.Role),
             s.KonturaceDatumCas);
-        var step4 = new WorkflowDateStepDto(s.ZakresleniDatum.HasValue, s.ZakresleniDatum);
+        var step4 = new WorkflowDateStepDto(s.EffectiveZakresleniDatum.HasValue, s.EffectiveZakresleniDatum);
         var step5 = new WorkflowUserStepDto(
             s.PlanovaniUzivatelID.HasValue && s.PlanovaniDatumCas.HasValue,
             s.PlanovaniUzivatel is null ? null : new UzivatelRefDto(s.PlanovaniUzivatel.UzivatelID, s.PlanovaniUzivatel.FullName, s.PlanovaniUzivatel.Role),
             s.PlanovaniDatumCas);
 
-        int completed = new[] { step1.Done, step2.Done, step3.Done, step4.Done, step5.Done }.Count(x => x);
-        bool zakresleniChybi = s.ZahajeniDatum.HasValue && !s.ZakresleniDatum.HasValue;
-        bool planovatChybi = s.ZakresleniDatum.HasValue && !s.PlanovaniUzivatelID.HasValue;
+        var zahajeni = new WorkflowDateStepDto(s.ZahajeniDatum.HasValue, s.ZahajeniDatum);
+        int completed = new[] { step2.Done, step4.Done, step5.Done, zahajeni.Done }.Count(x => x);
+        bool zakresleniChybi = zahajeni.Done && !step4.Done;
+        bool planovatChybi = step4.Done && !s.PlanovaniUzivatelID.HasValue;
 
-        return new WorkflowDto(step1, step2, step3, step4, step5, completed, 5, zakresleniChybi, planovatChybi);
+        return new WorkflowDto(step1, step2, step3, step4, step5, zahajeni, completed, 4, zakresleniChybi, planovatChybi);
     }
 }

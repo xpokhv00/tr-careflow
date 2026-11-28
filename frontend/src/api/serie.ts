@@ -12,7 +12,10 @@ export function useCreateSerie() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (data: CreateSerieRequest) => api.post<SerieDetailDto>('/serie', data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
+    onSuccess: (_, { pacientId }) => Promise.all([
+      qc.invalidateQueries({ queryKey: ['serie'] }),
+      qc.invalidateQueries({ queryKey: ['pacienti', String(pacientId)] })
+    ])
   })
 }
 
@@ -27,6 +30,8 @@ export interface UpdateSerieRequest {
   zakresleniDatum?: string | null
   planovaniUzivatelId?: number | null
   planovaniDatumCas?: string | null
+  preserveFyzikStages?: boolean
+  preserveZakresleni?: boolean
   note?: string | null
 }
 
@@ -87,6 +92,9 @@ export function useUpdateSerie() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateSerieRequest }) =>
       api.put<SerieDetailDto>(`/serie/${id}`, data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
+    onSuccess: ({ pacientID }) => Promise.all([
+      qc.invalidateQueries({ queryKey: ['serie'] }),
+      qc.invalidateQueries({ queryKey: ['pacienti', String(pacientID)] })
+    ])
   })
 }

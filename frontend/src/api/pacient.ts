@@ -1,11 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from './client'
-import type { PagedResult, PacientDto } from './types'
+import type { PagedResult, PacientDto, PacientDetailDto } from './types'
 
 export interface CreatePacientRequest {
   rodneCislo: string
   lastName: string
   firstName: string
+}
+
+export function usePacientDetail(id?: string) {
+  return useQuery({
+    queryKey: ['pacienti', id],
+    queryFn: ({ signal }) => api.get<PacientDetailDto>(`/pacienti/${id}`, { signal }).then(r => r.data),
+    enabled: !!id
+  })
 }
 
 export function usePacientPickerList() {

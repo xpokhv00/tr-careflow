@@ -19,18 +19,29 @@ function Step({ label, done, detail, warn }: StepProps) {
   )
 }
 
-interface WorkflowStepperProps { workflow: WorkflowDto }
+interface WorkflowStepperProps { workflow: WorkflowDto; zahajeniDatum?: string }
 
-export default function WorkflowStepper({ workflow: wf }: WorkflowStepperProps) {
-  const pct = Math.round((wf.completedSteps / wf.totalSteps) * 100)
+export default function WorkflowStepper({ workflow: wf, zahajeniDatum }: WorkflowStepperProps) {
+  const drawingDate = wf.step4Zakresleni.datum ?? wf.step3Konturace.datumCas?.slice(0, 10)
+  const drawingDone = wf.step4Zakresleni.done || Boolean(drawingDate)
+  const startDate = wf.stepZahajeni?.datum ?? zahajeniDatum
+  const startDone = wf.stepZahajeni?.done ?? Boolean(startDate)
+  const missingDrawing = startDone && !drawingDone
+  const needsPlanning = drawingDone && !wf.step5Planovani.uzivatel
 
   const steps: StepProps[] = [
-    { label: 'CT Sim',     done: wf.step1CtSim.done,      detail: wf.step1CtSim.datum },
-    { label: 'Stažení',    done: wf.step2Stazeni.done,    detail: wf.step2Stazeni.uzivatel?.fullName },
-    { label: 'Konturace',  done: wf.step3Konturace.done,  detail: wf.step3Konturace.uzivatel?.fullName },
-    { label: 'Zakreslení', done: wf.step4Zakresleni.done, detail: wf.step4Zakresleni.datum, warn: wf.zakresleniChybi },
-    { label: 'Plánování',  done: wf.step5Planovani.done,  detail: wf.step5Planovani.uzivatel?.fullName, warn: wf.planovatChybi },
+    { label: 'Stažení', done: wf.step2Stazeni.done, detail: wf.step2Stazeni.uzivatel?.fullName },
+    {
+      label: 'Zakreslení',
+      done: drawingDone,
+      detail: [wf.step3Konturace.uzivatel?.fullName, drawingDate].filter(Boolean).join(' · '),
+      warn: missingDrawing
+    },
+    { label: 'Plánování', done: wf.step5Planovani.done, detail: wf.step5Planovani.uzivatel?.fullName, warn: needsPlanning },
+    { label: 'Zahájení', done: startDone, detail: startDate }
   ]
+  const completed = steps.filter(step => step.done).length
+  const pct = Math.round(completed / steps.length * 100)
 
   return (
     <div style={{ padding: '16px 0' }}>
@@ -46,8 +57,8 @@ export default function WorkflowStepper({ workflow: wf }: WorkflowStepperProps) 
       </div>
       <ProgressIndicator
         value={pct}
-        displayValue={`${wf.completedSteps}/${wf.totalSteps} kroků`}
-        valueState={pct === 100 ? 'Positive' : wf.zakresleniChybi || wf.planovatChybi ? 'Critical' : 'None'}
+        displayValue={`${completed}/${steps.length} kroků`}
+        valueState={pct === 100 ? 'Positive' : missingDrawing || needsPlanning ? 'Critical' : 'None'}
         style={{ width: '100%' }}
       />
     </div>

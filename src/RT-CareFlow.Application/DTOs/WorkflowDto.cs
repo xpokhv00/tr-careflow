@@ -10,6 +10,7 @@ public record WorkflowDto(
     WorkflowUserStepDto Step3Konturace,
     WorkflowDateStepDto Step4Zakresleni,
     WorkflowUserStepDto Step5Planovani,
+    WorkflowDateStepDto StepZahajeni,
     int CompletedSteps,
     int TotalSteps,
     bool ZakresleniChybi,

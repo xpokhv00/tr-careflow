@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import {
   AnalyticalTable,
@@ -8,9 +9,11 @@ import {
   Dialog, Form, FormGroup, FormItem
 } from '@ui5/webcomponents-react'
 import { useSerieList, useCreateSerie } from '../api/serie'
-import { usePacientPickerList } from '../api/pacient'
+import { usePacientDetail, usePacientPickerList } from '../api/pacient'
 import { useUzivatele } from '../api/codebooks'
 import { useSerieStatusAction } from '../components/useSerieStatusAction'
+import { nextIdentifier } from '../components/nextIdentifier'
+import { usePatientEditLock } from '../components/usePatientEditLock'
 
 const PAGE_SIZE = 20
 
@@ -32,8 +35,8 @@ async function downloadWithAuth(path: string, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-interface NewSerieForm { pacientId: string; name: string; ctSimDatum: string }
-const emptyForm = (): NewSerieForm => ({ pacientId: '', name: '', ctSimDatum: '' })
+interface NewSerieForm { pacientId: string; name: string | null; ctSimDatum: string }
+const emptyForm = (): NewSerieForm => ({ pacientId: '', name: null, ctSimDatum: '' })
 
 type StavFilter = 'active' | 'all' | 'archived'
 
@@ -57,6 +60,7 @@ const defaultFilter: FilterForm = {
 
 export default function SerieListPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [filters, setFilters] = useState<FilterForm>(defaultFilter)
   const [rangeKey, setRangeKey] = useState(0)
@@ -66,6 +70,11 @@ export default function SerieListPage() {
   const { data: fyzici = [] } = useUzivatele('Fyzik')
   const { data: pacienti = [] } = usePacientPickerList()
   const createMutation = useCreateSerie()
+  const editLock = usePatientEditLock()
+  const patientSelection = useRef(0)
+  const { data: selectedPacient, isFetching: loadingSuggestion, isError: suggestionError } =
+    usePacientDetail(createOpen ? form.pacientId : undefined)
+  const serieName = form.name ?? (selectedPacient ? nextIdentifier('C', selectedPacient.serie) : '')
 
   const archivovano = filters.stav === 'active' ? false : filters.stav === 'archived' ? true : undefined
 
@@ -93,21 +102,42 @@ export default function SerieListPage() {
     setPage(1)
   }
 
-  const openCreate = () => { setForm(emptyForm()); setCreateOpen(true) }
+  const openCreate = () => {
+    createMutation.reset()
+    setForm(emptyForm())
+    setCreateOpen(true)
+  }
   const setField = (key: keyof NewSerieForm) => (val: string) =>
     setForm(prev => ({ ...prev, [key]: val }))
 
-  const handleSave = async () => {
-    const result = await createMutation.mutateAsync({
-      pacientId: Number(form.pacientId),
-      name: form.name,
-      ctSimDatum: form.ctSimDatum || null
-    })
+  const closeCreate = () => {
+    patientSelection.current++
     setCreateOpen(false)
-    navigate(`/serie/${result.serieID}`)
+    void editLock.release()
   }
 
-  const canSave = form.pacientId && form.name.trim()
+  const selectPatient = async (pacientId: string) => {
+    const selection = ++patientSelection.current
+    setForm(prev => ({ ...prev, pacientId, name: null }))
+    await editLock.release()
+    if (pacientId && selection === patientSelection.current && await editLock.acquire(Number(pacientId))) {
+      await queryClient.invalidateQueries({ queryKey: ['pacienti', pacientId] })
+    }
+  }
+
+  const handleSave = () => {
+    if (!editLock.ready) return
+    createMutation.mutate({
+      pacientId: Number(form.pacientId),
+      name: serieName.trim(),
+      ctSimDatum: form.ctSimDatum || null
+    }, { onSuccess: result => {
+      closeCreate()
+      navigate(`/serie/${result.serieID}`)
+    } })
+  }
+
+  const canSave = editLock.ready && form.pacientId && serieName.trim() && (form.name !== null || !loadingSuggestion)
 
   const { statusColumn, statusDialog } = useSerieStatusAction(target => {
     if (archivovano === target.archivovano && data?.items.length === 1) {
@@ -191,13 +221,14 @@ export default function SerieListPage() {
       <Dialog
         open={createOpen}
         headerText="Nová série"
-        onClose={() => setCreateOpen(false)}
+        onBeforeClose={event => { if (createMutation.isPending) event.preventDefault() }}
+        onClose={closeCreate}
         footer={
           <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
             {createMutation.isError && (
               <Label style={{ color: 'var(--sapNegativeColor)', marginRight: 8 }}>Uložení se nezdařilo</Label>
             )}
-            <Button onClick={() => setCreateOpen(false)}>Zrušit</Button>
+            <Button disabled={createMutation.isPending} onClick={closeCreate}>Zrušit</Button>
             <Button design="Emphasized" onClick={handleSave} disabled={createMutation.isPending || !canSave}>
               {createMutation.isPending ? 'Ukládání…' : 'Uložit'}
             </Button>
@@ -209,7 +240,8 @@ export default function SerieListPage() {
             <FormItem labelContent={<Label required>Pacient</Label>}>
               <Select
                 key={`pacient-${form.pacientId}`}
-                onChange={(e: any) => setField('pacientId')(e.detail.selectedOption.value)}
+                disabled={editLock.working || createMutation.isPending}
+                onChange={event => { void selectPatient(event.detail.selectedOption.value ?? '') }}
                 style={{ width: '100%' }}
               >
                 <Option value="" selected={form.pacientId === ''}>— vyberte pacienta —</Option>
@@ -220,17 +252,30 @@ export default function SerieListPage() {
                 ))}
               </Select>
             </FormItem>
+            {editLock.message && (
+              <FormItem>
+                <MessageStrip design="Critical">{editLock.message}</MessageStrip>
+                <Button design="Transparent" disabled={editLock.working} onClick={() => { void selectPatient(form.pacientId) }}>
+                  Zkusit znovu
+                </Button>
+              </FormItem>
+            )}
             <FormItem labelContent={<Label required>Název série</Label>}>
               <Input
-                value={form.name}
+                disabled={!editLock.ready}
+                value={serieName}
                 onInput={(e: any) => setField('name')(e.target.value)}
-                placeholder="např. C1"
+                placeholder={loadingSuggestion ? 'Načítání návrhu…' : 'např. C1'}
                 style={{ width: '100%' }}
               />
             </FormItem>
+            {suggestionError && (
+              <FormItem><MessageStrip design="Information">Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.</MessageStrip></FormItem>
+            )}
             <FormItem labelContent={<Label>CT Sim datum</Label>}>
               <DatePicker
                 key={`ctsim-${createOpen}`}
+                disabled={!editLock.ready}
                 value={form.ctSimDatum}
                 formatPattern="yyyy-MM-dd"
                 onChange={(e: any) => setField('ctSimDatum')(e.detail.value ?? '')}

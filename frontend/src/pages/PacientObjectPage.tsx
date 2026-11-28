@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import {
   ObjectPage, ObjectPageSection, ObjectPageTitle,
   Label, Text, Button, BusyIndicator, MessageStrip,
@@ -8,9 +7,10 @@ import {
   AnalyticalTable, FlexBox,
   Dialog, Form, FormGroup, FormItem, Input, DatePicker
 } from '@ui5/webcomponents-react'
-import api from '../api/client'
+import { usePacientDetail } from '../api/pacient'
 import { useCreateSerie } from '../api/serie'
-import type { PacientDetailDto } from '../api/types'
+import { nextIdentifier } from '../components/nextIdentifier'
+import { usePatientEditLock } from '../components/usePatientEditLock'
 
 interface NewSerieForm { name: string; ctSimDatum: string }
 const emptyForm = (): NewSerieForm => ({ name: '', ctSimDatum: '' })
@@ -21,24 +21,34 @@ export default function PacientObjectPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [form, setForm] = useState<NewSerieForm>(emptyForm())
 
-  const { data: pacient, isLoading, isError } = useQuery({
-    queryKey: ['pacienti', id],
-    queryFn: () => api.get<PacientDetailDto>(`/pacienti/${id}`).then(r => r.data),
-    enabled: !!id
-  })
+  const { data: pacient, isLoading, isError, refetch: refreshPatient } = usePacientDetail(id)
 
   const createMutation = useCreateSerie()
+  const editLock = usePatientEditLock(id)
 
-  const openCreate = () => { setForm(emptyForm()); setCreateOpen(true) }
+  const openCreate = async () => {
+    if (!pacient || !await editLock.acquire(pacient.pacientID)) return
+    createMutation.reset()
+    const result = await refreshPatient()
+    setForm({ ...emptyForm(), name: result.isError || !result.data ? '' : nextIdentifier('C', result.data.serie) })
+    setCreateOpen(true)
+  }
 
-  const handleSave = async () => {
-    const result = await createMutation.mutateAsync({
-      pacientId: Number(id),
-      name: form.name,
-      ctSimDatum: form.ctSimDatum || null
-    })
+  const closeCreate = () => {
     setCreateOpen(false)
-    navigate(`/serie/${result.serieID}`)
+    void editLock.release()
+  }
+
+  const handleSave = () => {
+    if (!editLock.ready) return
+    createMutation.mutate({
+      pacientId: Number(id),
+      name: form.name.trim(),
+      ctSimDatum: form.ctSimDatum || null
+    }, { onSuccess: result => {
+      closeCreate()
+      navigate(`/serie/${result.serieID}`)
+    } })
   }
 
   const setField = (key: keyof NewSerieForm) => (val: string) =>
@@ -66,15 +76,16 @@ export default function PacientObjectPage() {
   return (
     <>
       <Dialog
-        open={createOpen}
+        open={createOpen && editLock.ready}
         headerText="Nová série"
-        onClose={() => setCreateOpen(false)}
+        onBeforeClose={event => { if (createMutation.isPending) event.preventDefault() }}
+        onClose={closeCreate}
         footer={
           <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
             {createMutation.isError && (
               <Label style={{ color: 'var(--sapNegativeColor)', marginRight: 8 }}>Uložení se nezdařilo</Label>
             )}
-            <Button onClick={() => setCreateOpen(false)}>Zrušit</Button>
+            <Button disabled={createMutation.isPending} onClick={closeCreate}>Zrušit</Button>
             <Button design="Emphasized" onClick={handleSave} disabled={createMutation.isPending || !form.name.trim()}>
               {createMutation.isPending ? 'Ukládání…' : 'Uložit'}
             </Button>
@@ -116,12 +127,13 @@ export default function PacientObjectPage() {
             header={<Label style={{ fontSize: 20, fontWeight: 600 }}>{pacient.fullName}</Label>}
             subHeader={<Label>RČ: {pacient.rodneCislo}</Label>}
             actionsBar={
-              <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
+              <Button icon="add" design="Emphasized" onClick={openCreate} disabled={editLock.working || editLock.ready}>Nová série</Button>
             }
           />
         }
       >
         <ObjectPageSection titleText="Série" id="serie">
+          {editLock.message && <MessageStrip design="Critical">{editLock.message}</MessageStrip>}
           {pacient.serie.length === 0
             ? <Text>Žádné série</Text>
             : (
