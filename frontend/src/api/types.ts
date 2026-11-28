@@ -84,3 +84,11 @@ export interface UzivatelDto {
 export interface LokalitaDto { lokalitaID: number; name: string; aktivni: boolean }
 export interface TechnikaDto { technikaID: number; name: string; aktivni: boolean; requiresVerification: boolean }
 export interface UrychlovacDto { urychlovacID: number; name: string; aktivni: boolean }
+
+export interface StatItem { label: string; count: number }
+export interface StatisticsDto {
+  pristroje: StatItem[]
+  lokality: StatItem[]
+  fyzici: StatItem[]
+  lekari: StatItem[]
+}

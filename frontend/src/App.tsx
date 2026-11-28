@@ -5,6 +5,7 @@ import SerieShell from './pages/SerieShell'
 import SerieObjectPage from './pages/SerieObjectPage'
 import PacientShell from './pages/PacientShell'
 import PacientObjectPage from './pages/PacientObjectPage'
+import StatisticsPage from './pages/StatisticsPage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
 
@@ -51,6 +52,7 @@ function AppShell() {
           <SideNavigation>
             <SideNavigationItem text="Serie" icon="list" href="/serie" />
             <SideNavigationItem text="Pacienti" icon="person-placeholder" href="/pacienti" />
+            <SideNavigationItem text="Statistika" icon="bar-chart" href="/statistika" />
           </SideNavigation>
         </div>
         <div style={{ flex: 1, overflow: 'hidden' }}>
@@ -64,6 +66,7 @@ function AppShell() {
               <Route index element={null} />
               <Route path=":id" element={<PacientObjectPage />} />
             </Route>
+            <Route path="/statistika" element={<RequireAuth><StatisticsPage /></RequireAuth>} />
           </Routes>
         </div>
       </div>
