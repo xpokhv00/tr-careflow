@@ -7,6 +7,7 @@ import PacientShell from './pages/PacientShell'
 import PacientObjectPage from './pages/PacientObjectPage'
 import StatisticsPage from './pages/StatisticsPage'
 import CodebooksPage from './pages/CodebooksPage'
+import ImportPage from './pages/ImportPage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
 
@@ -47,6 +48,7 @@ function AppShell() {
     { text: 'Pacienti', href: '/pacienti' },
     { text: 'Statistika', href: '/statistika' },
     { text: 'Číselníky', href: '/ciselniky' },
+    { text: 'Import', href: '/import' },
   ]
 
   return (
@@ -99,6 +101,7 @@ function AppShell() {
             </Route>
             <Route path="/statistika" element={<RequireAuth><StatisticsPage /></RequireAuth>} />
             <Route path="/ciselniky" element={<RequireAuth><CodebooksPage /></RequireAuth>} />
+            <Route path="/import" element={<RequireAuth><ImportPage /></RequireAuth>} />
           </Routes>
         </div>
       </div>

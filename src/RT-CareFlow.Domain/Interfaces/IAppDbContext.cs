@@ -15,5 +15,7 @@ public interface IAppDbContext
     DbSet<OutboxZaznam> OutboxZaznamy { get; }
     DbSet<LuAktivita> LuAktivity { get; }
     DbSet<ApiKlic> ApiKlice { get; }
+    DbSet<ImportZaznam> ImportZaznamy { get; }
+    DbSet<ImportDavka> ImportDavky { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);
 }

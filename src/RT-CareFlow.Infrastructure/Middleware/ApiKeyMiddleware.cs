@@ -8,6 +8,8 @@ namespace RT_CareFlow.Infrastructure.Middleware;
 
 public class ApiKeyMiddleware
 {
+    public const string ApiKeyNameItem = "ApiKeyName";
+
     private readonly RequestDelegate _next;
 
     public ApiKeyMiddleware(RequestDelegate next) => _next = next;
@@ -28,13 +30,19 @@ public class ApiKeyMiddleware
         }
 
         var hash = HashKey(apiKey!);
-        var valid = await db.ApiKlice.AnyAsync(k => k.KeyHash == hash && k.Aktivni);
-        if (!valid)
+        var keyName = await db.ApiKlice
+            .Where(k => k.KeyHash == hash && k.Aktivni)
+            .Select(k => k.Name)
+            .FirstOrDefaultAsync();
+        if (keyName is null)
         {
             context.Response.StatusCode = 401;
             await context.Response.WriteAsJsonAsync(new { error = "Invalid API key" });
             return;
         }
+
+        // Identifies the calling external system (e.g. for the import log).
+        context.Items[ApiKeyNameItem] = keyName;
 
         await _next(context);
     }

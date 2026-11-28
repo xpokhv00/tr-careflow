@@ -1,0 +1,28 @@
+meta {
+  name: 3 Seznam cekajicich
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/importy?stav=Prijato
+  body: none
+  auth: bearer
+}
+
+params:query {
+  stav: Prijato
+  ~page: 1
+  ~pageSize: 50
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  Co obsluha vidí k potvrzení. Nejdřív spusť Auth / Get Dev Token.
+
+  stav: Prijato (čeká), Zpracovano, Duplicita, Zamitnuto, Chyba — bez parametru = celá historie.
+  pacientExistuje / serieExistuje = náhled, co se stane po potvrzení.
+}

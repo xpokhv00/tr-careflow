@@ -1,0 +1,29 @@
+meta {
+  name: 2 ARIA - Poslat davku
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/public/v1/import/pacienti
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{apiKey}}
+  X-Request-Id: csv-2026-09-17
+}
+
+body:json {
+  [
+    { "patientId": "1301112203", "lastName": "Kowalski", "firstName": "Zdeněk", "courseId": "C2.1", "ctSimDate": "17.09.2026" },
+    { "patientId": "1311113942", "lastName": "Kravchenko", "firstName": "Drahomíra", "courseId": "C1.1", "ctSimDate": "17.09.2026" },
+    { "patientId": "2703018459", "lastName": "Molnár", "firstName": "Ludmila", "courseId": "C1.1", "ctSimDate": "17.09.2026" }
+  ]
+}
+
+docs {
+  Dávka = obsah tří CSV souborů od mentora (5. pacienti z externich systemu).
+  Datum je ve formátu z CSV (DD.MM.RRRR) — API přijme i RRRR-MM-DD.
+}
