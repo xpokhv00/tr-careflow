@@ -1,7 +1,7 @@
 import { DataTableSkeleton } from '@carbon/react';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { MigrationHistoryTable } from './MigrationHistoryTable';
 
 const SKELETON_COLUMN_COUNT = 8;

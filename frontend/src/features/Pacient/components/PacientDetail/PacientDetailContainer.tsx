@@ -6,7 +6,7 @@ import { usePacientDetail } from '../../../../api/pacient';
 import { usePacientEditLock } from '../../../../api/pacientEditLock';
 import { usePacientTranslation } from '../../../../i18n/hooks';
 import { getSerieDetailPath } from '../../../../routes';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { getNextSerieName } from '../../../Serie/utils/suggestedNames';
 import { PacientSerieCreateModalContainer } from '../PacientSerieCreateModal/PacientSerieCreateModalContainer';
 import { PacientDetail } from './PacientDetail';

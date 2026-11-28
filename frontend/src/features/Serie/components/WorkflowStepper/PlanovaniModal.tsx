@@ -1,8 +1,8 @@
 import { Modal, Stack, TimePicker } from '@carbon/react';
 import { useState } from 'react';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { DateField } from '../../../../shared/components/DateField/DateField';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { DateField } from '../../../../shared/carbon/DateField/DateField';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import {
   isValidTime,
   joinLocalDateTime,

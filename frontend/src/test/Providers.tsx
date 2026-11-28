@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from '@ui5/webcomponents-react/ThemeProvider';
 import { useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
@@ -17,13 +18,15 @@ export const Providers: React.FC<ProvidersProps> = ({
   const [queryClient] = useState(createTestQueryClient);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <I18nextProvider i18n={i18n}>
-        <AuthProvider>
-          <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
-        </AuthProvider>
-      </I18nextProvider>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <I18nextProvider i18n={i18n}>
+          <AuthProvider>
+            <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+          </AuthProvider>
+        </I18nextProvider>
+      </QueryClientProvider>
+    </ThemeProvider>
   );
 };
 

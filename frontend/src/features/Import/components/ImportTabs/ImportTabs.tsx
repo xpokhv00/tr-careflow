@@ -1,4 +1,5 @@
-import { Tab, TabList, TabPanel, TabPanels, Tabs } from '@carbon/react';
+import { Tab } from '@ui5/webcomponents-react/Tab';
+import { TabContainer } from '@ui5/webcomponents-react/TabContainer';
 import { useImportTranslation } from '../../../../i18n/hooks';
 
 type ImportTabsProps = {
@@ -17,21 +18,10 @@ export const ImportTabs: React.FC<ImportTabsProps> = ({
   const { t } = useImportTranslation();
 
   return (
-    <Tabs>
-      <TabList
-        aria-label={t('ImportTabs')}
-        leftOverflowButtonProps={{ 'aria-label': t('TabsScrollLeft') }}
-        rightOverflowButtonProps={{ 'aria-label': t('TabsScrollRight') }}
-      >
-        <Tab>{t('TabPending', { count: pendingCount })}</Tab>
-        <Tab>{t('HistoryTitle')}</Tab>
-        <Tab>{t('BatchesTitle')}</Tab>
-      </TabList>
-      <TabPanels>
-        <TabPanel>{pending}</TabPanel>
-        <TabPanel>{history}</TabPanel>
-        <TabPanel>{batches}</TabPanel>
-      </TabPanels>
-    </Tabs>
+    <TabContainer>
+      <Tab text={t('TabPending', { count: pendingCount })}>{pending}</Tab>
+      <Tab text={t('HistoryTitle')}>{history}</Tab>
+      <Tab text={t('BatchesTitle')}>{batches}</Tab>
+    </TabContainer>
   );
 };

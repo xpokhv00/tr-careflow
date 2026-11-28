@@ -1,7 +1,7 @@
 import { InlineNotification, Modal, Stack, TextInput } from '@carbon/react';
 import { useState } from 'react';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 
 type KurzCreateModalProps = {
   serieName: string;

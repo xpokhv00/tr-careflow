@@ -1,8 +1,8 @@
 import { Button, FormGroup, SelectableTag, Stack } from '@carbon/react';
 import type { Uzivatel } from '../../../../api/codebooks';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { CodebookSelect } from '../../../../shared/components/CodebookSelect/CodebookSelect';
-import { DateRangeField } from '../../../../shared/components/DateRangeField/DateRangeField';
+import { CodebookSelect } from '../../../../shared/carbon/CodebookSelect/CodebookSelect';
+import { DateRangeField } from '../../../../shared/carbon/DateRangeField/DateRangeField';
 import type { SerieFilterValues } from '../../utils/serieFilters';
 import styles from './SerieList.module.scss';
 import { SerieStavSelect } from './SerieStavSelect';

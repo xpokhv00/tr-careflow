@@ -1,14 +1,18 @@
-import { DataTableSkeleton, Select, SelectItem, Stack } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { Option } from '@ui5/webcomponents-react/Option';
+import { Select } from '@ui5/webcomponents-react/Select';
 import type { ImportStav, ImportZaznam } from '../../../../api/import';
 import type { PagedResult } from '../../../../api/types';
 import { useImportTranslation } from '../../../../i18n/hooks';
 import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
+import { SPACE } from '../../../../shared/utils/space';
 import { IMPORT_STAVY, parseImportStav } from '../../utils/importStavy';
 import { localizeImportStav } from '../../utils/localizeImport';
-import styles from './ImportHistory.module.scss';
 import { ImportHistoryTable } from './ImportHistoryTable';
 
-const SKELETON_COLUMN_COUNT = 8;
+const STAV_FILTER_ID = 'import-history-stav';
 const ALL_STAVY_VALUE = '';
 
 type ImportHistoryProps = {
@@ -29,43 +33,33 @@ export const ImportHistory: React.FC<ImportHistoryProps> = ({
   const { t } = useImportTranslation();
 
   return (
-    <Stack gap={5}>
-      <div className={styles.filter}>
+    <FlexBox direction="Column" gap={SPACE.tiny}>
+      <FlexBox alignItems="Center" gap={SPACE.tiny}>
+        <Label for={STAV_FILTER_ID} showColon>
+          {t('FilterStav')}
+        </Label>
         <Select
-          id="import-history-stav"
-          labelText={t('FilterStav')}
+          id={STAV_FILTER_ID}
           value={stav ?? ALL_STAVY_VALUE}
-          onChange={(event) =>
-            onStavChange(parseImportStav(event.target.value))
+          onChange={({ detail }) =>
+            onStavChange(
+              parseImportStav(detail.selectedOption.value ?? ALL_STAVY_VALUE)
+            )
           }
         >
-          <SelectItem value={ALL_STAVY_VALUE} text={t('FilterStavAll')} />
+          <Option value={ALL_STAVY_VALUE}>{t('FilterStavAll')}</Option>
           {IMPORT_STAVY.map((option) => (
-            <SelectItem
-              key={option}
-              value={option}
-              text={localizeImportStav(option)}
-            />
+            <Option key={option} value={option}>
+              {localizeImportStav(option)}
+            </Option>
           ))}
         </Select>
-      </div>
+      </FlexBox>
       {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
-      {!result && !hasLoadError && (
-        <DataTableSkeleton
-          aria-label={t('Loading')}
-          columnCount={SKELETON_COLUMN_COUNT}
-          showHeader={false}
-          showToolbar={false}
-        />
-      )}
+      {!result && !hasLoadError && <LoadingIndicator />}
       {result && (
-        <ImportHistoryTable
-          key={stav ?? ALL_STAVY_VALUE}
-          zaznamy={result.items}
-          totalCount={result.totalCount}
-          onOpenSerie={onOpenSerie}
-        />
+        <ImportHistoryTable zaznamy={result.items} onOpenSerie={onOpenSerie} />
       )}
-    </Stack>
+    </FlexBox>
   );
 };

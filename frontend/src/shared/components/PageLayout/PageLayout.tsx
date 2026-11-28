@@ -1,13 +1,35 @@
-import { Heading, Stack } from '@carbon/react';
-import styles from './PageLayout.module.scss';
+import { DynamicPage } from '@ui5/webcomponents-react/DynamicPage';
+import { DynamicPageTitle } from '@ui5/webcomponents-react/DynamicPageTitle';
+import { Text } from '@ui5/webcomponents-react/Text';
+import { Title } from '@ui5/webcomponents-react/Title';
 
 type PageLayoutProps = React.PropsWithChildren<{
   title: string;
+  subtitle?: string;
+  actions?: React.ReactElement;
 }>;
 
-export const PageLayout: React.FC<PageLayoutProps> = ({ title, children }) => (
-  <Stack gap={6} className={styles.page}>
-    <Heading className={styles.title}>{title}</Heading>
+export const PageLayout: React.FC<PageLayoutProps> = ({
+  title,
+  subtitle,
+  actions,
+  children,
+}) => (
+  <DynamicPage
+    titleArea={
+      <DynamicPageTitle
+        heading={
+          <Title level="H1" size="H4">
+            {title}
+          </Title>
+        }
+        subheading={
+          subtitle === undefined ? undefined : <Text>{subtitle}</Text>
+        }
+        actionsBar={actions}
+      />
+    }
+  >
     {children}
-  </Stack>
+  </DynamicPage>
 );

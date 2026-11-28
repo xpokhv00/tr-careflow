@@ -1,7 +1,15 @@
-import { DatePicker, DatePickerInput } from '@carbon/react';
-import { useMemo } from 'react';
+import { DateRangePicker } from '@ui5/webcomponents-react/DateRangePicker';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Label } from '@ui5/webcomponents-react/Label';
 import { useCommonTranslation } from '../../../i18n/hooks';
-import { DATE_PICKER_FORMAT, parseIsoDate, toIsoDate } from '../../utils/date';
+import {
+  DISPLAY_DATE_FORMAT,
+  ISO_DATE_FORMAT,
+  parseIsoDate,
+} from '../../utils/date';
+
+const RANGE_DELIMITER = '–';
+const RANGE_END_COUNT = 2;
 
 export type DateRange = {
   from: string | undefined;
@@ -10,54 +18,57 @@ export type DateRange = {
 
 type DateRangeFieldProps = {
   id: string;
-  fromLabelText: string;
-  toLabelText: string;
+  labelText: string;
   value: DateRange;
   onChange: (value: DateRange) => void;
 };
 
 export const DateRangeField: React.FC<DateRangeFieldProps> = ({
   id,
-  fromLabelText,
-  toLabelText,
-  value: { from, to },
+  labelText,
+  value,
   onChange,
 }) => {
-  const { t, i18n } = useCommonTranslation();
-  // DatePicker re-applies `value` whenever its identity changes, which would
-  // discard a half-selected range on every render of the parent. The ends are
-  // Date objects: DatePicker reads the strings of a range with `new Date()`,
-  // which takes "03.11.2026" for the 11th of March.
-  const pickerValue = useMemo(
-    () => [parseIsoDate(from) ?? '', parseIsoDate(to) ?? ''],
-    [from, to]
-  );
+  const { t } = useCommonTranslation();
 
   return (
-    <DatePicker
-      datePickerType="range"
-      dateFormat={DATE_PICKER_FORMAT}
-      locale={i18n.language}
-      value={pickerValue}
-      nextMonthAriaLabel={t('DatePickerNextMonth')}
-      prevMonthAriaLabel={t('DatePickerPreviousMonth')}
-      onChange={([fromDate, toDate]) =>
-        onChange({
-          from: fromDate && toIsoDate(fromDate),
-          to: toDate && toIsoDate(toDate),
-        })
-      }
-    >
-      <DatePickerInput
-        id={`${id}-from`}
-        labelText={fromLabelText}
-        placeholder={t('DatePlaceholder')}
+    <FlexBox direction="Column">
+      <Label for={id}>{labelText}</Label>
+      <DateRangePicker
+        id={id}
+        value={toPickerValue(value)}
+        valueFormat={ISO_DATE_FORMAT}
+        displayFormat={DISPLAY_DATE_FORMAT}
+        delimiter={RANGE_DELIMITER}
+        placeholder={t('DateRangePlaceholder')}
+        onChange={({ detail }) => {
+          const range = toDateRange(detail.value);
+          if (range) {
+            onChange(range);
+          }
+        }}
       />
-      <DatePickerInput
-        id={`${id}-to`}
-        labelText={toLabelText}
-        placeholder={t('DatePlaceholder')}
-      />
-    </DatePicker>
+    </FlexBox>
   );
 };
+
+function toPickerValue({ from, to }: DateRange): string {
+  return [from, to]
+    .filter((date) => date !== undefined)
+    .join(` ${RANGE_DELIMITER} `);
+}
+
+// The `valid` flag of the change event cannot be used: for typed text the
+// picker checks it against the value format instead of the display format.
+// The value itself arrives converted to ISO dates whenever it was understood.
+function toDateRange(pickerValue: string): DateRange | undefined {
+  const dates = pickerValue
+    .split(RANGE_DELIMITER)
+    .map((date) => date.trim())
+    .filter((date) => date !== '');
+  if (dates.length > RANGE_END_COUNT || !dates.every(parseIsoDate)) {
+    return undefined;
+  }
+  const [from, to] = dates;
+  return { from, to };
+}

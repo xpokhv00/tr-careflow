@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockImportPageRequests } from '../features/Import/test/mocks/importPage';
 import { mockGetDevUsers } from '../test/mocks/auth';
@@ -11,6 +10,7 @@ import { mockGetSerieList } from '../test/mocks/serie';
 import { mockAuthSession } from '../test/mocks/session';
 import { mockGetPlanStatistics } from '../test/mocks/statistics';
 import { renderWithProviders } from '../test/renderWithProviders';
+import { screen } from '../test/ui5/screen';
 import { AppRoutes } from './AppRoutes';
 
 describe('AppRoutes', () => {
@@ -138,7 +138,7 @@ describe('AppRoutes', () => {
       });
 
       expect(
-        screen.getByRole('heading', { name: 'Import pacientů' })
+        await screen.findByRole('heading', { name: 'Import pacientů' })
       ).toBeVisible();
       expect(
         await screen.findByRole('tab', { name: 'Ke zpracování (1)' })

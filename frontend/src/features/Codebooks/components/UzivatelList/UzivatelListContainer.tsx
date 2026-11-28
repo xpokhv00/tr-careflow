@@ -1,7 +1,7 @@
 import { DataTableSkeleton } from '@carbon/react';
 import { useAllUzivatele } from '../../../../api/codebooks';
 import { useCodebooksTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { UzivatelTable } from './UzivatelTable';
 
 const SKELETON_COLUMN_COUNT = 3;

@@ -1,5 +1,5 @@
 import { useLuDashboardTranslation } from '../../i18n/hooks';
-import { PageLayout } from '../../shared/components/PageLayout/PageLayout';
+import { PageLayout } from '../../shared/carbon/PageLayout/PageLayout';
 import { LuDashboardContainer } from './components/LuDashboard/LuDashboardContainer';
 
 export const LuDashboardPage: React.FC = () => {

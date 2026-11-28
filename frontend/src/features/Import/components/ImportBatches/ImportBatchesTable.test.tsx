@@ -1,41 +1,38 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { ImportDavka } from '../../../../api/import';
 import { mockImportDavka } from '../../../../test/mocks/import';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { getCellTexts, getTableRows } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { ImportBatchesTable } from './ImportBatchesTable';
 
 type TableOverrides = Partial<React.ComponentProps<typeof ImportBatchesTable>>;
 
 describe('ImportBatchesTable', () => {
-  it('should show the title, the number of batches and every column', () => {
-    renderTable([mockImportDavka()], { totalCount: 3 });
+  it('should name the table and show every column', async () => {
+    renderTable([mockImportDavka()]);
+
+    const table = await screen.findByRole('grid', { name: 'Přijaté dávky' });
 
     expect(
-      screen.getByRole('heading', { name: 'Přijaté dávky' })
-    ).toBeVisible();
-    expect(screen.getByText('3 dávky')).toBeVisible();
-    expect(
-      screen.getAllByRole('columnheader').map((header) => header.textContent)
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
     ).toEqual([
-      expect.stringContaining('Přijato'),
-      expect.stringContaining('Zdroj'),
-      expect.stringContaining('Typ'),
-      expect.stringContaining('Dávka / soubor'),
-      expect.stringContaining('Stav'),
-      expect.stringContaining('Záznamů'),
-      expect.stringContaining('Nových'),
-      expect.stringContaining('Aktualizovaných'),
-      expect.stringContaining('Již zpracovaných'),
-      expect.stringContaining('Chybných'),
-      expect.stringContaining('Čeká'),
-      expect.stringContaining('Chyba / soubor'),
+      'Přijato',
+      'Zdroj',
+      'Typ',
+      'Dávka / soubor',
+      'Stav',
+      'Záznamy',
+      'Čeká',
+      'Chyba / soubor',
       'Akce',
     ]);
   });
 
-  it('should show the state and the counters of a batch', () => {
+  it('should show the state and the counters of a batch', async () => {
     renderTable([
       mockImportDavka({
         zdroj: 'CSV',
@@ -54,32 +51,51 @@ describe('ImportBatchesTable', () => {
       }),
     ]);
 
-    expect(getCells('pacienti.csv').slice(0, 12)).toEqual([
+    expect(await findCells()).toEqual([
       '15.01.2026 11:30',
       'CSV',
       'CSV',
       'pacienti.csv',
       'Částečně s chybou',
-      '6',
-      '3',
-      '1',
-      '1',
-      '1',
+      '6 celkem · 3 nových · 1 aktualiz. · 1 již zprac. · 1 chyb',
       '4',
-      '1 z 6 záznamů obsahuje chybuPonechán ve vstupní složce',
+      '1 z 6 záznamů obsahuje chybu — Ponechán ve vstupní složce',
+      'Načíst znovu',
     ]);
   });
 
-  it('should show a dash when a batch has neither an error nor a file note', () => {
-    renderTable([mockImportDavka({ davkaID: 'API-1' })]);
+  it.each([
+    ['Prijato', 'Přijato'],
+    ['CastecneChyba', 'Částečně s chybou'],
+    ['Chyba', 'Chyba'],
+  ] as const)(
+    'should show a batch in the state "%s" as "%s"',
+    async (stav, label) => {
+      renderTable([mockImportDavka({ stav })]);
 
-    expect(getCells('API-1')[11]).toBe('–');
-  });
+      expect((await findCells())[4]).toBe(label);
+    }
+  );
 
-  it('should say that no batch has arrived yet', () => {
+  it.each([
+    [{ chyba: 'Soubor nemá hlavičku' }, 'Soubor nemá hlavičku'],
+    [{ souborAkce: 'Přesunut do archivu' }, 'Přesunut do archivu'],
+    [{}, '–'],
+  ])(
+    'should show the error and the file note of %o as "%s"',
+    async (details, text) => {
+      renderTable([mockImportDavka(details)]);
+
+      expect((await findCells())[7]).toBe(text);
+    }
+  );
+
+  it('should say that no batch has arrived yet', async () => {
     renderTable([]);
 
-    expect(screen.getByText('Zatím nebyly přijaty žádné dávky')).toBeVisible();
+    expect(
+      await screen.findByText('Zatím nebyly přijaty žádné dávky')
+    ).toBeVisible();
   });
 
   describe('re-reading a batch', () => {
@@ -94,13 +110,15 @@ describe('ImportBatchesTable', () => {
       renderTable([failed], { onReload });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Načíst znovu dávku pacienti.csv' })
+        await screen.findByRole('button', {
+          name: 'Načíst znovu dávku pacienti.csv',
+        })
       );
 
       expect(onReload).toHaveBeenCalledWith(failed);
     });
 
-    it('should not be offered for a batch that was read without errors', () => {
+    it('should not be offered for a batch that was read without errors', async () => {
       renderTable([
         mockImportDavka({
           typ: 'CSV',
@@ -108,6 +126,7 @@ describe('ImportBatchesTable', () => {
           stav: 'Prijato',
         }),
       ]);
+      await screen.findByText('pacienti.csv');
 
       expect(
         screen.queryByRole('button', {
@@ -116,7 +135,18 @@ describe('ImportBatchesTable', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('should be offered only for the newest batch of a file', () => {
+    it('should not be offered for a batch that arrived through the API', async () => {
+      renderTable([
+        mockImportDavka({ typ: 'API', davkaID: 'API-1', stav: 'Chyba' }),
+      ]);
+      await screen.findByText('API-1');
+
+      expect(
+        screen.queryByRole('button', { name: 'Načíst znovu dávku API-1' })
+      ).not.toBeInTheDocument();
+    });
+
+    it('should be offered only for the newest batch of a file', async () => {
       renderTable([
         mockImportDavka({
           importDavkaID: 3,
@@ -133,13 +163,13 @@ describe('ImportBatchesTable', () => {
       ]);
 
       expect(
-        screen.getAllByRole('button', {
+        await screen.findAllByRole('button', {
           name: 'Načíst znovu dávku pacienti.csv',
         })
       ).toHaveLength(1);
     });
 
-    it('should be blocked while another re-read is being scheduled', () => {
+    it('should be blocked while another re-read is being scheduled', async () => {
       renderTable(
         [
           mockImportDavka({
@@ -152,7 +182,9 @@ describe('ImportBatchesTable', () => {
       );
 
       expect(
-        screen.getByRole('button', { name: 'Načíst znovu dávku pacienti.csv' })
+        await screen.findByRole('button', {
+          name: 'Načíst znovu dávku pacienti.csv',
+        })
       ).toBeDisabled();
     });
   });
@@ -165,7 +197,6 @@ function renderTable(
   renderWithProviders(
     <ImportBatchesTable
       davky={davky}
-      totalCount={davky.length}
       isReloading={false}
       onReload={vi.fn()}
       {...overrides}
@@ -173,8 +204,9 @@ function renderTable(
   );
 }
 
-function getCells(rowName: string): Array<string | null> {
-  return within(screen.getByRole('row', { name: new RegExp(rowName) }))
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
+async function findCells(): Promise<Array<string>> {
+  const [row] = getTableRows(
+    await screen.findByRole('grid', { name: 'Přijaté dávky' })
+  );
+  return row ? getCellTexts(row) : [];
 }

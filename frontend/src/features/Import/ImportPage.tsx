@@ -6,8 +6,7 @@ export const ImportPage: React.FC = () => {
   const { t } = useImportTranslation();
 
   return (
-    <PageLayout title={t('ImportTitle')}>
-      <p>{t('ImportSubtitle')}</p>
+    <PageLayout title={t('ImportTitle')} subtitle={t('ImportSubtitle')}>
       <ImportTabsContainer />
     </PageLayout>
   );

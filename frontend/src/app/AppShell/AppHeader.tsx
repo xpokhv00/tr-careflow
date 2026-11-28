@@ -1,74 +1,51 @@
-import { Logout } from '@carbon/icons-react';
-import {
-  Header,
-  HeaderGlobalAction,
-  HeaderGlobalBar,
-  HeaderMenuButton,
-  HeaderName,
-  SkipToContent,
-  Theme,
-} from '@carbon/react';
-import { Link } from 'react-router';
+import logOutIcon from '@ui5/webcomponents-icons/dist/log.js';
+import menuIcon from '@ui5/webcomponents-icons/dist/menu2.js';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { ShellBar } from '@ui5/webcomponents-react/ShellBar';
+import { ShellBarItem } from '@ui5/webcomponents-react/ShellBarItem';
+import { ShellBarSpacer } from '@ui5/webcomponents-react/ShellBarSpacer';
+import { Text } from '@ui5/webcomponents-react/Text';
 import type { AuthUser } from '../../api/session';
 import { useCommonTranslation } from '../../i18n/hooks';
-import { ROUTE } from '../../routes';
 import { localizeUzivatelWithRole } from '../../shared/utils/localizeUzivatel';
-import styles from './AppShell.module.scss';
-import { AppSideNav } from './AppSideNav';
+import styles from './AppShell.module.css';
+
+const CONTENT_SLOT = 'content';
 
 type AppHeaderProps = {
   user: AuthUser | undefined;
-  mainContentId: string;
   isSideNavExpanded: boolean;
   onToggleSideNav: () => void;
-  onCloseSideNav: () => void;
   onLogOut: () => void;
 };
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
   user,
-  mainContentId,
   isSideNavExpanded,
   onToggleSideNav,
-  onCloseSideNav,
   onLogOut,
 }) => {
   const { t } = useCommonTranslation();
 
   return (
-    <Theme theme="g100">
-      <Header aria-label={t('AppName')}>
-        <SkipToContent href={`#${mainContentId}`}>
-          {t('SkipToContent')}
-        </SkipToContent>
-        <HeaderMenuButton
-          aria-label={isSideNavExpanded ? t('CloseMenu') : t('OpenMenu')}
-          aria-expanded={isSideNavExpanded}
-          isActive={isSideNavExpanded}
+    <ShellBar
+      primaryTitle={t('AppName')}
+      secondaryTitle={t('AppTagline')}
+      startButton={
+        <Button
+          className={styles.menuButton}
+          icon={menuIcon}
+          accessibleName={isSideNavExpanded ? t('CloseMenu') : t('OpenMenu')}
+          accessibilityAttributes={{ expanded: isSideNavExpanded }}
           onClick={onToggleSideNav}
         />
-        <HeaderName as={Link} to={ROUTE.root} prefix={t('AppName')}>
-          {t('AppTagline')}
-        </HeaderName>
-        <HeaderGlobalBar>
-          {user && (
-            <span className={styles.user}>
-              {localizeUzivatelWithRole(user)}
-            </span>
-          )}
-          <HeaderGlobalAction
-            aria-label={t('LogOut')}
-            tooltipAlignment="end"
-            onClick={onLogOut}
-          >
-            <Logout size={20} />
-          </HeaderGlobalAction>
-        </HeaderGlobalBar>
-        <AppSideNav
-          isExpanded={isSideNavExpanded}
-          onNavigate={onCloseSideNav}
-        />
-      </Header>
-    </Theme>
+      }
+    >
+      <ShellBarSpacer slot={CONTENT_SLOT} />
+      {user && (
+        <Text slot={CONTENT_SLOT}>{localizeUzivatelWithRole(user)}</Text>
+      )}
+      <ShellBarItem icon={logOutIcon} text={t('LogOut')} onClick={onLogOut} />
+    </ShellBar>
   );
 };

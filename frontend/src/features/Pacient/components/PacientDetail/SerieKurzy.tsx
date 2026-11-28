@@ -10,7 +10,7 @@ import {
 } from '@carbon/react';
 import type { Kurz } from '../../../../api/kurz';
 import { usePacientTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import styles from './PacientDetail.module.scss';
 
 const SKELETON_LINE_COUNT = 2;

@@ -1,6 +1,6 @@
 import type { SerieDetail } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { DefinitionList } from '../../../../shared/components/DefinitionList/DefinitionList';
+import { DefinitionList } from '../../../../shared/carbon/DefinitionList/DefinitionList';
 import { formatServerDateTime } from '../../../../shared/utils/date';
 
 type SerieAuditProps = {

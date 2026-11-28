@@ -1,8 +1,0 @@
-@use '@carbon/react/scss/spacing' as *;
-@use '@carbon/react/scss/theme' as *;
-
-.page {
-  min-block-size: 100vh;
-  background-color: $background;
-  padding-block-start: $spacing-13;
-}

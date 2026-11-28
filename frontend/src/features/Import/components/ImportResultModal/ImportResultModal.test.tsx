@@ -1,10 +1,13 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { mockImportZaznam } from '../../../../test/mocks/import';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { getText } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import type { ImportActionResult } from '../../hooks/useImportAction';
 import { ImportResultModal } from './ImportResultModal';
+
+type ModalOverrides = Partial<React.ComponentProps<typeof ImportResultModal>>;
 
 describe('ImportResultModal', () => {
   const zaznam = mockImportZaznam({
@@ -17,16 +20,24 @@ describe('ImportResultModal', () => {
   it.each([
     ['zpracovat', 'Výsledek zpracování'],
     ['zamitnout', 'Zamítnuté záznamy'],
-  ] as const)('should title the result of "%s" "%s"', (kind, title) => {
+  ] as const)('should title the result of "%s" "%s"', async (kind, title) => {
     renderModal({ kind, zaznamy: [zaznam], vysledky: [] });
 
-    expect(screen.getByRole('heading', { name: title })).toBeVisible();
+    expect(await screen.findByRole('dialog', { name: title })).toBeVisible();
   });
 
-  it('should show what happened to every record', () => {
+  it('should show what happened to every record', async () => {
     renderModal({
       kind: 'zpracovat',
-      zaznamy: [zaznam],
+      zaznamy: [
+        zaznam,
+        mockImportZaznam({
+          importZaznamID: 5,
+          lastName: 'Černá',
+          firstName: 'Eva',
+          courseId: 'C1.1',
+        }),
+      ],
       vysledky: [
         {
           importZaznamID: 4,
@@ -34,46 +45,59 @@ describe('ImportResultModal', () => {
           vysledek: 'Pacient již existoval, založena nová série C2.',
           serieID: 9,
         },
+        {
+          importZaznamID: 5,
+          stav: 'Duplicita',
+          vysledek: 'Série C1 už existuje.',
+        },
       ],
     });
 
-    expect(getCells('Svoboda Petr')).toEqual([
-      'Svoboda Petr · C2.1',
-      'Zpracováno',
-      'Pacient již existoval, založena nová série C2.',
-      'Otevřít sérii',
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Výsledek zpracování',
+    });
+
+    expect(within(dialog).getAllByRole('listitem').map(getText)).toEqual([
+      'Svoboda Petr · C2.1ZpracovánoPacient již existoval, založena nová série C2.Otevřít sérii',
+      'Černá Eva · C1.1DuplicitaSérie C1 už existuje.',
     ]);
   });
 
-  it('should link a confirmed record to its series', () => {
-    renderModal({
-      kind: 'zpracovat',
-      zaznamy: [zaznam],
-      vysledky: [{ importZaznamID: 4, stav: 'Zpracovano', serieID: 9 }],
-    });
-
-    expect(screen.getByRole('link', { name: 'Otevřít sérii' })).toHaveAttribute(
-      'href',
-      '/serie/9'
+  it('should ask to open the series of a confirmed record', async () => {
+    const onOpenSerie = vi.fn();
+    renderModal(
+      {
+        kind: 'zpracovat',
+        zaznamy: [zaznam],
+        vysledky: [{ importZaznamID: 4, stav: 'Zpracovano', serieID: 9 }],
+      },
+      { onOpenSerie }
     );
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Otevřít sérii' })
+    );
+
+    expect(onOpenSerie).toHaveBeenCalledWith(9);
   });
 
   it.each(['Duplicita', 'Zamitnuto', 'Chyba'] as const)(
-    'should not link a record in the state "%s" to a series',
-    (stav) => {
+    'should not offer the series of a record in the state "%s"',
+    async (stav) => {
       renderModal({
         kind: 'zpracovat',
         zaznamy: [zaznam],
         vysledky: [{ importZaznamID: 4, stav, serieID: 9 }],
       });
+      await screen.findByRole('dialog', { name: 'Výsledek zpracování' });
 
       expect(
-        screen.queryByRole('link', { name: 'Otevřít sérii' })
+        screen.queryByRole('button', { name: 'Otevřít sérii' })
       ).not.toBeInTheDocument();
     }
   );
 
-  it('should name a record that no longer exists by its number', () => {
+  it('should name a record that no longer exists by its number', async () => {
     renderModal({
       kind: 'zamitnout',
       zaznamy: [zaznam],
@@ -82,19 +106,32 @@ describe('ImportResultModal', () => {
       ],
     });
 
-    expect(getCells('Záznam 99')).toEqual([
-      'Záznam 99',
-      'Nenalezeno',
-      'Záznam neexistuje',
-      '–',
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Zamítnuté záznamy',
+    });
+
+    expect(within(dialog).getAllByRole('listitem').map(getText)).toEqual([
+      'Záznam 99NenalezenoZáznam neexistuje',
     ]);
   });
 
   it('should close when the user presses the close button', async () => {
     const onClose = vi.fn();
-    renderModal({ kind: 'zpracovat', zaznamy: [], vysledky: [] }, onClose);
+    renderModal({ kind: 'zpracovat', zaznamy: [], vysledky: [] }, { onClose });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Zavřít' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Zavřít' })
+    );
+
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('should close when the user presses Escape', async () => {
+    const onClose = vi.fn();
+    renderModal({ kind: 'zpracovat', zaznamy: [], vysledky: [] }, { onClose });
+    await screen.findByRole('dialog', { name: 'Výsledek zpracování' });
+
+    await userEvent.keyboard('{Escape}');
 
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -102,13 +139,14 @@ describe('ImportResultModal', () => {
 
 function renderModal(
   result: ImportActionResult,
-  onClose: () => void = vi.fn()
+  overrides: ModalOverrides = {}
 ): void {
-  renderWithProviders(<ImportResultModal result={result} onClose={onClose} />);
-}
-
-function getCells(rowName: string): Array<string | null> {
-  return within(screen.getByRole('row', { name: new RegExp(rowName) }))
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
+  renderWithProviders(
+    <ImportResultModal
+      result={result}
+      onOpenSerie={vi.fn()}
+      onClose={vi.fn()}
+      {...overrides}
+    />
+  );
 }

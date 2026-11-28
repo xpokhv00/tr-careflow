@@ -2,7 +2,7 @@ import { Heading, Section, Stack } from '@carbon/react';
 import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { SerieDetail as SerieDetailData } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import { SerieAudit } from './SerieAudit';
 import styles from './SerieDetail.module.scss';

@@ -1,0 +1,21 @@
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sapContent_Space_S);
+  inline-size: min(40rem, 80vw);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--sapContent_Space_Tiny) / 2);
+  padding-block-end: var(--sapContent_Space_Tiny);
+  border-block-end: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
+}
+
+.openSerie {
+  align-self: flex-start;
+}

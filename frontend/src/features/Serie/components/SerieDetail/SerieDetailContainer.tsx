@@ -4,7 +4,7 @@ import { usePacientEditLock } from '../../../../api/pacientEditLock';
 import { useSerieDetail } from '../../../../api/serie';
 import type { SerieDetail as SerieDetailData } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { useSerieStatusAction } from '../../hooks/useSerieStatusAction';
 import { KurzyEditorContainer } from '../KurzyEditor/KurzyEditorContainer';
 import { SerieEditModalContainer } from '../SerieEditModal/SerieEditModalContainer';

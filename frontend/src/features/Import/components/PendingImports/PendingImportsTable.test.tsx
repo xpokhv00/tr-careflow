@@ -1,39 +1,44 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { ImportZaznam } from '../../../../api/import';
 import { mockImportZaznam } from '../../../../test/mocks/import';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getCellTexts,
+  getTableRows,
+  sortTable,
+  toggleAllRowsSelection,
+  toggleRowSelection,
+} from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { PendingImportsTable } from './PendingImportsTable';
 
 type TableOverrides = Partial<React.ComponentProps<typeof PendingImportsTable>>;
 
 describe('PendingImportsTable', () => {
-  it('should show the title, the total number of records and every column', () => {
-    renderTable([mockImportZaznam()], { totalCount: 42 });
+  it('should name the table and show every column after the one for selecting', async () => {
+    renderTable([mockImportZaznam()]);
+
+    const table = await findTable();
 
     expect(
-      screen.getByRole('heading', { name: 'Záznamy ke zpracování' })
-    ).toBeVisible();
-    expect(screen.getByText('42 záznamů')).toBeVisible();
-    expect(
-      screen
+      within(table)
         .getAllByRole('columnheader')
         .slice(1)
         .map((header) => header.textContent)
     ).toEqual([
-      expect.stringContaining('RČ'),
-      expect.stringContaining('Pacient'),
-      expect.stringContaining('Kurz'),
-      expect.stringContaining('CT Sim'),
-      expect.stringContaining('Co se stane po potvrzení'),
-      expect.stringContaining('Zdroj'),
-      expect.stringContaining('Dávka'),
-      expect.stringContaining('Přijato'),
+      'RČ',
+      'Pacient',
+      'Kurz',
+      'CT Sim',
+      'Co se stane po potvrzení',
+      'Zdroj',
+      'Dávka',
+      'Přijato',
     ]);
   });
 
-  it('should show the values of a record with dates in the Czech format and local time', () => {
+  it('should show the values of a record with dates in the Czech format and local time', async () => {
     renderTable([
       mockImportZaznam({
         rodneCislo: '9001011234',
@@ -47,7 +52,7 @@ describe('PendingImportsTable', () => {
       }),
     ]);
 
-    expect(getCells('Testová Eva')).toEqual([
+    expect(getCellTexts(await findRow('Testová Eva'))).toEqual([
       '9001011234',
       'Testová Eva',
       'C2.1',
@@ -59,6 +64,12 @@ describe('PendingImportsTable', () => {
     ]);
   });
 
+  it('should show a dash when a record has no CT simulation date', async () => {
+    renderTable([mockImportZaznam({ lastName: 'Svoboda' })]);
+
+    expect(getCellTexts(await findRow('Svoboda Petr'))[3]).toBe('–');
+  });
+
   it.each([
     [false, false, false, 'Nový pacient + série C3'],
     [true, false, false, 'Existující pacient, nová série C3'],
@@ -66,7 +77,7 @@ describe('PendingImportsTable', () => {
     [true, true, true, 'Bez změny – série C3 už existuje'],
   ])(
     'should preview what confirming does when the patient exists (%s), the series exists (%s) and the course exists (%s)',
-    (pacientExistuje, serieExistuje, kurzExistuje, preview) => {
+    async (pacientExistuje, serieExistuje, kurzExistuje, preview) => {
       renderTable([
         mockImportZaznam({
           courseId: 'C3.1',
@@ -76,24 +87,25 @@ describe('PendingImportsTable', () => {
         }),
       ]);
 
-      expect(screen.getByText(preview)).toBeVisible();
+      expect(await screen.findByText(preview)).toBeVisible();
     }
   );
 
-  it('should say that nothing waits when the list is empty', () => {
+  it('should say that nothing waits instead of showing an empty table', () => {
     renderTable([]);
 
     expect(
       screen.getByText('Žádné záznamy nečekají na zpracování.')
     ).toBeVisible();
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
 
   describe('when no record is selected', () => {
-    it('should not allow confirming or rejecting', () => {
+    it('should not allow confirming or rejecting', async () => {
       renderTable([mockImportZaznam()]);
 
       expect(
-        screen.getByRole('button', { name: 'Zpracovat vybrané (0)' })
+        await screen.findByRole('button', { name: 'Zpracovat vybrané (0)' })
       ).toBeDisabled();
       expect(
         screen.getByRole('button', { name: 'Zamítnout vybrané' })
@@ -114,9 +126,7 @@ describe('PendingImportsTable', () => {
         onConfirm,
       });
 
-      await userEvent.click(
-        screen.getByRole('checkbox', { name: 'Vybrat záznam Černá Eva, C2.1' })
-      );
+      await toggleRowSelection(await findRow('Černá Eva'));
       await userEvent.click(
         screen.getByRole('button', { name: 'Zpracovat vybrané (1)' })
       );
@@ -137,11 +147,7 @@ describe('PendingImportsTable', () => {
         { onReject }
       );
 
-      await userEvent.click(
-        screen.getByRole('checkbox', {
-          name: 'Vybrat záznam Svoboda Petr, C1.1',
-        })
-      );
+      await toggleRowSelection(await findRow('Svoboda Petr'));
       await userEvent.click(
         screen.getByRole('button', { name: 'Zamítnout vybrané' })
       );
@@ -157,14 +163,40 @@ describe('PendingImportsTable', () => {
       ];
       renderTable(zaznamy, { onConfirm });
 
-      await userEvent.click(
-        screen.getByRole('checkbox', { name: 'Vybrat všechny záznamy' })
-      );
+      await toggleAllRowsSelection(await findTable());
       await userEvent.click(
         screen.getByRole('button', { name: 'Zpracovat vybrané (2)' })
       );
 
       expect(onConfirm).toHaveBeenCalledWith(zaznamy);
+    });
+
+    it('should take a record out of the selection when the user selects it again', async () => {
+      renderTable([mockImportZaznam({ lastName: 'Svoboda' })]);
+
+      await toggleRowSelection(await findRow('Svoboda Petr'));
+      await toggleRowSelection(await findRow('Svoboda Petr'));
+
+      expect(
+        screen.getByRole('button', { name: 'Zpracovat vybrané (0)' })
+      ).toBeDisabled();
+    });
+
+    it('should forget a selected record that is no longer in the list', async () => {
+      const zaznamy = [
+        mockImportZaznam({ importZaznamID: 1, lastName: 'Svoboda' }),
+        mockImportZaznam({ importZaznamID: 2, lastName: 'Černá' }),
+      ];
+      const { rerender } = renderWithProviders(
+        <PendingImportsTable {...getProps(zaznamy)} />
+      );
+      await toggleAllRowsSelection(await findTable());
+
+      rerender(<PendingImportsTable {...getProps(zaznamy.slice(1))} />);
+
+      expect(
+        await screen.findByRole('button', { name: 'Zpracovat vybrané (1)' })
+      ).toBeEnabled();
     });
   });
 
@@ -178,11 +210,7 @@ describe('PendingImportsTable', () => {
         const { rerender } = renderWithProviders(
           <PendingImportsTable {...getProps([mockImportZaznam()])} />
         );
-        await userEvent.click(
-          screen.getByRole('checkbox', {
-            name: 'Vybrat záznam Svoboda Petr, C1.1',
-          })
-        );
+        await toggleRowSelection(await findRow('Svoboda Petr'));
 
         rerender(
           <PendingImportsTable
@@ -191,7 +219,7 @@ describe('PendingImportsTable', () => {
         );
 
         expect(
-          screen.getByRole('button', { name: 'Zpracovávám…' })
+          await screen.findByRole('button', { name: 'Zpracovávám…' })
         ).toBeDisabled();
         expect(
           screen.getByRole('button', { name: otherAction })
@@ -204,7 +232,9 @@ describe('PendingImportsTable', () => {
     const onRefresh = vi.fn();
     renderTable([mockImportZaznam()], { onRefresh });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Obnovit' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Obnovit' })
+    );
 
     expect(onRefresh).toHaveBeenCalledOnce();
   });
@@ -216,15 +246,15 @@ describe('PendingImportsTable', () => {
         mockImportZaznam({ importZaznamID: 2, lastName: 'Černá' }),
         mockImportZaznam({ importZaznamID: 3, lastName: 'Novotný' }),
       ]);
+      const table = await findTable();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Pacient' }));
+      await sortTable(table, 'Pacient', 'Vzestupné třídění');
 
-      expect(
-        screen
-          .getAllByRole('row')
-          .slice(1)
-          .map((row) => within(row).getAllByRole('cell')[2]?.textContent)
-      ).toEqual(['Černá Petr', 'Novotný Petr', 'Svoboda Petr']);
+      expect(getTableRows(table).map((row) => getCellTexts(row)[1])).toEqual([
+        'Černá Petr',
+        'Novotný Petr',
+        'Svoboda Petr',
+      ]);
     });
   });
 });
@@ -235,7 +265,6 @@ function getProps(
 ): React.ComponentProps<typeof PendingImportsTable> {
   return {
     zaznamy,
-    totalCount: zaznamy.length,
     pendingAction: undefined,
     onConfirm: vi.fn(),
     onReject: vi.fn(),
@@ -253,9 +282,12 @@ function renderTable(
   );
 }
 
-function getCells(rowName: string): Array<string | null> {
-  return within(screen.getByRole('row', { name: new RegExp(rowName) }))
-    .getAllByRole('cell')
-    .slice(1)
-    .map((cell) => cell.textContent);
+function findTable(): Promise<HTMLElement> {
+  return screen.findByRole('grid', { name: 'Záznamy ke zpracování' });
+}
+
+async function findRow(pacient: string): Promise<HTMLElement> {
+  return within(await findTable()).getByRole('row', {
+    name: new RegExp(pacient),
+  });
 }

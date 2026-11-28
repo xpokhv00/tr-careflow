@@ -1,7 +1,7 @@
 import { Tag } from '@carbon/react';
 import type { SerieListItem, Workflow } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { StatusIndicator } from '../../../../shared/components/StatusIndicator/StatusIndicator';
+import { StatusIndicator } from '../../../../shared/carbon/StatusIndicator/StatusIndicator';
 import { formatDate } from '../../../../shared/utils/date';
 import { getOvsUrgency } from '../../utils/getOvsUrgency';
 

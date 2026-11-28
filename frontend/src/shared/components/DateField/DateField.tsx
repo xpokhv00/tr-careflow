@@ -1,6 +1,8 @@
-import { DatePicker, DatePickerInput } from '@carbon/react';
+import { DatePicker } from '@ui5/webcomponents-react/DatePicker';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Label } from '@ui5/webcomponents-react/Label';
 import { useCommonTranslation } from '../../../i18n/hooks';
-import { DATE_PICKER_FORMAT, formatDate, toIsoDate } from '../../utils/date';
+import { DISPLAY_DATE_FORMAT, ISO_DATE_FORMAT } from '../../utils/date';
 
 type DateFieldProps = {
   id: string;
@@ -17,24 +19,24 @@ export const DateField: React.FC<DateFieldProps> = ({
   onChange,
   disabled,
 }) => {
-  const { t, i18n } = useCommonTranslation();
+  const { t } = useCommonTranslation();
 
   return (
-    <DatePicker
-      datePickerType="single"
-      dateFormat={DATE_PICKER_FORMAT}
-      locale={i18n.language}
-      value={formatDate(value) ?? ''}
-      nextMonthAriaLabel={t('DatePickerNextMonth')}
-      prevMonthAriaLabel={t('DatePickerPreviousMonth')}
-      onChange={([date]) => onChange(date ? toIsoDate(date) : undefined)}
-    >
-      <DatePickerInput
+    <FlexBox direction="Column">
+      <Label for={id}>{labelText}</Label>
+      <DatePicker
         id={id}
-        labelText={labelText}
+        value={value ?? ''}
+        valueFormat={ISO_DATE_FORMAT}
+        displayFormat={DISPLAY_DATE_FORMAT}
         placeholder={t('DatePlaceholder')}
         disabled={disabled}
+        onChange={({ detail }) => {
+          if (detail.valid) {
+            onChange(detail.value === '' ? undefined : detail.value);
+          }
+        }}
       />
-    </DatePicker>
+    </FlexBox>
   );
 };

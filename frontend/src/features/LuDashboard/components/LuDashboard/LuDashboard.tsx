@@ -1,7 +1,7 @@
 import { Button, DataTableSkeleton, SkeletonText, Stack } from '@carbon/react';
 import type { LuDashboard as LuDashboardData } from '../../../../api/luDashboard';
 import { useLuDashboardTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { DateControls } from '../DateControls/DateControls';
 import { LuDashboardDetail } from './LuDashboardDetail';
 

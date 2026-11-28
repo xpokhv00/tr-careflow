@@ -3,7 +3,7 @@ import type { Lokalita, Technika, Urychlovac } from '../../../../api/codebooks';
 import type { Kurz } from '../../../../api/kurz';
 import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import type { KurzChanges } from '../../utils/kurzRequest';
 import { ArchivedKurzy } from './ArchivedKurzy';

@@ -1,6 +1,6 @@
 import { DataTableSkeleton } from '@carbon/react';
 import { useCodebooksTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import type { CodebookEditor } from '../../hooks/useCodebookEditor';
 import type {
   CodebookEntry,

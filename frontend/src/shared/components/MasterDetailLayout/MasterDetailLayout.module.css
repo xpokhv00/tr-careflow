@@ -1,0 +1,21 @@
+.layout {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.pane {
+  flex: 1;
+  overflow: auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.hidden {
+  display: none;
+}
+
+/* SplitterLayout writes inline flex values to both panes when the user moves
+   the divider; the detail pane has to keep filling whatever the list leaves. */
+.detail {
+  flex: 1 1 0 !important;
+}

@@ -12,14 +12,43 @@ const TEST_FILES = ['**/*.test.{ts,tsx}'];
 const TEST_INFRASTRUCTURE_FILES = ['src/test/**/*', '**/test/mocks/**/*'];
 const TOOL_CONFIG_FILES = ['*.config.{ts,mjs}'];
 
+// Folders already converted from Carbon to UI5 Web Components. Nothing in them
+// may fall back to Carbon. Add a feature folder here when it is converted;
+// when the last one is, remove Carbon and this list.
+const UI5_FOLDERS = [
+  'src/app',
+  'src/features/Auth',
+  'src/features/Import',
+  'src/shared/components',
+  'src/shared/hooks',
+  'src/shared/utils',
+  'src/test',
+];
+const UI5_FILES = UI5_FOLDERS.map((folder) => `${folder}/**/*.{ts,tsx}`);
+const UI5_TEST_FILES = UI5_FOLDERS.map(
+  (folder) => `${folder}/**/*.test.{ts,tsx}`
+);
+const DATE_UTILS_FILE = 'src/shared/utils/date.ts';
+
 const RESTRICTED_IMPORT_PATHS = [
   {
     name: 'react-router-dom',
     message: "Import routing primitives from 'react-router'.",
   },
+  {
+    name: '@ui5/webcomponents-react',
+    message:
+      "Import each UI5 component from its own entry point, for example '@ui5/webcomponents-react/Button'. The package root loads every component.",
+  },
 ];
 
-const RESTRICTED_IMPORT_PATTERNS = [{ group: ['**/dist'] }];
+const RESTRICTED_IMPORT_PATTERNS = [
+  {
+    regex: '^(?!@ui5/).*/dist(/|$)',
+    message:
+      'Do not import from the build output of a package. Only the UI5 packages publish their API (icons, configuration, assets) under dist/.',
+  },
+];
 
 const AXIOS_RESTRICTION = {
   name: 'axios',
@@ -39,6 +68,24 @@ const I18N_IN_TESTS_RESTRICTION = {
     'Do not import i18n or translation utilities into test modules. ' +
     'Tests should rely on the real i18n implementation.',
 };
+
+const CARBON_RESTRICTIONS = [
+  {
+    group: ['@carbon/*', '@carbon/*/**'],
+    message:
+      'This folder is converted to UI5 Web Components. Use @ui5/webcomponents-react.',
+  },
+  {
+    group: ['**/shared/carbon/**'],
+    message:
+      'This folder is converted to UI5 Web Components. Use the component of the same name from src/shared/components.',
+  },
+  {
+    group: ['**/*.scss'],
+    message:
+      'This folder is converted to UI5 Web Components. Use a plain CSS module (*.module.css) with the UI5 theme variables.',
+  },
+];
 
 const RESTRICTED_GLOBALS = [
   {
@@ -99,42 +146,36 @@ export default tseslint.config(
   {
     files: TEST_FILES,
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [...RESTRICTED_IMPORT_PATHS, AXIOS_RESTRICTION],
-          patterns: [
-            ...RESTRICTED_IMPORT_PATTERNS,
-            DATE_FNS_RESTRICTION,
-            I18N_IN_TESTS_RESTRICTION,
-          ],
-        },
-      ],
+      'no-restricted-imports': restrictImports({ isTest: true }),
     },
   },
   {
     files: ['src/api/**/*'],
     ignores: TEST_FILES,
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: RESTRICTED_IMPORT_PATHS,
-          patterns: [...RESTRICTED_IMPORT_PATTERNS, DATE_FNS_RESTRICTION],
-        },
-      ],
+      'no-restricted-imports': restrictImports({ allowsAxios: true }),
     },
   },
   {
-    files: ['src/shared/utils/date.ts'],
+    files: UI5_FILES,
+    ignores: TEST_FILES,
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [...RESTRICTED_IMPORT_PATHS, AXIOS_RESTRICTION],
-          patterns: RESTRICTED_IMPORT_PATTERNS,
-        },
-      ],
+      'no-restricted-imports': restrictImports({ isUi5: true }),
+    },
+  },
+  {
+    files: UI5_TEST_FILES,
+    rules: {
+      'no-restricted-imports': restrictImports({ isTest: true, isUi5: true }),
+    },
+  },
+  {
+    files: [DATE_UTILS_FILE],
+    rules: {
+      'no-restricted-imports': restrictImports({
+        allowsDateFns: true,
+        isUi5: true,
+      }),
     },
   },
   {
@@ -161,19 +202,36 @@ export default tseslint.config(
   prettierConfig
 );
 
+function restrictImports({
+  allowsAxios = false,
+  allowsDateFns = false,
+  isTest = false,
+  isUi5 = false,
+} = {}) {
+  return [
+    'error',
+    {
+      paths: [
+        ...RESTRICTED_IMPORT_PATHS,
+        ...(allowsAxios ? [] : [AXIOS_RESTRICTION]),
+      ],
+      patterns: [
+        ...RESTRICTED_IMPORT_PATTERNS,
+        ...(allowsDateFns ? [] : [DATE_FNS_RESTRICTION]),
+        ...(isTest ? [I18N_IN_TESTS_RESTRICTION] : []),
+        ...(isUi5 ? CARBON_RESTRICTIONS : []),
+      ],
+    },
+  ];
+}
+
 function getBaseRules() {
   return {
     'no-eval': 'error',
     'no-console': ['warn', { allow: ['error', 'warn'] }],
     'no-nested-ternary': 'error',
     eqeqeq: ['error', 'always'],
-    'no-restricted-imports': [
-      'error',
-      {
-        paths: [...RESTRICTED_IMPORT_PATHS, AXIOS_RESTRICTION],
-        patterns: [...RESTRICTED_IMPORT_PATTERNS, DATE_FNS_RESTRICTION],
-      },
-    ],
+    'no-restricted-imports': restrictImports(),
     'no-restricted-syntax': [
       'error',
       {

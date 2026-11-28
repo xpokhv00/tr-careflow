@@ -2,7 +2,7 @@ import { Modal } from '@carbon/react';
 import { Trans } from 'react-i18next';
 import type { SerieListItem } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 
 type SerieStatusModalProps = {
   serie: SerieListItem;

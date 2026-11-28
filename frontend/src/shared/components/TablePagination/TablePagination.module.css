@@ -1,0 +1,8 @@
+.pagination {
+  padding: var(--sapContent_Space_Tiny) var(--sapContent_Space_S);
+}
+
+.pageSize {
+  inline-size: auto;
+  min-inline-size: 0;
+}

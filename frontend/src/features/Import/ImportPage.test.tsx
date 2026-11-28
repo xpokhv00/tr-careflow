@@ -1,8 +1,8 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { mockImportDavka, mockImportZaznam } from '../../test/mocks/import';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { screen } from '../../test/ui5/screen';
 import { ImportPage } from './ImportPage';
 import { mockImportPageRequests } from './test/mocks/importPage';
 
@@ -18,7 +18,7 @@ describe('ImportPage', () => {
     });
 
     expect(
-      screen.getByRole('heading', { name: 'Import pacientů' })
+      await screen.findByRole('heading', { name: 'Import pacientů' })
     ).toBeVisible();
     expect(
       screen.getByText(
@@ -29,12 +29,15 @@ describe('ImportPage', () => {
       await screen.findByRole('tab', { name: 'Ke zpracování (2)' })
     ).toHaveAttribute('aria-selected', 'true');
     expect(
-      screen.getByRole('table', { name: 'Záznamy ke zpracování' })
+      await screen.findByRole('grid', { name: 'Záznamy ke zpracování' })
     ).toBeVisible();
+    expect(
+      screen.queryByRole('grid', { name: 'Historie záznamů' })
+    ).not.toBeInTheDocument();
   });
 
   describe('when the user opens the history of records', () => {
-    it('should show the records in every state', async () => {
+    it('should show the records in every state instead of the records to process', async () => {
       renderWithProviders(<ImportPage />, {
         mocks: mockImportPageRequests({
           pending,
@@ -49,13 +52,16 @@ describe('ImportPage', () => {
       });
 
       await userEvent.click(
-        screen.getByRole('tab', { name: 'Historie záznamů' })
+        await screen.findByRole('tab', { name: 'Historie záznamů' })
       );
 
       expect(
-        screen.getByRole('table', { name: 'Historie záznamů' })
+        await screen.findByRole('grid', { name: 'Historie záznamů' })
       ).toBeVisible();
-      expect(await screen.findByText('Zamítnutý Petr')).toBeVisible();
+      expect(screen.getByText('Zamítnutý Petr')).toBeVisible();
+      expect(
+        screen.queryByRole('grid', { name: 'Záznamy ke zpracování' })
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -68,9 +74,12 @@ describe('ImportPage', () => {
         }),
       });
 
-      await userEvent.click(screen.getByRole('tab', { name: 'Přijaté dávky' }));
+      await userEvent.click(
+        await screen.findByRole('tab', { name: 'Přijaté dávky' })
+      );
 
       expect(await screen.findByText('pacienti.csv')).toBeVisible();
+      expect(screen.getByRole('grid', { name: 'Přijaté dávky' })).toBeVisible();
     });
   });
 });

@@ -1,5 +1,4 @@
-import { InlineNotification } from '@carbon/react';
-import { useCommonTranslation } from '../../../i18n/hooks';
+import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 
 type ErrorNotificationProps = {
   title: string;
@@ -9,18 +8,16 @@ type ErrorNotificationProps = {
 export const ErrorNotification: React.FC<ErrorNotificationProps> = ({
   title,
   messages = [],
-}) => {
-  const { t } = useCommonTranslation();
-
-  return (
-    <InlineNotification
-      kind="error"
-      role="alert"
-      lowContrast
-      hideCloseButton
-      title={title}
-      subtitle={messages.join(' ')}
-      statusIconDescription={t('ErrorIconDescription')}
-    />
-  );
-};
+}) => (
+  <div role="alert">
+    <MessageStrip design="Negative" hideCloseButton>
+      {messages.length === 0 ? (
+        title
+      ) : (
+        <>
+          <strong>{title}</strong> <span>{messages.join(' ')}</span>
+        </>
+      )}
+    </MessageStrip>
+  </div>
+);

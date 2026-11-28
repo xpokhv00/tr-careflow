@@ -10,7 +10,7 @@ import {
 import { useState } from 'react';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
-import { TablePagination } from '../../../../shared/components/TablePagination/TablePagination';
+import { TablePagination } from '../../../../shared/carbon/TablePagination/TablePagination';
 import { clampPaging, getPageItems } from '../../../../shared/utils/paging';
 import type { Paging } from '../../../../shared/utils/paging';
 import { MigrationHistoryRow } from './MigrationHistoryRow';

@@ -1,6 +1,6 @@
 import { Button, ContentSwitcher, Stack, Switch } from '@carbon/react';
 import { useStatisticsTranslation } from '../../../../i18n/hooks';
-import { DateRangeField } from '../../../../shared/components/DateRangeField/DateRangeField';
+import { DateRangeField } from '../../../../shared/carbon/DateRangeField/DateRangeField';
 import {
   DEFAULT_STATISTICS_FILTERS,
   hasZahajeniFilter,

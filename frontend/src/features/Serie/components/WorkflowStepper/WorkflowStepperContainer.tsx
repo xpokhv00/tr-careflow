@@ -5,7 +5,7 @@ import { usePacientEditLock } from '../../../../api/pacientEditLock';
 import { useRecordSerieStage } from '../../../../api/serie';
 import type { SerieDetail, SerieWorkflowStage } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { useAuth } from '../../../Auth/AuthProvider';
 import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import { getRecordableStages } from '../../utils/workflowSteps';

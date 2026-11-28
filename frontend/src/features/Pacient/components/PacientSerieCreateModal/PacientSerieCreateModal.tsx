@@ -3,8 +3,8 @@ import { useState } from 'react';
 import type { PacientDetail } from '../../../../api/pacient';
 import type { CreateSerieRequest } from '../../../../api/serie';
 import { usePacientTranslation } from '../../../../i18n/hooks';
-import { DateField } from '../../../../shared/components/DateField/DateField';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { DateField } from '../../../../shared/carbon/DateField/DateField';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 
 type PacientSerieCreateModalProps = {
   pacient: Pick<PacientDetail, 'pacientID' | 'fullName'>;

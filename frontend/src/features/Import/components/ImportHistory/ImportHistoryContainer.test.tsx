@@ -1,4 +1,3 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -9,6 +8,11 @@ import {
 } from '../../../../test/mocks/import';
 import { mockPagedResult } from '../../../../test/mocks/paging';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getOptionNames,
+  selectOption,
+} from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { ImportHistoryContainer } from './ImportHistoryContainer';
 
 describe('ImportHistoryContainer', () => {
@@ -23,22 +27,22 @@ describe('ImportHistoryContainer', () => {
       }),
     ]);
 
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
     expect(await screen.findByText('Svoboda Petr')).toBeVisible();
-    expect(screen.getByRole('cell', { name: 'Zamítnuto' })).toBeVisible();
+    expect(screen.getByText('Zamítnuto')).toBeVisible();
     expect(onRequest).toHaveBeenCalledWith({
       query: { pageSize: '500' },
       body: undefined,
     });
   });
 
-  it('should offer every record state in the filter', () => {
+  it('should offer every record state in the filter and start with all of them', async () => {
     renderHistory([mockGetImportZaznamy()]);
 
-    expect(
-      within(screen.getByRole('combobox', { name: 'Stav' }))
-        .getAllByRole('option')
-        .map((option) => option.textContent)
-    ).toEqual([
+    const filter = await screen.findByRole('combobox', { name: 'Stav' });
+
+    expect(filter).toHaveTextContent('Vše');
+    expect(await getOptionNames(filter)).toEqual([
       'Vše',
       'Čeká na potvrzení',
       'Zpracováno',
@@ -74,13 +78,14 @@ describe('ImportHistoryContainer', () => {
       ]);
       await screen.findByText('Svoboda Petr');
 
-      await userEvent.selectOptions(
+      await selectOption(
         screen.getByRole('combobox', { name: 'Stav' }),
         'Chyba'
       );
 
       expect(await screen.findByText('Chybný Karel')).toBeVisible();
       expect(screen.getByText('patientId musí mít 10 číslic')).toBeVisible();
+      expect(screen.queryByText('Svoboda Petr')).not.toBeInTheDocument();
       expect(onRequest).toHaveBeenCalledWith({
         query: { stav: 'Chyba', pageSize: '500' },
         body: undefined,

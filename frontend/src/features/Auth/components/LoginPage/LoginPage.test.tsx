@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Navigate, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,6 +5,11 @@ import { sessionStore } from '../../../../api/session';
 import { mockDevLogin, mockGetDevUsers } from '../../../../test/mocks/auth';
 import { mockAuthSession, mockAuthUser } from '../../../../test/mocks/session';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getOptionNames,
+  selectOption,
+} from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { LoginPage } from './LoginPage';
 
 describe('LoginPage', () => {
@@ -21,8 +25,8 @@ describe('LoginPage', () => {
     });
 
     expect(
-      await screen.findByRole('option', { name: 'Dvořák Karel (lékař)' })
-    ).toBeVisible();
+      await getOptionNames(await findUserSelect('Novák Jan (fyzik)'))
+    ).toEqual(['Novák Jan (fyzik)', 'Dvořák Karel (lékař)']);
   });
 
   describe('when the user logs in', () => {
@@ -37,9 +41,9 @@ describe('LoginPage', () => {
         ],
       });
 
-      await userEvent.selectOptions(
-        await screen.findByRole('combobox', { name: 'Uživatel' }),
-        await screen.findByRole('option', { name: 'Dvořák Karel (lékař)' })
+      await selectOption(
+        await findUserSelect('Novák Jan (fyzik)'),
+        'Dvořák Karel (lékař)'
       );
       await userEvent.click(
         screen.getByRole('button', { name: 'Přihlásit se' })
@@ -61,7 +65,7 @@ describe('LoginPage', () => {
         mocks: [mockGetDevUsers({ result: users }), mockDevLogin()],
       });
 
-      await screen.findByRole('option', { name: 'Novák Jan (fyzik)' });
+      await findUserSelect('Novák Jan (fyzik)');
       await userEvent.click(
         screen.getByRole('button', { name: 'Přihlásit se' })
       );
@@ -104,13 +108,16 @@ describe('LoginPage', () => {
         ],
       });
 
-      await screen.findByRole('option', { name: 'Novák Jan (fyzik)' });
+      await findUserSelect('Novák Jan (fyzik)');
       await userEvent.click(
         screen.getByRole('button', { name: 'Přihlásit se' })
       );
 
       expect(await screen.findByText('Přihlášení se nezdařilo')).toBeVisible();
       expect(sessionStore.get()).toBeUndefined();
+      expect(
+        screen.getByRole('button', { name: 'Přihlásit se' })
+      ).toBeEnabled();
     });
   });
 });
@@ -128,3 +135,7 @@ const LoginRoutes: React.FC = () => (
     />
   </Routes>
 );
+
+function findUserSelect(selectedUser: string): Promise<HTMLElement> {
+  return screen.findByText(selectedUser, { selector: '[role="combobox"]' });
+}

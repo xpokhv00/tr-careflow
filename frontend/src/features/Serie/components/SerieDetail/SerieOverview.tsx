@@ -1,7 +1,7 @@
 import { Stack } from '@carbon/react';
 import type { SerieDetail } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { DefinitionList } from '../../../../shared/components/DefinitionList/DefinitionList';
+import { DefinitionList } from '../../../../shared/carbon/DefinitionList/DefinitionList';
 import { formatDate, formatLocalDateTime } from '../../../../shared/utils/date';
 
 type SerieOverviewProps = {

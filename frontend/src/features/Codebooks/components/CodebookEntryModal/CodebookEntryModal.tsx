@@ -8,7 +8,7 @@ import {
 } from '@carbon/react';
 import { useState } from 'react';
 import { useCodebooksTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { translateNumberInput } from '../../../../shared/utils/carbonTranslations';
 import {
   isCodebookFormValid,

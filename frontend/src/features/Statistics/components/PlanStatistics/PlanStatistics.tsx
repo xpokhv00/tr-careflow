@@ -4,7 +4,7 @@ import type {
   PlanStatisticsTyp,
 } from '../../../../api/statistics';
 import { useStatisticsTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { PlanStatisticsTable } from './PlanStatisticsTable';
 
 const SKELETON_COLUMN_COUNT = 6;

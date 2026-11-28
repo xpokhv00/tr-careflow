@@ -30,7 +30,7 @@ src/
   RT-CareFlow.Infrastructure/  EF Core, background services, file and e-mail adapters
   RT-CareFlow.Api/             ASP.NET Core API, SQL scripts, shipped legacy export
 tests/                         NUnit test projects, one per production project
-frontend/                      React + TypeScript + Carbon Design System (Vite)
+frontend/                      React + TypeScript + SAP UI5 Web Components (Vite)
 bruno/                         Bruno collection with a request for every endpoint
 migrations/                    SQL script that upgrades a step-4 database of the assignment in place
 openapi/                       OpenAPI documents of the API — the source of the frontend types

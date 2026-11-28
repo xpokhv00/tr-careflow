@@ -1,5 +1,5 @@
 import type { SerieListParams } from '../../../api/serie';
-import type { DateRange } from '../../../shared/components/DateRangeField/DateRangeField';
+import type { DateRange } from '../../../shared/carbon/DateRangeField/DateRangeField';
 
 export const DEFAULT_SERIE_FILTERS = {
   search: '',

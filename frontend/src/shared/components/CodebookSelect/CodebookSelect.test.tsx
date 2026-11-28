@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../test/renderWithProviders';
+import { getOptionNames, selectOption } from '../../../test/ui5/interactions';
+import { screen } from '../../../test/ui5/screen';
 import { CodebookSelect } from './CodebookSelect';
 
 describe('CodebookSelect', () => {
@@ -10,7 +10,7 @@ describe('CodebookSelect', () => {
     { value: 7, label: 'Prsa' },
   ];
 
-  it('should offer the empty choice followed by every option', () => {
+  it('should offer the empty choice followed by every option', async () => {
     renderWithProviders(
       <CodebookSelect
         id="lokalita"
@@ -23,11 +23,13 @@ describe('CodebookSelect', () => {
     );
 
     expect(
-      screen.getAllByRole('option').map((option) => option.textContent)
+      await getOptionNames(
+        await screen.findByRole('combobox', { name: 'Lokalita' })
+      )
     ).toEqual(['— žádná —', 'Prostata', 'Prsa']);
   });
 
-  it('should show the option of the current value as selected', () => {
+  it('should show the option of the current value as selected', async () => {
     renderWithProviders(
       <CodebookSelect
         id="lokalita"
@@ -39,7 +41,26 @@ describe('CodebookSelect', () => {
       />
     );
 
-    expect(screen.getByRole('combobox', { name: 'Lokalita' })).toHaveValue('7');
+    expect(
+      await screen.findByRole('combobox', { name: 'Lokalita' })
+    ).toHaveTextContent('Prsa');
+  });
+
+  it('should show the empty choice when there is no value', async () => {
+    renderWithProviders(
+      <CodebookSelect
+        id="lokalita"
+        labelText="Lokalita"
+        emptyText="— žádná —"
+        options={options}
+        value={undefined}
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(
+      await screen.findByRole('combobox', { name: 'Lokalita' })
+    ).toHaveTextContent('— žádná —');
   });
 
   describe('when the user picks an option', () => {
@@ -56,8 +77,8 @@ describe('CodebookSelect', () => {
         />
       );
 
-      await userEvent.selectOptions(
-        screen.getByRole('combobox', { name: 'Lokalita' }),
+      await selectOption(
+        await screen.findByRole('combobox', { name: 'Lokalita' }),
         'Prsa'
       );
 
@@ -79,8 +100,8 @@ describe('CodebookSelect', () => {
         />
       );
 
-      await userEvent.selectOptions(
-        screen.getByRole('combobox', { name: 'Lokalita' }),
+      await selectOption(
+        await screen.findByRole('combobox', { name: 'Lokalita' }),
         '— žádná —'
       );
 
@@ -88,7 +109,26 @@ describe('CodebookSelect', () => {
     });
   });
 
-  it('should show the value without offering a change when it is read-only', () => {
+  it('should name the select by its label when the label is hidden', async () => {
+    renderWithProviders(
+      <CodebookSelect
+        id="lokalita"
+        labelText="Lokalita"
+        emptyText="— žádná —"
+        options={options}
+        value={7}
+        hideLabel
+        onChange={vi.fn()}
+      />
+    );
+
+    expect(
+      await screen.findByRole('combobox', { name: 'Lokalita' })
+    ).toHaveTextContent('Prsa');
+    expect(screen.queryByText('Lokalita')).not.toBeInTheDocument();
+  });
+
+  it('should show the value without offering a change when it is read-only', async () => {
     renderWithProviders(
       <CodebookSelect
         id="lokalita"
@@ -101,10 +141,27 @@ describe('CodebookSelect', () => {
       />
     );
 
-    expect(screen.getByRole('combobox', { name: 'Lokalita' })).toHaveValue('7');
-    expect(screen.getByRole('combobox', { name: 'Lokalita' })).toHaveAttribute(
-      'aria-readonly',
-      'true'
+    const select = await screen.findByRole('combobox', { name: 'Lokalita' });
+
+    expect(select).toHaveTextContent('Prsa');
+    expect(select).toHaveAttribute('aria-readonly', 'true');
+  });
+
+  it('should not offer a change while it is disabled', async () => {
+    renderWithProviders(
+      <CodebookSelect
+        id="lokalita"
+        labelText="Lokalita"
+        emptyText="— žádná —"
+        options={options}
+        value={7}
+        disabled
+        onChange={vi.fn()}
+      />
     );
+
+    expect(
+      await screen.findByRole('combobox', { name: 'Lokalita' })
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 });

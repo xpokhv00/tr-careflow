@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,6 +8,7 @@ import {
 } from '../../../../test/mocks/import';
 import { mockPagedResult } from '../../../../test/mocks/paging';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { screen } from '../../../../test/ui5/screen';
 import { ImportBatchesContainer } from './ImportBatchesContainer';
 
 describe('ImportBatchesContainer', () => {
@@ -26,9 +26,17 @@ describe('ImportBatchesContainer', () => {
       mockGetImportDavky({ result: mockPagedResult([failed]), onRequest }),
     ]);
 
-    expect(screen.getByText('Automatické načítání CSV')).toBeVisible();
+    expect(
+      screen.getByText(
+        'CSV soubory ze sdílené složky se načítají automaticky. Úspěšně načtený soubor se archivuje, soubor s chybou zůstane ve složce — po opravě se načte znovu, nebo použijte „Načíst znovu“.'
+      )
+    ).toBeVisible();
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
     expect(await screen.findByText('pacienti.csv')).toBeVisible();
     expect(screen.getByText('Soubor nemá hlavičku')).toBeVisible();
+    expect(
+      screen.queryByRole('status', { name: 'Načítání…' })
+    ).not.toBeInTheDocument();
     expect(onRequest).toHaveBeenCalledWith({
       query: { pageSize: '200' },
       body: undefined,
@@ -65,7 +73,11 @@ describe('ImportBatchesContainer', () => {
           'Soubor bude znovu načten při příští kontrole složky.'
         )
       ).toBeVisible();
-      expect(screen.getByText('Naplánováno opakované načtení')).toBeVisible();
+      expect(
+        await screen.findByText(
+          'Soubor nemá hlavičku — Naplánováno opakované načtení'
+        )
+      ).toBeVisible();
       expect(onRequest).toHaveBeenCalledOnce();
     });
 

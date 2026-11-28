@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from '@carbon/icons-react';
 import { IconButton } from '@carbon/react';
 import { useLuDashboardTranslation } from '../../../../i18n/hooks';
-import { DateField } from '../../../../shared/components/DateField/DateField';
+import { DateField } from '../../../../shared/carbon/DateField/DateField';
 import {
   getNextDashboardDate,
   getPreviousDashboardDate,

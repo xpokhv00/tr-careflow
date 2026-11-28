@@ -1,8 +1,11 @@
-import { Checkmark, Close, Renew } from '@carbon/icons-react';
-import { Button } from '@carbon/react';
+import acceptIcon from '@ui5/webcomponents-icons/dist/accept.js';
+import declineIcon from '@ui5/webcomponents-icons/dist/decline.js';
+import refreshIcon from '@ui5/webcomponents-icons/dist/refresh.js';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import { useImportTranslation } from '../../../../i18n/hooks';
+import { SPACE } from '../../../../shared/utils/space';
 import type { ImportActionKind } from '../../hooks/useImportAction';
-import styles from './PendingImports.module.scss';
 
 type PendingImportsActionsProps = {
   selectedCount: number;
@@ -23,27 +26,34 @@ export const PendingImportsActions: React.FC<PendingImportsActionsProps> = ({
   const isDisabled = selectedCount === 0 || pendingAction !== undefined;
 
   return (
-    <div
-      className={styles.actions}
+    <FlexBox
+      alignItems="Center"
+      wrap="Wrap"
+      gap={SPACE.tiny}
       role="group"
       aria-label={t('PendingActions')}
     >
-      <Button renderIcon={Checkmark} disabled={isDisabled} onClick={onConfirm}>
+      <Button
+        design="Emphasized"
+        icon={acceptIcon}
+        disabled={isDisabled}
+        onClick={onConfirm}
+      >
         {pendingAction === 'zpracovat'
           ? t('Processing')
           : t('ConfirmSelected', { count: selectedCount })}
       </Button>
       <Button
-        kind="danger--tertiary"
-        renderIcon={Close}
+        design="Negative"
+        icon={declineIcon}
         disabled={isDisabled}
         onClick={onReject}
       >
         {pendingAction === 'zamitnout' ? t('Processing') : t('RejectSelected')}
       </Button>
-      <Button kind="ghost" renderIcon={Renew} onClick={onRefresh}>
+      <Button design="Transparent" icon={refreshIcon} onClick={onRefresh}>
         {t('Refresh')}
       </Button>
-    </div>
+    </FlexBox>
   );
 };

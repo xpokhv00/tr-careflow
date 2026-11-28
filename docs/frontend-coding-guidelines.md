@@ -10,12 +10,15 @@ and `npm run format:check`. A rule that no tool can check is still a rule.
 To propose a new practice or change one, open a dedicated change that touches only this document.
 Do not mix a guideline change with a code change.
 
-**Reference implementation:** `frontend/src/features/Serie`. When in doubt, do what Serie does.
+**Reference implementation:** `frontend/src/features/Import` (with `src/app/AppShell` and
+`src/shared/components`). When in doubt, do what Import does. The features that still use Carbon are
+listed in [chapter 4](#4-ui5-web-components-and-styling); they follow every rule here except the
+choice of the component library.
 
 - [1. Architecture](#1-architecture)
 - [2. TypeScript](#2-typescript)
 - [3. React](#3-react)
-- [4. Carbon and styling](#4-carbon-and-styling)
+- [4. UI5 Web Components and styling](#4-ui5-web-components-and-styling)
 - [5. API layer](#5-api-layer)
 - [6. Internationalization (i18n)](#6-internationalization-i18n)
 - [7. Unit tests](#7-unit-tests)
@@ -28,19 +31,21 @@ Do not mix a guideline change with a code change.
 
 ### Stack
 
-React 18, TypeScript (strict), Vite, Carbon Design System (`@carbon/react`, `@carbon/icons-react`,
-`@carbon/charts-react`), TanStack Query, axios, React Router, react-i18next, date-fns, Vitest + Testing
-Library + MSW.
+React 18, TypeScript (strict), Vite, SAP UI5 Web Components for React (`@ui5/webcomponents-react`,
+`@ui5/webcomponents`, `@ui5/webcomponents-fiori`, `@ui5/webcomponents-icons`,
+`@ui5/webcomponents-react-charts`), TanStack Query, axios, React Router, react-i18next, date-fns,
+Vitest + Testing Library + MSW. Carbon (`@carbon/react`) is still installed for the features that are
+not converted to UI5 yet.
 
 ### Folder structure
 
 ```
 frontend/src/
-  main.tsx              entry point (loads global styles, renders <App />)
+  main.tsx              entry point (waits for the UI5 texts, renders <App />)
   App.tsx               providers + routes
   routes.ts             route paths and path builders
-  index.scss            global Carbon styles (the only global stylesheet)
-  app/                  application shell: providers, route table, header, side navigation
+  index.scss            global styles: page height, Carbon until the migration is finished
+  app/                  providers, UI5 configuration, route table, shell bar, side navigation
   api/                  axios client, session store, one module per backend resource
   i18n/                 i18next setup, namespace hooks, locales/cs/<namespace>.json
   features/
@@ -51,9 +56,12 @@ frontend/src/
       utils/                  pure functions (mapping, validation, derived values)
       test/mocks/             feature-level mock data and mock sets
   shared/
-    components/<Unit>/  generic presentational components built from Carbon
-    utils/              generic pure functions (dates, search, Carbon label translations)
+    components/<Unit>/  generic presentational components built from UI5
+    hooks/              generic hooks without server data (useMediaQuery)
+    utils/              generic pure functions (dates, search, comparing, spacing constants)
+    carbon/<Unit>/      Carbon versions of the shared components, until the migration is finished
   test/                 test setup, real-provider render helpers, API mock factories
+    ui5/                queries and interactions for UI5 components in tests
 ```
 
 ### Layers
@@ -98,31 +106,31 @@ types, then the single `describe`, then render helpers and helper components.
 :x: Don't:
 
 ```tsx
-import { Tag } from '@carbon/react';
+import { StatusIndicator } from '../../../../shared/components/StatusIndicator/StatusIndicator';
 
-function getWorkflowTagType(workflow: Workflow): 'green' | 'red' | 'gray' {
+function getStatusKind(stav: ImportDavkaStav): StatusKind {
   // helper before the component it serves
 }
 
-type WorkflowTagProps = { workflow: Workflow };
+type ImportDavkaStavStatusProps = { stav: ImportDavkaStav };
 
-export const WorkflowTag: React.FC<WorkflowTagProps> = ({ workflow }) => {
+export const ImportDavkaStavStatus: React.FC<ImportDavkaStavStatusProps> = ({ stav }) => {
   // ...
 };
 ```
 
-:white_check_mark: Do (`features/Serie/components/SerieList/SerieStatusCells.tsx`):
+:white_check_mark: Do (`features/Import/components/ImportBatches/ImportDavkaStavStatus.tsx`):
 
 ```tsx
-import { Tag } from '@carbon/react';
+import { StatusIndicator } from '../../../../shared/components/StatusIndicator/StatusIndicator';
 
-type WorkflowTagProps = { workflow: Workflow };
+type ImportDavkaStavStatusProps = { stav: ImportDavkaStav };
 
-export const WorkflowTag: React.FC<WorkflowTagProps> = ({ workflow }) => {
+export const ImportDavkaStavStatus: React.FC<ImportDavkaStavStatusProps> = ({ stav }) => {
   // ...
 };
 
-function getWorkflowTagType(workflow: Workflow): 'green' | 'red' | 'gray' {
+function getStatusKind(stav: ImportDavkaStav): StatusKind {
   // ...
 }
 ```
@@ -267,7 +275,8 @@ const paging: SeriePaging = { page: 1, pageSize: 20 };
 
 `any` switches type checking off for everything it touches; use a precise type, a generic or
 `unknown` with a type guard (`src/api/apiError.ts`). Every function and hook declares its return type.
-Components are typed as `React.FC<Props>`.
+Components are typed as `React.FC<Props>`; a generic component, which `React.FC` cannot express, is an
+arrow function with typed props and the return type `React.ReactElement` (`shared/components/DataTable`).
 
 ### Use proper camelCase/PascalCase
 
@@ -288,7 +297,7 @@ Field names that come from the backend keep the spelling of the backend (`serieI
 - Feature folders: PascalCase — `features/LegacyMigration/`.
 - Everything else (hooks, utilities, mocks, styles of utilities): camelCase — `useSerieStatusAction.ts`,
   `serieFilters.ts`, `test/mocks/serieForm.ts`.
-- A style file is named after its component: `SerieList.module.scss`.
+- A style file is named after its component: `AppShell.module.css`.
 
 ### Use SCREAMING_SNAKE_CASE for global constants and `as const` for constant objects
 
@@ -409,9 +418,10 @@ setPaging((current) => ({ ...current, page: FIRST_PAGE }));
 :white_check_mark: Do (`shared/components/DateRangeField/DateRangeField.tsx`):
 
 ```ts
-// DatePicker re-applies `value` whenever its identity changes, which would
-// discard a half-selected range on every render of the parent.
-const pickerValue = useMemo(() => [formatDate(from) ?? '', formatDate(to) ?? ''], [from, to]);
+// The `valid` flag of the change event cannot be used: for typed text the
+// picker checks it against the value format instead of the display format.
+// The value itself arrives converted to ISO dates whenever it was understood.
+function toDateRange(pickerValue: string): DateRange | undefined {
 ```
 
 ---
@@ -422,7 +432,7 @@ const pickerValue = useMemo(() => [formatDate(from) ?? '', formatDate(to) ?? '']
 
 A **container** knows how things work: it calls API hooks, owns state, handles navigation and decides
 what happens on an event. A **presentational (dumb) component** knows how things look: it receives
-props and renders Carbon components. It never fetches, never navigates on its own and holds only
+props and renders UI5 components. It never fetches, never navigates on its own and holds only
 state that is purely visual or a not-yet-submitted form draft.
 
 - Containers are named `<Unit>Container.tsx`; the presentational component is `<Unit>.tsx`.
@@ -434,55 +444,66 @@ state that is purely visual or a not-yet-submitted form draft.
 :x: Don't:
 
 ```tsx
-export const SerieEditModal: React.FC<{ serieId: number }> = ({ serieId }) => {
-  const serie = useSerieDetail(serieId); // a dialog that fetches and saves by itself
-  const updateSerie = useUpdateSerie();
-  // 200 lines of form markup
+export const PendingImports: React.FC = () => {
+  const pending = useImportList('Prijato'); // a table that fetches and saves by itself
+  const zpracovat = useZpracovatImport();
+  // 200 lines of table and dialog markup
 };
 ```
 
-:white_check_mark: Do (`features/Serie/components/SerieEditModal/`):
+:white_check_mark: Do (`features/Import/components/PendingImports/`):
 
 ```tsx
-// SerieEditModalContainer.tsx — how it works
-export const SerieEditModalContainer: React.FC<Props> = ({ serie, onClose }) => {
-  const fyzici = useUzivatele('Fyzik');
-  const lekari = useUzivatele('Lekar');
-  const updateSerie = useUpdateSerie();
+// PendingImportsContainer.tsx — how it works
+export const PendingImportsContainer: React.FC = () => {
+  const navigate = useNavigate();
+  const pending = useImportList('Prijato');
+  const refreshImports = useRefreshImports();
+  const action = useImportAction();
 
   return (
-    <SerieEditModal
-      serie={serie}
-      fyzici={fyzici.data ?? []}
-      lekari={lekari.data ?? []}
-      isSaving={updateSerie.isPending}
-      errorMessages={updateSerie.isError ? getApiErrorMessages(updateSerie.error) : undefined}
-      onSubmit={(request) =>
-        updateSerie.mutate({ serieId: serie.serieID, request }, { onSuccess: onClose })
-      }
-      onClose={onClose}
-    />
+    <>
+      <PendingImports
+        result={pending.data}
+        hasLoadError={pending.isError}
+        pendingAction={action.pendingKind}
+        actionErrorMessages={action.errorMessages}
+        onConfirm={(zaznamy) => action.run('zpracovat', zaznamy)}
+        onReject={(zaznamy) => action.run('zamitnout', zaznamy)}
+        onRefresh={() => void refreshImports()}
+      />
+      {action.result && (
+        <ImportResultModal
+          result={action.result}
+          onOpenSerie={(serieId) => {
+            action.closeResult();
+            void navigate(getSerieDetailPath(serieId));
+          }}
+          onClose={action.closeResult}
+        />
+      )}
+    </>
   );
 };
 
-// SerieEditModal.tsx — how it looks: props in, Carbon markup out
+// PendingImports.tsx, PendingImportsTable.tsx — how it looks: props in, UI5 markup out
 ```
 
 ### Keep components small
 
 No 300-line components. When a component grows past roughly 150 lines or a JSX block needs a comment
-to be understood, extract a part of it into its own component (`SerieTable` → `SerieTableToolbar`,
-`SerieTableRow`, `SerieStatusCells`). Extract real components — not functions that return JSX
+to be understood, extract a part of it into its own component (`PendingImportsTable` →
+`PendingImportsActions`, `ImportPreviewTag`). Extract real components — not functions that return JSX
 snippets.
 
 :x: Don't:
 
 ```tsx
 export const SerieDetail: React.FC<Props> = ({ serie }) => (
-  <Stack gap={8}>
+  <FlexBox direction="Column" gap={SPACE.small}>
     {renderHeader(serie)}
     {renderAudit(serie)}
-  </Stack>
+  </FlexBox>
 );
 
 function renderAudit(serie: SerieDetail): React.ReactElement {
@@ -494,10 +515,10 @@ function renderAudit(serie: SerieDetail): React.ReactElement {
 
 ```tsx
 export const SerieDetail: React.FC<Props> = ({ serie }) => (
-  <Stack gap={8}>
+  <FlexBox direction="Column" gap={SPACE.small}>
     <SerieDetailHeader serie={serie} />
     <SerieAudit serie={serie} />
-  </Stack>
+  </FlexBox>
 );
 ```
 
@@ -531,7 +552,7 @@ useEffect(() => {
 
 ```tsx
 // the row renders the query data; the mutation updates the cache optimistically
-<Checkbox checked={kurz.naplanovano} onChange={(_event, { checked }) => onChange({ naplanovano: checked })} />;
+<CheckBox checked={kurz.naplanovano} onChange={(event) => onChange({ naplanovano: event.target.checked })} />;
 
 // the reaction to a user action lives in the handler
 createSerie.mutate(request, { onSuccess: onCreated });
@@ -548,7 +569,7 @@ createSerie.mutate(request, { onSuccess: onCreated });
 ### Minimize `useMemo` and `useCallback`
 
 Memoize only for a real need: an expensive computation over thousands of items, or a reference that
-must stay stable for a third-party component or a `memo()` child. Otherwise the bookkeeping costs more
+must stay stable for a third-party component (the `columns` of a `DataTable`) or a `memo()` child. Otherwise the bookkeeping costs more
 than the recomputation and the code gets harder to read. A memoization that is needed gets a comment
 saying why.
 
@@ -564,7 +585,7 @@ const handleClose = useCallback(() => setIsCreateOpen(false), []);
 ```tsx
 const canSave = name.trim() !== '';
 
-<Modal onRequestClose={() => setIsCreateOpen(false)} />;
+<Dialog open onClose={() => setIsCreateOpen(false)} />;
 ```
 
 ### Hoist constants and pure functions out of components
@@ -596,8 +617,8 @@ function toSortableRow(serie: SerieListItem): SortableRow {
 }
 ```
 
-Values that depend on `t` (table headers, option labels) are built inside the component — that is
-fine.
+Values that depend on `t` (option labels, the columns of a table) are built inside the component —
+that is fine.
 
 ### Destructure component properties
 
@@ -649,30 +670,60 @@ the session and `RequireAuth` sends the user to the login page.
 
 ---
 
-## 4. Carbon and styling
+## 4. UI5 Web Components and styling
 
-### Build the UI from Carbon components
+The UI is built with SAP UI5 Web Components for React: `@ui5/webcomponents-react` (React wrappers and
+the React-only components `AnalyticalTable`, `ObjectStatus`, `FlexBox`, `SplitterLayout`…),
+`@ui5/webcomponents` and `@ui5/webcomponents-fiori` (the web components behind the wrappers),
+`@ui5/webcomponents-icons` and `@ui5/webcomponents-react-charts`. All of them have the same exact
+version.
 
-Use the components and layout primitives of `@carbon/react`: UI Shell (`Header`, `SideNav`), `Grid`,
-`Stack`, `DataTable` (toolbar, search, sorting) with `Pagination`, `Modal`, `Tag`, `ProgressIndicator`,
-`InlineNotification`, `DatePicker`, `ComboBox`, `Select`, `Tile`, `Tabs`, `Accordion`,
-`DataTableSkeleton`, `SkeletonText`, `InlineLoading`, icons from `@carbon/icons-react`, charts from
-`@carbon/charts-react`.
+> **Migration in progress.** The app shell, `shared/components`, `features/Auth` and `features/Import`
+> are converted. `Serie`, `Pacient`, `Codebooks`, `Statistics`, `LuDashboard` and `LegacyMigration` still
+> use Carbon (`@carbon/react`) and the legacy components in `src/shared/carbon`. Write new code with UI5
+> only; ESLint forbids Carbon in every converted folder (`UI5_FOLDERS` in `eslint.config.mjs`). See
+> [Convert a feature from Carbon to UI5](#convert-a-feature-from-carbon-to-ui5).
 
-Do not write your own presentational components (buttons, badges, cards, tables, dialogs). A component
-in `shared/components` is allowed when it **composes** Carbon components for a need that repeats —
-check there first:
+### Build the UI from UI5 components
+
+Do not write your own presentational components (buttons, badges, cards, tables, dialogs). Pick the
+UI5 component for the job:
+
+| Job                                   | Component                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------- |
+| Application frame                     | `ShellBar`, `ShellBarItem` (`app/AppShell`)                                  |
+| Page with a title                     | `PageLayout` (`DynamicPage` + `DynamicPageTitle`)                            |
+| Row or column of things, gaps         | `FlexBox` with `gap={SPACE.tiny}` (`shared/utils/space.ts`)                  |
+| Form with labels                      | `Form`, `FormItem`, `Label`; a single field: `Label` above the field         |
+| Text                                  | `Title` (headings), `Text`, `Label`                                          |
+| Button                                | `Button` — `design="Emphasized"` (primary), `"Negative"`, `"Transparent"`    |
+| Text and number input                 | `Input`, `TextArea`, `CheckBox`                                              |
+| Choice from a list                    | `Select` + `Option`; `SegmentedButton` for two or three views                |
+| Date                                  | `DateField`, `DateRangeField` (`DatePicker`, `DateRangePicker`)              |
+| Table                                 | `DataTable` (`AnalyticalTable`)                                              |
+| Tabs                                  | `TabContainer` + `Tab`                                                       |
+| Dialog                                | `Dialog` with `headerText` and a `Bar design="Footer"` in `footer`           |
+| Status of a record                    | `StatusIndicator` (`ObjectStatus`); a category or a label: `Tag`             |
+| Message on the page                   | `MessageStrip`; errors: `ErrorNotification`                                  |
+| Loading                               | `LoadingIndicator` (`BusyIndicator`)                                         |
+| Detail of an object                   | `ObjectPage`, `ObjectPageSection`, `ObjectPageTitle`                         |
+| Chart                                 | `@ui5/webcomponents-react-charts`                                            |
+
+A component in `shared/components` is allowed when it **composes** UI5 components for a need that
+repeats — check there first:
 
 | Need                                         | Use                                        |
 | -------------------------------------------- | ------------------------------------------ |
+| Padded page with a title, subtitle, actions  | `PageLayout`                               |
+| List with a detail pane and a draggable divider | `MasterDetailLayout`                    |
+| Typed, sortable, selectable table            | `DataTable`                                |
+| Table pagination with Czech texts            | `TablePagination`                          |
 | Date input with ISO value                    | `DateField`, `DateRangeField`              |
 | Select of a codebook entry (id or nothing)   | `CodebookSelect`                           |
 | Label–value list                             | `DefinitionList`                           |
 | Error message, optionally with API messages  | `ErrorNotification`                        |
-| Status with a semantic icon                  | `StatusIndicator`                          |
-| Table pagination with Czech texts            | `TablePagination`                          |
-| List with a detail pane next to it           | `MasterDetailLayout`                       |
-| Padded page with a title                     | `PageLayout`                               |
+| Status with a semantic colour and icon       | `StatusIndicator`                          |
+| "Data is loading"                            | `LoadingIndicator`                         |
 
 :x: Don't:
 
@@ -684,24 +735,126 @@ check there first:
 :white_check_mark: Do:
 
 ```tsx
-<Tag type="green">{t('StatusActive')}</Tag>
-<DataTable rows={rows} headers={headers} isSortable>…</DataTable>
+<Tag colorScheme="8" hideStateIcon>{t('StatusActive')}</Tag>
+<DataTable ariaLabel={t('HistoryTitle')} columns={columns} rows={zaznamy} … />
 ```
 
-### Adjust Carbon through its props, not through CSS
+### Import each component from its own entry point
 
-Use the API of the component (`kind`, `size`, `type`, `hideLabel`, `gap`, …) to change how it looks.
-Do not override Carbon class names from a feature. The only global overrides live in `src/index.scss`,
-each with a comment explaining why it is needed.
+The root of `@ui5/webcomponents-react` loads and registers every component of the library, which makes
+the bundle and every test file slow. ESLint forbids it. Icons are imported by name — the import
+registers the icon and its default export is the name to pass on.
 
-### Where layout CSS is unavoidable, use a co-located SCSS module with Carbon tokens
+:x: Don't:
 
-- One small `<Component>.module.scss` next to the component, for **layout only** (padding of a pane,
-  a wrapping flex row, a grid of two panes, truncation).
-- Use Carbon tokens: `@use '@carbon/react/scss/spacing'`, `…/theme`, `…/type`, `…/breakpoint`.
-- No inline `style={{…}}` (ESLint forbids the `style` prop), no hard-coded colors, no pixel font
-  sizes, no global class names.
-- Use logical properties (`inline-size`, `padding-block-start`, `margin-inline-start`).
+```tsx
+import { Button, Dialog } from '@ui5/webcomponents-react';
+
+<Button icon="refresh">{t('Refresh')}</Button>; // the icon was never registered: nothing is shown
+```
+
+:white_check_mark: Do:
+
+```tsx
+import refreshIcon from '@ui5/webcomponents-icons/dist/refresh.js';
+import { Button } from '@ui5/webcomponents-react/Button';
+import type { ButtonPropTypes } from '@ui5/webcomponents-react/Button';
+
+<Button icon={refreshIcon}>{t('Refresh')}</Button>;
+```
+
+### Read events from `detail`, keep fields controlled
+
+UI5 components are custom elements. Their events are `CustomEvent`s whose data is in `event.detail`
+(or on `event.target`), their values are strings, and they change their own value before the event is
+fired — so always pass the value back through props. Take the names from the typings of the component
+(`…PropTypes`), not from memory.
+
+| Component                       | Event      | Value                                                        |
+| ------------------------------- | ---------- | ------------------------------------------------------------ |
+| `Input`, `TextArea`             | `onInput`  | `event.target.value` (every keystroke); `onChange` on leaving |
+| `CheckBox`                      | `onChange` | `event.target.checked`                                       |
+| `Select`                        | `onChange` | `event.detail.selectedOption.value` (`value` is controlled)  |
+| `DatePicker`                    | `onChange` | `event.detail.value` in `valueFormat`, `event.detail.valid`  |
+| `TabContainer`                  | `onTabSelect` | `event.detail.tabIndex`                                   |
+| `Dialog`                        | `onClose`  | fired for Escape too; `onBeforeClose` can prevent closing    |
+| `DataTable`                     | `onSelectionChange(rowIds)`, `onRowClick(row)` | typed rows, not events   |
+
+```tsx
+<Select
+  id={STAV_FILTER_ID}
+  value={stav ?? ALL_STAVY_VALUE}
+  onChange={({ detail }) =>
+    onStavChange(parseImportStav(detail.selectedOption.value ?? ALL_STAVY_VALUE))
+  }
+>
+  <Option value={ALL_STAVY_VALUE}>{t('FilterStavAll')}</Option>
+</Select>
+```
+
+A field gets its name from a `Label` with `for` pointing at the `id` of the field, or from
+`accessibleName` when there is no visible label. Content for a named slot is passed through the prop of
+that name (`footer`, `titleArea`, `startButton`) or, for several children, with the `slot` attribute.
+
+### Tables are `DataTable`s
+
+`shared/components/DataTable` wraps `AnalyticalTable` and is the only place that touches its untyped
+rows. A column says how to get its value (used for sorting, by the Czech alphabet) and optionally how
+to render the cell; selection and row clicks are reported with typed arguments.
+
+```tsx
+// DataTable needs the same `columns` array on every render.
+const columns = useMemo<Array<DataTableColumn<ImportZaznam>>>(
+  () => [
+    { id: 'pacient', header: t('ColumnPacient'), getValue: formatPacientName, minWidth: 170 },
+    {
+      id: 'ctSim',
+      header: t('ColumnCtSim'),
+      getValue: (zaznam) => zaznam.ctSimDatum, // sorts by the ISO date
+      renderCell: (zaznam) => formatDate(zaznam.ctSimDatum) ?? t('NoValue'),
+      width: 110,
+    },
+  ],
+  [t]
+);
+
+<DataTable
+  ariaLabel={t('PendingTitle')}
+  columns={columns}
+  rows={zaznamy}
+  getRowId={getImportZaznamId}
+  emptyText={t('NoPendingRecords')}
+  selectedRowIds={selectedIds}
+  onSelectionChange={setSelectedIds}
+/>;
+```
+
+`AnalyticalTable` resets its state whenever `columns`, `rows` or `getRowId` is a new object: memoize
+the columns (this is one of the justified `useMemo`s), take `rows` straight from the query and define
+`getRowId` outside the component. Column widths are numbers of pixels, as the table requires.
+
+### Adjust UI5 through its props, not through CSS
+
+Use the API of the component (`design`, `level`, `size`, `colorScheme`, `hideCloseButton`, `layout`…)
+to change how it looks. The inside of a web component lives in a shadow root that page CSS cannot
+reach; do not work around it with `::part()` or by overriding UI5 class names.
+
+### Where layout CSS is unavoidable, use a co-located CSS module with the theme variables
+
+- One small `<Component>.module.css` next to the component, for **layout only** (padding of a pane, the
+  width of a card, a border between two areas). Plain CSS — no Sass: every value comes from a CSS
+  variable of the theme, so there is nothing a preprocessor would add.
+- Colours, fonts, spacing and borders come from the UI5 theme variables: `--sapBackgroundColor`,
+  `--sapTextColor`, `--sapList_BorderColor`, `--sapFontFamily`, `--sapFontSize`,
+  `--sapContent_Space_Tiny` (0.5 rem), `--sapContent_Space_S` (1 rem), `--sapContent_Space_M` (2 rem),
+  `--sapList_BorderWidth`, `--sapContent_Shadow1`… Derive a missing step with `calc()`.
+- Gaps between children are a `gap` of `FlexBox` with a constant of `shared/utils/space.ts`, not CSS.
+- No inline `style={{…}}` (ESLint forbids the `style` prop), no hard-coded colours, no pixel sizes, no
+  global class names. The width of an own container is written in `rem`.
+- A media query cannot read a CSS variable. Use the breakpoints of UI5 as they are: `600px` (M),
+  `1024px` (L), `1440px` (XL). In TypeScript they are in `shared/utils/mediaQueries.ts`, read with
+  `useMediaQuery`.
+- Use logical properties (`inline-size`, `padding-block-start`, `border-inline-end`).
 
 :x: Don't:
 
@@ -709,33 +862,60 @@ each with a comment explaining why it is needed.
 <div style={{ display: 'flex', gap: 8, borderRight: '1px solid #e0e0e0' }}>
 ```
 
-:white_check_mark: Do (`shared/components/MasterDetailLayout/MasterDetailLayout.module.scss`):
+:white_check_mark: Do (`app/AppShell/AppShell.module.css`):
 
-```scss
-@use '@carbon/react/scss/breakpoint' as *;
-@use '@carbon/react/scss/theme' as *;
+```css
+.nav {
+  padding-block-start: var(--sapContent_Space_Tiny);
+  border-inline-end: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
+  background: var(--sapBackgroundColor);
+}
 
-.withDetail {
-  @include breakpoint(lg) {
-    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
-
-    .detail {
-      border-inline-start: 1px solid $border-subtle;
-    }
+@media (min-width: 600px) {
+  .menuButton {
+    display: none;
   }
 }
 ```
 
+### Theme, language and texts of UI5
+
+- `ThemeProvider` wraps the application (`app/AppProviders.tsx`); the theme is the default one,
+  `sap_horizon`. Text outside a UI5 component gets the font of the theme from the shell
+  (`font-family: var(--sapFontFamily)`).
+- `app/configureUi5.ts` imports the UI5 assets (texts, locale data, themes) and sets the UI5 language
+  to Czech. `main.tsx` renders only after its `ui5Ready` promise — a component that mounts while UI5 is
+  still switching the language fails to render.
+- The texts that UI5 components bring with them (calendar, "sort ascending", "select all", message
+  strip announcements) are therefore Czech already. Do not translate them by hand. Give a component
+  your own text only where its built-in one does not fit, as `StatusIndicator` does with
+  `stateAnnouncementText`.
+- Dates are shown as `dd.MM.yyyy` and exchanged as ISO: pass `valueFormat={ISO_DATE_FORMAT}` and
+  `displayFormat={DISPLAY_DATE_FORMAT}` (`shared/utils/date.ts`) — `DateField` does it for you.
+
 ### Show every state
 
-A container renders something meaningful for each state of its data: loading (`DataTableSkeleton`,
-`SkeletonText`), error (`ErrorNotification`), empty (a text such as `NoSerieFound`) and success. A
-mutation shows progress (`loadingStatus` of `Modal`, `InlineLoading`) and its failure.
+A container renders something meaningful for each state of its data: loading (`LoadingIndicator`),
+error (`ErrorNotification`), empty (`emptyText` of `DataTable`, or a `MessageStrip`) and success. A
+mutation shows progress (the text of its button changes and the button is disabled) and its failure.
 
-### Mount a `Modal` only while it is open
+### Mount a `Dialog` only while it is open
 
-`{isOpen && <SerieCreateModalContainer … />}` with `open` set on the `Modal`. The dialog and its data
-hooks exist only when needed and its form state is fresh every time.
+`{isOpen && <SerieCreateModalContainer … />}` with `open` set on the `Dialog`. The dialog and its data
+hooks exist only when needed and its form state is fresh every time. Close it from `onClose`, which
+UI5 also fires for the Escape key.
+
+### Carbon during the migration
+
+Until the last feature is converted both libraries are installed:
+
+- `src/shared/carbon/` holds the Carbon versions of the shared components, used only by the features
+  that are not converted yet. Never import it from a converted folder.
+- `src/index.scss` loads the Carbon styles into the cascade layer `carbon`, below the layer of UI5.
+  Without it the reset of Carbon would override the styles of UI5's React components.
+- The last conversion removes `@carbon/*`, `sass`, `src/shared/carbon`,
+  `shared/utils/carbonTranslations.ts`, `src/index.scss`, the Carbon chunk groups of `vite.config.ts`
+  and the `UI5_FOLDERS` list of `eslint.config.mjs`.
 
 ---
 
@@ -808,7 +988,8 @@ key is a compile error.
 
 ```tsx
 <Button>Nová série</Button>
-<TextInput labelText="Název série" placeholder="např. C1" />
+<Label for="serie-name">Název série</Label>
+<Input id="serie-name" placeholder="např. C1" />
 ```
 
 :white_check_mark: Do:
@@ -817,28 +998,29 @@ key is a compile error.
 const { t } = useSerieTranslation();
 
 <Button>{t('NewSerie')}</Button>
-<TextInput labelText={t('FieldSerieName')} placeholder={t('FieldSerieNamePlaceholder')} />
+<Label for="serie-name">{t('FieldSerieName')}</Label>
+<Input id="serie-name" placeholder={t('FieldSerieNamePlaceholder')} />
 ```
 
-### Localize `aria-label` and the built-in texts of Carbon
+### Localize the names for assistive technologies
 
-Texts for assistive technologies are user-facing texts. That includes the English defaults built into
-Carbon components: pass `closeButtonLabel` to `Modal`, `iconDescription`/`label` to icon buttons,
-`labelText` to hidden-label inputs, and `translateWithId` where Carbon offers it
-(`shared/utils/carbonTranslations.ts`).
+Texts for assistive technologies are user-facing texts: `accessibleName` and `tooltip` of a UI5
+component, `ariaLabel` of a shared component, `aria-label` of an element. An icon-only button always
+has an `accessibleName`. The texts UI5 components bring with them are Czech already (see
+[Theme, language and texts of UI5](#theme-language-and-texts-of-ui5)) and are not translated here.
 
 :x: Don't:
 
 ```tsx
-<IconButton label="Archive" kind="ghost"><Archive /></IconButton>
-<Modal open modalHeading={t('NewSerie')} />  {/* close button announces "Close" */}
+<Button icon={archiveIcon} accessibleName="Archive" />
+<DataTable ariaLabel="Pending records" … />
 ```
 
 :white_check_mark: Do:
 
 ```tsx
-<IconButton label={t('ArchiveKurz', { name })} kind="ghost"><Archive /></IconButton>
-<Modal open modalHeading={t('NewSerie')} closeButtonLabel={t('Close')} />
+<Button icon={archiveIcon} accessibleName={t('ArchiveKurz', { name })} />
+<DataTable ariaLabel={t('PendingTitle')} … />
 ```
 
 ### Use PascalCase for translation keys
@@ -915,7 +1097,7 @@ concatenation cannot be found by searching and will be deleted as "unused" one d
 ```tsx
 const NAV_ITEMS = [{ to: ROUTE.serie, labelKey: 'NavSerie' }];
 {
-  NAV_ITEMS.map((item) => <SideNavLink>{t(item.labelKey)}</SideNavLink>);
+  NAV_ITEMS.map((item) => <NavLink to={item.to}>{t(item.labelKey)}</NavLink>);
 }
 
 t(`Status${serie.archivovano ? 'Archived' : 'Active'}`);
@@ -925,6 +1107,9 @@ t(`Status${serie.archivovano ? 'Archived' : 'Active'}`);
 
 ```tsx
 const items = [{ to: ROUTE.serie, label: t('NavSerie') }];
+{
+  items.map(({ to, label }) => <NavLink to={to}>{label}</NavLink>);
+}
 
 serie.archivovano ? t('StatusArchived') : t('StatusActive');
 ```
@@ -956,8 +1141,8 @@ const localizeImportStav = (stav: string): string =>
   })[stav] ?? t('ImportStavUnknown');
 ```
 
-See `shared/utils/localizeUzivatel.ts` (roles) and `shared/utils/carbonTranslations.ts` (message ids of
-Carbon).
+See `shared/utils/localizeUzivatel.ts` (roles) and `features/Import/utils/localizeImport.ts` (states of
+import records and batches).
 
 ### Use proper pluralization
 
@@ -1044,6 +1229,9 @@ in the `Europe/Prague` time zone.
 - A test sits next to its unit: `SerieTable.tsx` → `SerieTable.test.tsx`, `date.ts` → `date.test.ts`.
 - `src/test/` — `setup.ts`, `Providers.tsx`, `renderWithProviders.tsx` (`renderWithProviders`,
   `renderHookWithProviders`), `mockEndpoint.ts`.
+- `src/test/ui5/` — `screen.ts` (`screen`, `within`), `interactions.ts`, `waitForUi5.ts` and the jsdom
+  environment for UI5 components; see
+  [Test UI5 components through `src/test/ui5`](#test-ui5-components-through-srctestui5).
 - `src/test/mocks/<resource>.ts` — data factories (`mockSerieListItem`) and endpoint mocks
   (`mockGetSerieList`) of the API layer.
 - `src/features/<Feature>/test/mocks/` — mock data and mock sets of one feature
@@ -1158,8 +1346,9 @@ render helper at the bottom of the file is fine.
 
 ### Query like a user, and prefer exact strings
 
-Find elements by role, label and text — in that order. Do not use `data-testid`. Use exact strings
-from the Czech locale; a regex is justified only for dynamic content.
+Find elements by role, label and text — in that order. Do not use `data-testid`, tag names or
+`shadowRoot`. Use exact strings from the Czech locale; a regex is justified only for dynamic content
+(and for the name of a table row, which is the text of all its cells).
 
 :x: Don't:
 
@@ -1210,13 +1399,94 @@ await userEvent.click(await screen.findByRole('button', { name: 'Upravit' }));
 Simulate the user with `@testing-library/user-event`, not `fireEvent`. No `Math.random()`, no
 dependence on the current date: pass `today` as a prop or argument.
 
+### Test UI5 components through `src/test/ui5`
+
+A UI5 component is a custom element: what the user sees and uses (the `<button>`, the `<input>`, the
+option list) is in its shadow root, where the queries of Testing Library do not look, and it is
+rendered one animation frame after React. `src/test/ui5` closes both gaps, so a test of a UI5 screen
+reads like any other test.
+
+**Queries.** Import `screen` and `within` from `src/test/ui5/screen` instead of
+`@testing-library/react`. They offer the same queries (`…ByRole`, `…ByLabelText`, `…ByText`,
+`…ByPlaceholderText`, `…ByDisplayValue`, `…ByTitle`, each as `get`, `getAll`, `query`, `queryAll`,
+`find`, `findAll`) and also search the shadow roots. They return the native element inside the UI5
+component, which is what `userEvent` and the jest-dom matchers work with. As in a browser, they do not
+find the content of a closed dialog or popover (the options of a closed select), of a tab that is not
+selected, or the live regions UI5 keeps for screen readers. A failing query prints the page including
+its shadow roots.
+
+**Waiting.** After `renderWithProviders` or `rerender`, the first query of a test is awaited
+(`await screen.findBy…`): UI5 has not rendered yet. Every awaited `userEvent` call and every `findBy`
+waits until UI5 has finished rendering, so after them `getBy` and `queryBy` see the current page. A
+test that starts with an absence (`queryBy… not.toBeInTheDocument()`) first awaits something that is
+there, or `waitForUi5()` from `src/test/ui5/waitForUi5`.
+
+**Interactions.** Use `userEvent` on the elements the queries return — `click`, `type`, `tab`,
+`keyboard('{Escape}')`. `src/test/ui5/interactions` has the steps that need more than one event:
+
+| Helper                                             | What the user does                                    |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| `selectOption(combobox, 'Chyba')`                  | opens a `Select` and picks the option                 |
+| `getOptionNames(combobox)`                         | opens a `Select`, reads its options, closes it        |
+| `clearInput(input)`                                | selects the text of a field and deletes it            |
+| `getText(element)`                                 | reads the visible text, also of slotted content       |
+| `getTableRows(grid)`, `getCellTexts(row)`          | reads the data rows and the cells of a table          |
+| `toggleRowSelection(row)`, `toggleAllRowsSelection(grid)` | ticks the selection cell of a row or of the header |
+| `sortTable(grid, 'Pacient', 'Vzestupné třídění')`  | sorts through the menu of a column header             |
+
+:white_check_mark: Do (`features/Import/components/PendingImports/PendingImportsTable.test.tsx`):
+
+```tsx
+it('should ask to confirm exactly the selected records', async () => {
+  const onConfirm = vi.fn();
+  const selected = mockImportZaznam({ importZaznamID: 2, lastName: 'Černá', firstName: 'Eva' });
+  renderTable([mockImportZaznam({ importZaznamID: 1 }), selected], { onConfirm });
+
+  await toggleRowSelection(await findRow('Černá Eva'));
+  await userEvent.click(screen.getByRole('button', { name: 'Zpracovat vybrané (1)' }));
+
+  expect(onConfirm).toHaveBeenCalledWith([selected]);
+});
+```
+
+**What to assert on.**
+
+| UI5 component        | Query                                              | Typical assertion                                     |
+| -------------------- | -------------------------------------------------- | ----------------------------------------------------- |
+| `Button`             | `getByRole('button', { name })`                    | `toBeDisabled()`, `toBeEnabled()`                     |
+| `Input`, `DatePicker` | `getByLabelText(label)`                           | `toHaveValue('09.03.2026')`, `toBeDisabled()`         |
+| `Select`             | `getByRole('combobox', { name: label })`           | `toHaveTextContent('Prsa')`, `aria-disabled`, `aria-readonly` |
+| `CheckBox`           | `getByRole('checkbox', { name })`                  | `toBeChecked()`                                       |
+| `TabContainer`       | `getByRole('tab', { name })`                       | `toHaveAttribute('aria-selected', 'true')`            |
+| `Dialog`             | `getByRole('dialog', { name: headerText })`        | `within(dialog)…`, `queryByRole('dialog')` is gone    |
+| `DataTable`          | `findByRole('grid', { name })`, `row`, `gridcell`, `columnheader` | `getTableRows(grid).map(getCellTexts)` |
+| `Title`              | `getByRole('heading', { name })`                   | `toBeVisible()`                                       |
+| `MessageStrip`, `Text`, `Tag`, `Label` | `getByText(text)`                | `toBeVisible()`                                       |
+| `ErrorNotification`  | `getByRole('alert')`                               | `toHaveTextContent(…)`                                |
+| `StatusIndicator`    | `getByText(label)`, or `getText(cell)` in a table  | the label; `textContent` also holds screen-reader texts |
+
+A table is always found with `findByRole('grid', …)`: it measures itself before it shows its rows.
+
+**What jsdom cannot show.** jsdom has no layout and the test setup (`src/test/ui5/environment.ts`)
+fakes only what UI5 needs to render at all: a desktop device, a size for tables and the shell bar, the
+visibility of an open dialog or popover. Not testable in jsdom, and therefore checked in the browser:
+
+- anything that depends on real sizes — the shell bar hiding its titles, tabs moving into the overflow
+  menu, table columns and rows outside the viewport, where a popover is placed, dragging the divider of
+  `MasterDetailLayout`;
+- styles of CSS modules, which are not loaded in tests: `toBeVisible()` knows the `hidden` attribute and
+  inline styles, not a class. Hide content in a way a test can see (do not render it, or use `hidden`);
+- `userEvent.clear`, `selectOptions` and `upload` on UI5 fields — use the helpers above.
+
+Logic that would need one of these goes into a hook or a pure function with its own test.
+
 ### What to test
 
 - **Pure functions** (`utils/`): every branch, with `it.each` tables.
 - **Presentational components**: what is shown for the given props, and which callback is called with
-  which arguments.
+  which arguments (`PendingImportsTable.test.tsx`).
 - **Containers and pages**: the flows — load, error, user action → request → result on the screen —
-  with endpoint mocks.
+  with endpoint mocks (`PendingImportsContainer.test.tsx`).
 - **API hooks**: the request (path, query, body) and what is invalidated afterwards.
 
 ---
@@ -1252,7 +1522,10 @@ change.
 
 `package.json` contains exact versions only — no `^`, no `~` (`.npmrc` sets `save-exact=true`). Add a
 dependency with `npm install <name>@<version>` and commit `package-lock.json` with it. Prefer what the
-stack already offers (Carbon, date helpers, TanStack Query) to a new dependency.
+stack already offers (UI5, date helpers, TanStack Query) to a new dependency. The `@ui5/*` packages
+are released together: keep them all on the same version. `knip.json` lists the two of them that no
+file imports yet (`@ui5/webcomponents-react-charts` until the first chart is converted, and its peer
+`@ui5/webcomponents-react-base`).
 
 ### Formatting
 
@@ -1268,8 +1541,7 @@ hand and do not argue with the formatter.
 1. Add the path to `ROUTE` in `src/routes.ts` (and a path builder if the path has parameters).
 2. Create `src/features/<Feature>/<Feature>Page.tsx` — it composes layout and containers only.
 3. Add the `<Route>` to `src/app/AppRoutes.tsx` (inside the authenticated shell).
-4. Add the item to `items` in `src/app/AppShell/AppSideNav.tsx` with an icon from
-   `@carbon/icons-react` and a `Nav…` label in `common.json`.
+4. Add the item to `items` in `src/app/AppShell/AppSideNav.tsx` with a `Nav…` label in `common.json`.
 5. Extend the route and navigation tests (`AppRoutes.test.tsx`, `AppShell.test.tsx`).
 
 ### Add a list with a detail pane
@@ -1281,10 +1553,36 @@ container with `key={id}`.
 ### Add a feature UI unit
 
 1. `components/<Unit>/<Unit>Container.tsx` — API hooks, state, handlers.
-2. `components/<Unit>/<Unit>.tsx` (+ smaller parts) — props in, Carbon out.
+2. `components/<Unit>/<Unit>.tsx` (+ smaller parts) — props in, UI5 out.
 3. Pure logic into `utils/<name>.ts` with `utils/<name>.test.ts`.
 4. Texts into `src/i18n/locales/cs/<namespace>.json`.
 5. Tests: the presentational component with props, the container with endpoint mocks.
+
+### Add a table
+
+Copy `features/Import/components/ImportHistory/ImportHistoryTable.tsx`: memoized
+`DataTableColumn<Row>` definitions (value for sorting, optional cell content, width in pixels),
+`getRowId` outside the component, `emptyText`. For selection keep the selected row ids in state
+(`PendingImportsTable.tsx`); for server paging add `TablePagination` below the table.
+
+### Add a dialog
+
+Copy `features/Import/components/ImportResultModal/ImportResultModal.tsx`: `Dialog open` with
+`headerText`, the buttons in a `Bar design="Footer"`, `onClose` wired to the same callback as the
+close button. The container mounts it only while it has something to show.
+
+### Convert a feature from Carbon to UI5
+
+1. Replace every `@carbon/*` import of the feature with UI5 components
+   ([Build the UI from UI5 components](#build-the-ui-from-ui5-components)) and every import from
+   `shared/carbon/<Unit>` with the component of the same name in `shared/components/<Unit>`.
+2. Turn each `*.module.scss` into a `*.module.css` with the theme variables, or delete it when
+   `FlexBox` and component props do the job.
+3. Keep containers, hooks, utils, API modules and their tests as they are. Convert the component and
+   container tests: `screen`/`within` from `src/test/ui5/screen`, helpers from
+   `src/test/ui5/interactions`, the first query after rendering awaited.
+4. Add the feature folder to `UI5_FOLDERS` in `eslint.config.mjs`.
+5. Remove the translations only Carbon needed and look at the pages in the browser, desktop and narrow.
 
 ### Add or change an endpoint
 

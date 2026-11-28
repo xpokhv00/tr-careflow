@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { Route, Routes } from 'react-router';
@@ -11,6 +10,12 @@ import {
 } from '../../../../test/mocks/import';
 import { mockPagedResult } from '../../../../test/mocks/paging';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getTableRows,
+  toggleAllRowsSelection,
+  toggleRowSelection,
+} from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { PendingImportsContainer } from './PendingImportsContainer';
 
 describe('PendingImportsContainer', () => {
@@ -33,9 +38,10 @@ describe('PendingImportsContainer', () => {
     const onRequest = vi.fn();
     renderPending([mockGetImportZaznamy({ result: waiting, onRequest })]);
 
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
     expect(await screen.findByText('Svoboda Petr')).toBeVisible();
     expect(screen.getByText('Černá Eva')).toBeVisible();
-    expect(screen.getByText('2 záznamy')).toBeVisible();
+    expect(getTableRows(await findTable())).toHaveLength(2);
     expect(onRequest).toHaveBeenCalledWith({
       query: { stav: 'Prijato', pageSize: '500' },
       body: undefined,
@@ -75,22 +81,20 @@ describe('PendingImportsContainer', () => {
         }),
       ]);
 
-      await userEvent.click(
-        await screen.findByRole('checkbox', {
-          name: 'Vybrat záznam Svoboda Petr, C1.1',
-        })
-      );
+      await toggleRowSelection(await findRow('Svoboda Petr'));
       await userEvent.click(
         screen.getByRole('button', { name: 'Zpracovat vybrané (1)' })
       );
 
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Výsledek zpracování',
+      });
+      expect(within(dialog).getByText('Svoboda Petr · C1.1')).toBeVisible();
       expect(
-        await screen.findByRole('heading', { name: 'Výsledek zpracování' })
+        within(dialog).getByText('Založen pacient a série C1.')
       ).toBeVisible();
-      expect(screen.getByText('Svoboda Petr · C1.1')).toBeVisible();
-      expect(screen.getByText('Založen pacient a série C1.')).toBeVisible();
       expect(onRequest).toHaveBeenCalledWith({ query: {}, body: { ids: [4] } });
-      expect(screen.getByText('1 záznam')).toBeVisible();
+      expect(getTableRows(await findTable())).toHaveLength(1);
       expect(
         screen.getByRole('button', { name: 'Zpracovat vybrané (0)' })
       ).toBeDisabled();
@@ -104,17 +108,13 @@ describe('PendingImportsContainer', () => {
         }),
         mockGetImportZaznamy({ result: mockPagedResult([]) }),
       ]);
-      await userEvent.click(
-        await screen.findByRole('checkbox', {
-          name: 'Vybrat záznam Svoboda Petr, C1.1',
-        })
-      );
+      await toggleRowSelection(await findRow('Svoboda Petr'));
       await userEvent.click(
         screen.getByRole('button', { name: 'Zpracovat vybrané (1)' })
       );
 
       await userEvent.click(
-        await screen.findByRole('link', { name: 'Otevřít sérii' })
+        await screen.findByRole('button', { name: 'Otevřít sérii' })
       );
 
       expect(screen.getByText('Detail série 9')).toBeVisible();
@@ -128,15 +128,11 @@ describe('PendingImportsContainer', () => {
         }),
         mockGetImportZaznamy({ result: mockPagedResult([]) }),
       ]);
-      await userEvent.click(
-        await screen.findByRole('checkbox', {
-          name: 'Vybrat záznam Svoboda Petr, C1.1',
-        })
-      );
+      await toggleRowSelection(await findRow('Svoboda Petr'));
       await userEvent.click(
         screen.getByRole('button', { name: 'Zpracovat vybrané (1)' })
       );
-      await screen.findByRole('dialog');
+      await screen.findByRole('dialog', { name: 'Výsledek zpracování' });
 
       await userEvent.click(screen.getByRole('button', { name: 'Zavřít' }));
 
@@ -157,11 +153,7 @@ describe('PendingImportsContainer', () => {
           },
         }),
       ]);
-      await userEvent.click(
-        await screen.findByRole('checkbox', {
-          name: 'Vybrat záznam Svoboda Petr, C1.1',
-        })
-      );
+      await toggleRowSelection(await findRow('Svoboda Petr'));
 
       await userEvent.click(
         screen.getByRole('button', { name: 'Zpracovat vybrané (1)' })
@@ -173,7 +165,7 @@ describe('PendingImportsContainer', () => {
       expect(screen.getByText('Vyberte alespoň jeden záznam')).toBeVisible();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'Zpracovat vybrané (1)' })
+        await screen.findByRole('button', { name: 'Zpracovat vybrané (1)' })
       ).toBeEnabled();
     });
   });
@@ -193,18 +185,16 @@ describe('PendingImportsContainer', () => {
         mockGetImportZaznamy({ result: mockPagedResult([]) }),
       ]);
 
-      await userEvent.click(
-        await screen.findByRole('checkbox', { name: 'Vybrat všechny záznamy' })
-      );
+      await toggleAllRowsSelection(await findTable());
       await userEvent.click(
         screen.getByRole('button', { name: 'Zamítnout vybrané' })
       );
 
-      expect(
-        await screen.findByRole('heading', { name: 'Zamítnuté záznamy' })
-      ).toBeVisible();
-      expect(screen.getByText('Svoboda Petr · C1.1')).toBeVisible();
-      expect(screen.getByText('Černá Eva · C2.1')).toBeVisible();
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Zamítnuté záznamy',
+      });
+      expect(within(dialog).getByText('Svoboda Petr · C1.1')).toBeVisible();
+      expect(within(dialog).getByText('Černá Eva · C2.1')).toBeVisible();
       expect(onRequest).toHaveBeenCalledWith({
         query: {},
         body: { ids: [4, 5] },
@@ -235,4 +225,14 @@ function renderPending(mocks: Array<HttpHandler>): void {
     </Routes>,
     { route: '/import', mocks }
   );
+}
+
+function findTable(): Promise<HTMLElement> {
+  return screen.findByRole('grid', { name: 'Záznamy ke zpracování' });
+}
+
+async function findRow(pacient: string): Promise<HTMLElement> {
+  return within(await findTable()).getByRole('row', {
+    name: new RegExp(pacient),
+  });
 }

@@ -2,7 +2,7 @@ import { Modal, Stack } from '@carbon/react';
 import { Trans } from 'react-i18next';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { getRunTotals } from '../../utils/migrationRun';
 
 const FILE_SEPARATOR = ', ';

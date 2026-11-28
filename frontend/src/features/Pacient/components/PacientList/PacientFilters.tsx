@@ -1,9 +1,9 @@
 import { Button } from '@carbon/react';
 import type { Uzivatel } from '../../../../api/codebooks';
 import { usePacientTranslation } from '../../../../i18n/hooks';
-import { CodebookSelect } from '../../../../shared/components/CodebookSelect/CodebookSelect';
-import type { CodebookOption } from '../../../../shared/components/CodebookSelect/CodebookSelect';
-import { DateRangeField } from '../../../../shared/components/DateRangeField/DateRangeField';
+import { CodebookSelect } from '../../../../shared/carbon/CodebookSelect/CodebookSelect';
+import type { CodebookOption } from '../../../../shared/carbon/CodebookSelect/CodebookSelect';
+import { DateRangeField } from '../../../../shared/carbon/DateRangeField/DateRangeField';
 import { SerieStavSelect } from '../../../Serie/components/SerieList/SerieStavSelect';
 import type { PacientFilterValues } from '../../utils/pacientFilters';
 import styles from './PacientList.module.scss';

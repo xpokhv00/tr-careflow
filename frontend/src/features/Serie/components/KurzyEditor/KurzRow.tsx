@@ -8,8 +8,8 @@ import {
 } from '@carbon/react';
 import type { Kurz } from '../../../../api/kurz';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { CodebookSelect } from '../../../../shared/components/CodebookSelect/CodebookSelect';
-import type { CodebookOption } from '../../../../shared/components/CodebookSelect/CodebookSelect';
+import { CodebookSelect } from '../../../../shared/carbon/CodebookSelect/CodebookSelect';
+import type { CodebookOption } from '../../../../shared/carbon/CodebookSelect/CodebookSelect';
 import type { KurzChanges } from '../../utils/kurzRequest';
 import styles from './KurzyEditor.module.scss';
 

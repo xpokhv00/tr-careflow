@@ -1,12 +1,12 @@
-import { DataTableSkeleton, Stack } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import type { ImportZaznam } from '../../../../api/import';
 import type { PagedResult } from '../../../../api/types';
 import { useImportTranslation } from '../../../../i18n/hooks';
 import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
+import { SPACE } from '../../../../shared/utils/space';
 import type { ImportActionKind } from '../../hooks/useImportAction';
 import { PendingImportsTable } from './PendingImportsTable';
-
-const SKELETON_COLUMN_COUNT = 8;
 
 type PendingImportsProps = {
   result: PagedResult<ImportZaznam> | undefined;
@@ -30,7 +30,7 @@ export const PendingImports: React.FC<PendingImportsProps> = ({
   const { t } = useImportTranslation();
 
   return (
-    <Stack gap={5}>
+    <FlexBox direction="Column" gap={SPACE.tiny}>
       {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
       {actionErrorMessages && (
         <ErrorNotification
@@ -38,24 +38,16 @@ export const PendingImports: React.FC<PendingImportsProps> = ({
           messages={actionErrorMessages}
         />
       )}
-      {!result && !hasLoadError && (
-        <DataTableSkeleton
-          aria-label={t('Loading')}
-          columnCount={SKELETON_COLUMN_COUNT}
-          showHeader={false}
-          showToolbar={false}
-        />
-      )}
+      {!result && !hasLoadError && <LoadingIndicator />}
       {result && (
         <PendingImportsTable
           zaznamy={result.items}
-          totalCount={result.totalCount}
           pendingAction={pendingAction}
           onConfirm={onConfirm}
           onReject={onReject}
           onRefresh={onRefresh}
         />
       )}
-    </Stack>
+    </FlexBox>
   );
 };

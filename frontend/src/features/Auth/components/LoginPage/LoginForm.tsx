@@ -1,21 +1,18 @@
-import {
-  Button,
-  Column,
-  Form,
-  Grid,
-  Heading,
-  InlineLoading,
-  Select,
-  SelectItem,
-  Stack,
-  Tile,
-} from '@carbon/react';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { Card } from '@ui5/webcomponents-react/Card';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { Option } from '@ui5/webcomponents-react/Option';
+import { Select } from '@ui5/webcomponents-react/Select';
+import { Text } from '@ui5/webcomponents-react/Text';
+import { Title } from '@ui5/webcomponents-react/Title';
 import { useState } from 'react';
 import type { DevUser } from '../../../../api/auth';
 import { useAuthTranslation } from '../../../../i18n/hooks';
 import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
 import { localizeUzivatelWithRole } from '../../../../shared/utils/localizeUzivatel';
-import styles from './LoginPage.module.scss';
+import { SPACE } from '../../../../shared/utils/space';
+import styles from './LoginPage.module.css';
 
 const USER_SELECT_ID = 'login-user';
 
@@ -38,53 +35,56 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   const [chosenUserId, setChosenUserId] = useState<number>();
   const selectedUserId = chosenUserId ?? users[0]?.uzivatelID;
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    if (selectedUserId !== undefined) {
-      onSubmit(selectedUserId);
-    }
-  };
-
   return (
-    <Grid className={styles.page}>
-      <Column sm={4} md={{ span: 4, offset: 2 }} lg={{ span: 6, offset: 5 }}>
-        <Tile>
-          <Form aria-label={t('LoginTitle')} onSubmit={handleSubmit}>
-            <Stack gap={6}>
-              <Heading>{t('AppName')}</Heading>
-              <p>{t('LoginTitle')}</p>
-              {hasUsersError && (
-                <ErrorNotification title={t('LoginUsersLoadFailed')} />
-              )}
-              {hasLoginError && <ErrorNotification title={t('LoginFailed')} />}
-              <Select
-                id={USER_SELECT_ID}
-                labelText={t('LoginUser')}
-                value={selectedUserId ?? ''}
-                disabled={users.length === 0}
-                onChange={(event) =>
-                  setChosenUserId(Number(event.target.value))
-                }
-              >
-                {users.map((user) => (
-                  <SelectItem
-                    key={user.uzivatelID}
-                    value={user.uzivatelID}
-                    text={localizeUzivatelWithRole(user)}
-                  />
-                ))}
-              </Select>
-              {isSubmitting ? (
-                <InlineLoading description={t('LoginSubmitting')} />
-              ) : (
-                <Button type="submit" disabled={selectedUserId === undefined}>
-                  {t('LoginSubmit')}
-                </Button>
-              )}
-            </Stack>
-          </Form>
-        </Tile>
-      </Column>
-    </Grid>
+    <FlexBox
+      className={styles.page}
+      direction="Column"
+      alignItems="Center"
+      justifyContent="Center"
+    >
+      <Card className={styles.card} accessibleName={t('LoginTitle')}>
+        <FlexBox className={styles.form} direction="Column" gap={SPACE.small}>
+          <Title className={styles.centered} level="H1" size="H3">
+            {t('AppName')}
+          </Title>
+          <Text className={styles.centered}>{t('LoginTitle')}</Text>
+          {hasUsersError && (
+            <ErrorNotification title={t('LoginUsersLoadFailed')} />
+          )}
+          {hasLoginError && <ErrorNotification title={t('LoginFailed')} />}
+          <FlexBox direction="Column">
+            <Label for={USER_SELECT_ID} required>
+              {t('LoginUser')}
+            </Label>
+            <Select
+              id={USER_SELECT_ID}
+              className={styles.select}
+              value={selectedUserId === undefined ? '' : String(selectedUserId)}
+              disabled={users.length === 0}
+              onChange={({ detail }) =>
+                setChosenUserId(Number(detail.selectedOption.value))
+              }
+            >
+              {users.map((user) => (
+                <Option key={user.uzivatelID} value={String(user.uzivatelID)}>
+                  {localizeUzivatelWithRole(user)}
+                </Option>
+              ))}
+            </Select>
+          </FlexBox>
+          <Button
+            design="Emphasized"
+            disabled={selectedUserId === undefined || isSubmitting}
+            onClick={() => {
+              if (selectedUserId !== undefined) {
+                onSubmit(selectedUserId);
+              }
+            }}
+          >
+            {isSubmitting ? t('LoginSubmitting') : t('LoginSubmit')}
+          </Button>
+        </FlexBox>
+      </Card>
+    </FlexBox>
   );
 };

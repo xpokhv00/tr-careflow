@@ -2,7 +2,7 @@ import { Modal, Stack, TextInput } from '@carbon/react';
 import { useState } from 'react';
 import type { CreatePacientRequest } from '../../../../api/pacient';
 import { usePacientTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import {
   EMPTY_PACIENT_FORM,
   isPacientFormValid,

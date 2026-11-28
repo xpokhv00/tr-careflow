@@ -1,3 +1,4 @@
+@use 'sass:meta';
 @use '@carbon/react/scss/config' as config with (
   $font-path: '@ibm/plex'
 );
@@ -7,24 +8,27 @@
     IBM-Plex-Serif: false,
   )
 );
-@use '@carbon/react';
+
+// The React components of UI5 (AnalyticalTable, FlexBox, ObjectStatus…) ship
+// their styles in the cascade layer `ui5-webcomponents-react`, and any style
+// outside a layer beats a layered one. The reset of Carbon is such a style
+// (`font: inherit` on every div and span), so until Carbon is removed its
+// styles live in a layer of their own that UI5 overrides.
+@layer carbon, ui5-webcomponents-react;
+
+@layer carbon {
+  @include meta.load-css('@carbon/react');
+
+  // A vertical Stack is a grid with an auto-sized column, so one wide child
+  // (a table) would stretch every sibling beyond the container instead of
+  // scrolling inside it.
+  .#{config.$prefix}--stack-vertical {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 
 html,
 body,
 #root {
   block-size: 100%;
-}
-
-// The fixed header is cleared by a top margin on the content. Without its own
-// formatting context that margin collapses through #root and makes the page
-// one header taller than the viewport.
-#root {
-  display: flow-root;
-}
-
-// A vertical Stack is a grid with an auto-sized column, so one wide child
-// (a table) would stretch every sibling beyond the container instead of
-// scrolling inside it.
-.#{config.$prefix}--stack-vertical {
-  grid-template-columns: minmax(0, 1fr);
 }

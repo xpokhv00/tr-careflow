@@ -1,16 +1,12 @@
-import {
-  Callout,
-  DataTableSkeleton,
-  InlineNotification,
-  Stack,
-} from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 import type { ImportDavka } from '../../../../api/import';
 import type { PagedResult } from '../../../../api/types';
 import { useImportTranslation } from '../../../../i18n/hooks';
 import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
+import { SPACE } from '../../../../shared/utils/space';
 import { ImportBatchesTable } from './ImportBatchesTable';
-
-const SKELETON_COLUMN_COUNT = 8;
 
 type ImportBatchesProps = {
   result: PagedResult<ImportDavka> | undefined;
@@ -32,42 +28,27 @@ export const ImportBatches: React.FC<ImportBatchesProps> = ({
   const { t } = useImportTranslation();
 
   return (
-    <Stack gap={5}>
-      <Callout
-        kind="info"
-        lowContrast
-        title={t('BatchesInfoTitle')}
-        subtitle={t('BatchesInfo')}
-        statusIconDescription={t('InformationIconDescription')}
-      />
+    <FlexBox direction="Column" gap={SPACE.tiny}>
+      <MessageStrip design="Information" hideCloseButton>
+        {t('BatchesInfo')}
+      </MessageStrip>
       {isReloadScheduled && (
-        <InlineNotification
-          kind="success"
-          role="status"
-          lowContrast
-          hideCloseButton
-          title={t('ReloadScheduled')}
-          statusIconDescription={t('SuccessIconDescription')}
-        />
+        <div role="status">
+          <MessageStrip design="Positive" hideCloseButton>
+            {t('ReloadScheduled')}
+          </MessageStrip>
+        </div>
       )}
       {hasReloadError && <ErrorNotification title={t('ReloadFailed')} />}
       {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
-      {!result && !hasLoadError && (
-        <DataTableSkeleton
-          aria-label={t('Loading')}
-          columnCount={SKELETON_COLUMN_COUNT}
-          showHeader={false}
-          showToolbar={false}
-        />
-      )}
+      {!result && !hasLoadError && <LoadingIndicator />}
       {result && (
         <ImportBatchesTable
           davky={result.items}
-          totalCount={result.totalCount}
           isReloading={isReloading}
           onReload={onReload}
         />
       )}
-    </Stack>
+    </FlexBox>
   );
 };

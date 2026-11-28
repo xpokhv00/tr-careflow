@@ -1,10 +1,14 @@
+import './ui5/environment';
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import '../i18n/i18n';
 import { pacientEditLockStore } from '../api/pacientEditLockStore';
 import { sessionStore } from '../api/session';
+import { ui5Ready } from '../app/configureUi5';
 import { server } from './server';
+import { pretendToBeDesktopForUi5 } from './ui5/pretendToBeDesktop';
+import { installUi5RenderingFlush } from './ui5/waitForUi5';
 
 const unhandledRequests: Array<string> = [];
 
@@ -32,8 +36,11 @@ Object.defineProperty(SVGElement.prototype, 'transform', {
 });
 URL.createObjectURL = (): string => 'blob:test';
 URL.revokeObjectURL = (): void => {};
+installUi5RenderingFlush();
 
-beforeAll(() => {
+beforeAll(async () => {
+  await ui5Ready;
+  pretendToBeDesktopForUi5();
   server.listen({ onUnhandledFrame: 'error' });
   server.events.on('request:unhandled', ({ request }) => {
     unhandledRequests.push(`${request.method} ${request.url}`);

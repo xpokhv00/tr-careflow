@@ -1,0 +1,21 @@
+.page {
+  min-block-size: 100vh;
+  padding: var(--sapContent_Space_S);
+  background: var(--sapBackgroundColor);
+}
+
+.card {
+  inline-size: min(100%, 24rem);
+}
+
+.form {
+  padding: var(--sapContent_Space_M) var(--sapContent_Space_S);
+}
+
+.centered {
+  text-align: center;
+}
+
+.select {
+  inline-size: 100%;
+}

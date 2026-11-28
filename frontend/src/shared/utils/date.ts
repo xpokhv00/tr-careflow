@@ -7,15 +7,17 @@ import {
   parseISO,
 } from 'date-fns';
 
-const ISO_DATE_FORMAT = 'yyyy-MM-dd';
 const ISO_LOCAL_DATE_TIME_FORMAT = "yyyy-MM-dd'T'HH:mm:ss";
-const DISPLAY_DATE_FORMAT = 'dd.MM.yyyy';
 const DISPLAY_DATE_TIME_FORMAT = 'dd.MM.yyyy HH:mm';
 const TIME_FORMAT = 'HH:mm';
 const START_OF_DAY_TIME = '00:00';
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TIME_ZONE_SUFFIX_PATTERN = /([zZ]|[+-]\d{2}:\d{2})$/;
 const DATE_PARTS_LOCALE = 'en-US';
+
+export const ISO_DATE_FORMAT = 'yyyy-MM-dd';
+
+export const DISPLAY_DATE_FORMAT = 'dd.MM.yyyy';
 
 export const DATE_PICKER_FORMAT = 'd.m.Y';
 

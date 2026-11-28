@@ -1,7 +1,7 @@
 import { Stack, Tag } from '@carbon/react';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { MigrationEntitiesTable } from './MigrationEntitiesTable';
 import { MigrationIssues } from './MigrationIssues';
 import { MigrationStatusTag } from './MigrationStatusTag';

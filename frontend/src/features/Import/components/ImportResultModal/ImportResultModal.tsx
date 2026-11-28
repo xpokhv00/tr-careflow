@@ -1,106 +1,112 @@
-import {
-  Link,
-  Modal,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@carbon/react';
-import { Link as RouterLink } from 'react-router';
+import navigationRightArrowIcon from '@ui5/webcomponents-icons/dist/navigation-right-arrow.js';
+import { Bar } from '@ui5/webcomponents-react/Bar';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { Dialog } from '@ui5/webcomponents-react/Dialog';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Text } from '@ui5/webcomponents-react/Text';
+import { Title } from '@ui5/webcomponents-react/Title';
 import type {
   ImportZaznam,
   ImportZpracovaniVysledek,
 } from '../../../../api/import';
 import { useImportTranslation } from '../../../../i18n/hooks';
-import { getSerieDetailPath } from '../../../../routes';
+import { SPACE } from '../../../../shared/utils/space';
 import type { ImportActionResult } from '../../hooks/useImportAction';
 import { formatPacientName } from '../../utils/formatPacientName';
-import { ImportStavTag } from '../ImportStavTag/ImportStavTag';
-import styles from './ImportResultModal.module.scss';
+import { ImportStavStatus } from '../ImportStavStatus/ImportStavStatus';
+import styles from './ImportResultModal.module.css';
 
 type ImportResultModalProps = {
   result: ImportActionResult;
+  onOpenSerie: (serieId: number) => void;
   onClose: () => void;
 };
 
-type ResultRowProps = {
+type ResultItemProps = {
   vysledek: ImportZpracovaniVysledek;
   zaznam: ImportZaznam | undefined;
+  onOpenSerie: (serieId: number) => void;
 };
 
 export const ImportResultModal: React.FC<ImportResultModalProps> = ({
   result: { kind, zaznamy, vysledky },
+  onOpenSerie,
   onClose,
 }) => {
   const { t } = useImportTranslation();
-  const heading =
-    kind === 'zpracovat' ? t('ResultConfirmedTitle') : t('ResultRejectedTitle');
 
   return (
-    <Modal
+    <Dialog
       open
-      passiveModal
-      size="md"
-      hasScrollingContent
-      aria-label={heading}
-      modalHeading={heading}
-      closeButtonLabel={t('Close')}
-      onRequestClose={onClose}
+      headerText={
+        kind === 'zpracovat'
+          ? t('ResultConfirmedTitle')
+          : t('ResultRejectedTitle')
+      }
+      footer={
+        <Bar
+          design="Footer"
+          endContent={
+            <Button design="Emphasized" onClick={onClose}>
+              {t('Close')}
+            </Button>
+          }
+        />
+      }
+      onClose={onClose}
     >
-      <Table size="md" aria-label={heading}>
-        <TableHead>
-          <TableRow>
-            <TableHeader>{t('ColumnZaznam')}</TableHeader>
-            <TableHeader>{t('ColumnStav')}</TableHeader>
-            <TableHeader>{t('ColumnVysledek')}</TableHeader>
-            <TableHeader>{t('ColumnSerie')}</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {vysledky.map((vysledek) => (
-            <ResultRow
-              key={vysledek.importZaznamID}
-              vysledek={vysledek}
-              zaznam={zaznamy.find(
-                (zaznam) => zaznam.importZaznamID === vysledek.importZaznamID
-              )}
-            />
-          ))}
-        </TableBody>
-      </Table>
-    </Modal>
+      <ul className={styles.results}>
+        {vysledky.map((vysledek) => (
+          <ResultItem
+            key={vysledek.importZaznamID}
+            vysledek={vysledek}
+            zaznam={zaznamy.find(
+              (zaznam) => zaznam.importZaznamID === vysledek.importZaznamID
+            )}
+            onOpenSerie={onOpenSerie}
+          />
+        ))}
+      </ul>
+    </Dialog>
   );
 };
 
-const ResultRow: React.FC<ResultRowProps> = ({ vysledek, zaznam }) => {
+const ResultItem: React.FC<ResultItemProps> = ({
+  vysledek,
+  zaznam,
+  onOpenSerie,
+}) => {
   const { t } = useImportTranslation();
   const serieId = vysledek.stav === 'Zpracovano' ? vysledek.serieID : undefined;
 
   return (
-    <TableRow>
-      <TableCell>
-        {zaznam
-          ? t('ResultRecord', {
-              pacient: formatPacientName(zaznam),
-              kurz: zaznam.courseId,
-            })
-          : t('ResultUnknownRecord', { id: vysledek.importZaznamID })}
-      </TableCell>
-      <TableCell>
-        <ImportStavTag stav={vysledek.stav} />
-      </TableCell>
-      <TableCell>{vysledek.vysledek ?? t('NoValue')}</TableCell>
-      <TableCell className={styles.action}>
-        {serieId === undefined ? (
-          t('NoValue')
-        ) : (
-          <Link as={RouterLink} to={getSerieDetailPath(serieId)}>
-            {t('OpenSerie')}
-          </Link>
-        )}
-      </TableCell>
-    </TableRow>
+    <li className={styles.result}>
+      <FlexBox
+        justifyContent="SpaceBetween"
+        alignItems="Center"
+        gap={SPACE.small}
+      >
+        <Title level="H2" size="H6">
+          {zaznam
+            ? t('ResultRecord', {
+                pacient: formatPacientName(zaznam),
+                kurz: zaznam.courseId,
+              })
+            : t('ResultUnknownRecord', { id: vysledek.importZaznamID })}
+        </Title>
+        <ImportStavStatus stav={vysledek.stav} />
+      </FlexBox>
+      {vysledek.vysledek !== undefined && <Text>{vysledek.vysledek}</Text>}
+      {serieId !== undefined && (
+        <Button
+          className={styles.openSerie}
+          design="Transparent"
+          endIcon={navigationRightArrowIcon}
+          onClick={() => onOpenSerie(serieId)}
+        >
+          {t('OpenSerie')}
+        </Button>
+      )}
+    </li>
   );
 };

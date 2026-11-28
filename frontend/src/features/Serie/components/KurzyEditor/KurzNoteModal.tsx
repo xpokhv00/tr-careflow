@@ -2,7 +2,7 @@ import { Modal, Stack, TextArea } from '@carbon/react';
 import { useState } from 'react';
 import type { Kurz } from '../../../../api/kurz';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 
 const NOTE_ROWS = 8;
 

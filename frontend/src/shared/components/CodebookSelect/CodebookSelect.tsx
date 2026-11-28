@@ -1,7 +1,12 @@
-import { Select, SelectItem } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { Option } from '@ui5/webcomponents-react/Option';
+import { Select } from '@ui5/webcomponents-react/Select';
 import { parseOptionalNumber } from '../../utils/parseOptionalNumber';
 
-export type CodebookOption = {
+const EMPTY_VALUE = '';
+
+type CodebookOption = {
   value: number;
   label: string;
 };
@@ -16,7 +21,6 @@ type CodebookSelectProps = {
   hideLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
-  size?: 'sm' | 'md';
 };
 
 export const CodebookSelect: React.FC<CodebookSelectProps> = ({
@@ -29,21 +33,27 @@ export const CodebookSelect: React.FC<CodebookSelectProps> = ({
   hideLabel,
   disabled,
   readOnly,
-  size,
 }) => (
-  <Select
-    id={id}
-    labelText={labelText}
-    hideLabel={hideLabel}
-    disabled={disabled}
-    readOnly={readOnly}
-    size={size}
-    value={value ?? ''}
-    onChange={(event) => onChange(parseOptionalNumber(event.target.value))}
-  >
-    <SelectItem value="" text={emptyText} />
-    {options.map((option) => (
-      <SelectItem key={option.value} value={option.value} text={option.label} />
-    ))}
-  </Select>
+  <FlexBox direction="Column">
+    {!hideLabel && <Label for={id}>{labelText}</Label>}
+    <Select
+      id={id}
+      accessibleName={hideLabel ? labelText : undefined}
+      value={value === undefined ? EMPTY_VALUE : String(value)}
+      disabled={disabled}
+      readonly={readOnly}
+      onChange={({ detail }) =>
+        onChange(
+          parseOptionalNumber(detail.selectedOption.value ?? EMPTY_VALUE)
+        )
+      }
+    >
+      <Option value={EMPTY_VALUE}>{emptyText}</Option>
+      {options.map((option) => (
+        <Option key={option.value} value={String(option.value)}>
+          {option.label}
+        </Option>
+      ))}
+    </Select>
+  </FlexBox>
 );

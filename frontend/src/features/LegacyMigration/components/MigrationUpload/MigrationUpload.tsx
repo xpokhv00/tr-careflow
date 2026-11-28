@@ -1,7 +1,7 @@
 import { Button, Heading, InlineLoading, Section, Stack } from '@carbon/react';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { MigrationReport } from '../MigrationReport/MigrationReport';
 import { MigrationFiles } from './MigrationFiles';
 import styles from './MigrationUpload.module.scss';

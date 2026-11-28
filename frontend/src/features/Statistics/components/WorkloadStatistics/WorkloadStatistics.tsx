@@ -1,7 +1,7 @@
 import { SkeletonText } from '@carbon/react';
 import type { Statistics } from '../../../../api/statistics';
 import { useStatisticsTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
 import { StatBlock } from './StatBlock';
 import styles from './WorkloadStatistics.module.scss';
 

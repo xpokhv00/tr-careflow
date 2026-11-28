@@ -5,22 +5,27 @@ Web client of RT-CareFlow, the workflow application of a radiotherapy department
 zakreslení, plánování) and talks to the ASP.NET Core REST API under `/api/v1`. The UI is Czech.
 
 **Coding rules: [`docs/frontend-coding-guidelines.md`](../docs/frontend-coding-guidelines.md).** Read
-them before changing code; `src/features/Serie` is the reference implementation.
+them before changing code; `src/features/Import` is the reference implementation.
+
+The UI is being converted from Carbon to SAP UI5 Web Components. The shell, the shared components,
+`Auth` and `Import` are converted; the other features still use Carbon until their turn (chapter 4 of
+the guidelines says how to convert one).
 
 ## Stack
 
-| Concern       | Choice                                                                       |
-| ------------- | ---------------------------------------------------------------------------- |
-| UI            | React 18, Carbon Design System (`@carbon/react`, `@carbon/icons-react`)      |
-| Charts        | `@carbon/charts-react` (installed for the statistics page)                   |
-| Language      | TypeScript, strict                                                           |
-| Build         | Vite, Sass (SCSS modules with Carbon tokens)                                 |
-| Server state  | TanStack Query + axios                                                       |
-| Routing       | React Router                                                                 |
-| Texts         | react-i18next, Czech (`cs`), typed keys                                      |
-| Dates         | date-fns behind `src/shared/utils/date.ts`                                   |
-| Tests         | Vitest, Testing Library, jsdom, MSW                                          |
-| Quality gates | ESLint 9 (flat config), Prettier, knip (unused exports, files, dependencies) |
+| Concern       | Choice                                                                        |
+| ------------- | ----------------------------------------------------------------------------- |
+| UI            | React 18, SAP UI5 Web Components for React (`@ui5/webcomponents-react`)       |
+| Charts        | `@ui5/webcomponents-react-charts`                                             |
+| Being removed | Carbon (`@carbon/react`, `@carbon/charts-react`) and Sass, feature by feature |
+| Language      | TypeScript, strict                                                            |
+| Build         | Vite, plain CSS modules with the UI5 theme variables                          |
+| Server state  | TanStack Query + axios                                                        |
+| Routing       | React Router                                                                  |
+| Texts         | react-i18next, Czech (`cs`), typed keys                                       |
+| Dates         | date-fns behind `src/shared/utils/date.ts`                                    |
+| Tests         | Vitest, Testing Library, jsdom, MSW                                           |
+| Quality gates | ESLint 9 (flat config), Prettier, knip (unused exports, files, dependencies)  |
 
 All versions in `package.json` are exact (`.npmrc`: `save-exact=true`). Node 24 or newer.
 
@@ -35,8 +40,8 @@ frontend/
     main.tsx                      entry point
     App.tsx                       providers + routes
     routes.ts                     route paths and path builders
-    index.scss                    global Carbon styles
-    app/                          providers, route table, shell (header, side navigation)
+    index.scss                    global styles (Carbon until the conversion is finished)
+    app/                          providers, UI5 configuration, route table, shell (shell bar, navigation)
     api/                          axios client, session store, hooks per backend resource
     i18n/                         i18next setup, namespace hooks, locales/cs/*.json
     features/
@@ -44,9 +49,12 @@ frontend/
       Serie/                      list, detail pane, courses editor, workflow stepper
       Pacient/ Codebooks/ Statistics/ LuDashboard/ Import/ LegacyMigration/
     shared/
-      components/                 generic components composed from Carbon
+      components/                 generic components composed from UI5
+      hooks/                      generic hooks
       utils/                      generic pure functions
+      carbon/                     Carbon versions of the shared components, for unconverted features
     test/                         test setup, render helpers, API mock factories
+      ui5/                        queries and interactions for UI5 components in tests
 ```
 
 Inside a feature: `<Feature>Page.tsx` (route components), `components/<Unit>/` (containers and
@@ -121,6 +129,12 @@ Tests sit next to the code (`Thing.test.tsx`). They render with the real provide
 `renderWithProviders` / `renderHookWithProviders` from `src/test`, assert on the real Czech texts and
 replace only HTTP: every request must be answered by an endpoint mock from `src/test/mocks`
 (`mockGetSerieList({ result })`), and a request without a mock fails the test.
+
+UI5 components keep their content in shadow roots and render one frame after React. Tests of UI5
+screens therefore take `screen` and `within` from `src/test/ui5/screen` (same queries, shadow roots
+included) and the helpers of `src/test/ui5/interactions` (`selectOption`, `clearInput`, `getTableRows`,
+`toggleRowSelection`, `sortTable`…), and await the first query after rendering. The guidelines have
+the details and the limits of jsdom.
 
 ```bash
 npm run test -- src/features/Serie          # one folder
