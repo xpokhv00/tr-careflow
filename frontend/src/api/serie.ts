@@ -1,92 +1,114 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from './client'
-import type { PagedResult, SerieListItemDto, SerieDetailDto } from './types'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type {
+  QueryClient,
+  UseMutationResult,
+  UseQueryResult,
+} from '@tanstack/react-query';
+import { apiClient, getData } from './client';
+import { PACIENT_KEYS } from './pacient';
+import type { PagedResult, QueryOf, Schemas } from './types';
 
-export interface CreateSerieRequest {
-  pacientId: number
-  name: string
-  ctSimDatum?: string | null
-}
+export const SERIE_KEYS = {
+  all: ['serie'],
+  list: (params: SerieListParams) => ['serie', 'list', params] as const,
+  detail: (serieId: number) => ['serie', 'detail', serieId] as const,
+} as const;
 
-export function useCreateSerie() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: (data: CreateSerieRequest) => api.post<SerieDetailDto>('/serie', data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
-  })
-}
+export type WorkflowUserStep = Schemas['WorkflowUserStepDto'];
 
-export interface UpdateSerieRequest {
-  name: string
-  ctSimDatum?: string | null
-  stazeniUzivatelId?: number | null
-  stazenoDatumCas?: string | null
-  konturaceUzivatelId?: number | null
-  konturaceDatumCas?: string | null
-  zahajeniDatum?: string | null
-  zakresleniDatum?: string | null
-  planovaniUzivatelId?: number | null
-  planovaniDatumCas?: string | null
-  note?: string | null
-}
+export type Workflow = Schemas['WorkflowDto'];
 
-export interface SerieListParams {
-  page?: number
-  pageSize?: number
-  search?: string
-  sortBy?: string
-  sortDesc?: boolean
-  archivovano?: boolean
-  pacientId?: number
-  planovaniUzivatelId?: number
-  stazeniUzivatelId?: number
-  konturaceUzivatelId?: number
-  zahajeniOd?: string
-  zahajeniDo?: string
-  ctSimOd?: string
-  ctSimDo?: string
-  zakresleniOd?: string
-  zakresleniDo?: string
-  kPlanovani?: boolean
-  urgentOvs?: boolean
-}
+export type SerieListItem = Schemas['SerieListItemDto'];
 
-export function useSerieList(params: SerieListParams = {}) {
+export type SerieDetail = Schemas['SerieDetailDto'];
+
+export type SerieListParams = QueryOf<'Serie_GetList'>;
+
+export type CreateSerieRequest = Schemas['CreateSerieCommand'];
+
+export type UpdateSerieRequest = Omit<Schemas['UpdateSerieCommand'], 'serieId'>;
+
+export type UpdateSerieVariables = {
+  serieId: number;
+  request: UpdateSerieRequest;
+};
+
+export function useSerieList(
+  params: SerieListParams
+): UseQueryResult<PagedResult<SerieListItem>> {
   return useQuery({
-    queryKey: ['serie', params],
-    queryFn: () => api.get<PagedResult<SerieListItemDto>>('/serie', { params }).then(r => r.data)
-  })
+    queryKey: SERIE_KEYS.list(params),
+    queryFn: () =>
+      apiClient
+        .get<PagedResult<SerieListItem>>('/serie', { params })
+        .then(getData),
+    placeholderData: keepPreviousData,
+  });
 }
 
-export function useSerieDetail(id: number) {
+export function useSerieDetail(serieId: number): UseQueryResult<SerieDetail> {
   return useQuery({
-    queryKey: ['serie', id],
-    queryFn: () => api.get<SerieDetailDto>(`/serie/${id}`).then(r => r.data),
-    enabled: id > 0
-  })
+    queryKey: SERIE_KEYS.detail(serieId),
+    queryFn: () =>
+      apiClient.get<SerieDetail>(`/serie/${serieId}`).then(getData),
+    enabled: serieId > 0,
+  });
 }
 
-export function useArchiveSerie() {
-  const qc = useQueryClient()
+export function useCreateSerie(): UseMutationResult<
+  SerieDetail,
+  Error,
+  CreateSerieRequest
+> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post(`/serie/${id}/archive`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
-  })
+    mutationFn: (request: CreateSerieRequest) =>
+      apiClient.post<SerieDetail>('/serie', request).then(getData),
+    onSuccess: () => invalidateSerieQueries(queryClient),
+  });
 }
 
-export function useRestoreSerie() {
-  const qc = useQueryClient()
+export function useUpdateSerie(): UseMutationResult<
+  SerieDetail,
+  Error,
+  UpdateSerieVariables
+> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => api.post(`/serie/${id}/restore`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
-  })
+    mutationFn: ({ serieId, request }: UpdateSerieVariables) =>
+      apiClient.put<SerieDetail>(`/serie/${serieId}`, request).then(getData),
+    onSuccess: () => invalidateSerieQueries(queryClient),
+  });
 }
 
-export function useUpdateSerie() {
-  const qc = useQueryClient()
+export function useArchiveSerie(): UseMutationResult<void, Error, number> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: UpdateSerieRequest }) =>
-      api.put<SerieDetailDto>(`/serie/${id}`, data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
-  })
+    mutationFn: (serieId: number) =>
+      apiClient.post<void>(`/serie/${serieId}/archive`).then(getData),
+    onSuccess: () => invalidateSerieQueries(queryClient),
+  });
+}
+
+export function useRestoreSerie(): UseMutationResult<void, Error, number> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (serieId: number) =>
+      apiClient.post<void>(`/serie/${serieId}/restore`).then(getData),
+    onSuccess: () => invalidateSerieQueries(queryClient),
+  });
+}
+
+function invalidateSerieQueries(
+  queryClient: QueryClient
+): Promise<Array<void>> {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: SERIE_KEYS.all }),
+    queryClient.invalidateQueries({ queryKey: PACIENT_KEYS.details }),
+  ]);
 }

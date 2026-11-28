@@ -1,74 +1,125 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from './client'
-import type { KurzDto } from './types'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  QueryClient,
+  UseMutationResult,
+  UseQueryResult,
+} from '@tanstack/react-query';
+import { apiClient, getData } from './client';
+import { SERIE_KEYS } from './serie';
+import type { Schemas } from './types';
 
-export interface CreateKurzRequest {
-  serieId: number
-  name: string
-  lokalitaId?: number | null
-  technikaId?: number | null
-  urychlovacId?: number | null
-  naplanovano: boolean
-  overeno: boolean
-  note?: string | null
-}
+const KURZ_KEYS = {
+  bySerie: (serieId: number) => ['kurzy', serieId] as const,
+  list: (serieId: number, archived: boolean) =>
+    ['kurzy', serieId, archived ? 'archived' : 'active'] as const,
+} as const;
 
-export interface UpdateKurzRequest {
-  kurzId: number
-  name: string
-  lokalitaId?: number | null
-  technikaId?: number | null
-  urychlovacId?: number | null
-  naplanovano: boolean
-  overeno: boolean
-  note?: string | null
-}
+export type Kurz = Schemas['KurzDto'];
 
-export function useKurzList(serieId: number, archived = false) {
+export type CreateKurzRequest = Schemas['CreateKurzCommand'];
+
+export type UpdateKurzRequest = Schemas['UpdateKurzCommand'];
+
+type OptimisticUpdate = {
+  previousKurzy: Array<Kurz> | undefined;
+};
+
+export function useKurzList(
+  serieId: number,
+  archived: boolean
+): UseQueryResult<Array<Kurz>> {
   return useQuery({
-    queryKey: ['kurzy', serieId, archived],
-    queryFn: () => api.get<KurzDto[]>(`/serie/${serieId}/kurzy`, { params: { archived } }).then(r => r.data),
-    enabled: serieId > 0
-  })
+    queryKey: KURZ_KEYS.list(serieId, archived),
+    queryFn: () =>
+      apiClient
+        .get<Array<Kurz>>(`/serie/${serieId}/kurzy`, { params: { archived } })
+        .then(getData),
+    enabled: serieId > 0,
+  });
 }
 
-function useKurzInvalidate(serieId: number) {
-  const qc = useQueryClient()
-  return () => {
-    qc.invalidateQueries({ queryKey: ['kurzy', serieId] })
-    qc.invalidateQueries({ queryKey: ['serie', serieId] })
-  }
-}
-
-export function useCreateKurz(serieId: number) {
-  const invalidate = useKurzInvalidate(serieId)
+export function useCreateKurz(
+  serieId: number
+): UseMutationResult<Kurz, Error, CreateKurzRequest> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: CreateKurzRequest) => api.post<KurzDto>(`/serie/${serieId}/kurzy`, data).then(r => r.data),
-    onSuccess: invalidate
-  })
+    mutationFn: (request: CreateKurzRequest) =>
+      apiClient.post<Kurz>(`/serie/${serieId}/kurzy`, request).then(getData),
+    onSuccess: () => invalidateKurzQueries(queryClient, serieId),
+  });
 }
 
-export function useUpdateKurz(serieId: number) {
-  const invalidate = useKurzInvalidate(serieId)
+export function useUpdateKurz(
+  serieId: number
+): UseMutationResult<Kurz, Error, UpdateKurzRequest, OptimisticUpdate> {
+  const queryClient = useQueryClient();
+  const activeKurzyKey = KURZ_KEYS.list(serieId, false);
   return useMutation({
-    mutationFn: (data: UpdateKurzRequest) =>
-      api.put<KurzDto>(`/serie/${serieId}/kurzy/${data.kurzId}`, data).then(r => r.data),
-    onSuccess: invalidate
-  })
+    mutationFn: (request: UpdateKurzRequest) =>
+      apiClient
+        .put<Kurz>(`/serie/${serieId}/kurzy/${request.kurzId}`, request)
+        .then(getData),
+    onMutate: async (request) => {
+      await queryClient.cancelQueries({ queryKey: activeKurzyKey });
+      const previousKurzy =
+        queryClient.getQueryData<Array<Kurz>>(activeKurzyKey);
+      queryClient.setQueryData<Array<Kurz>>(activeKurzyKey, (kurzy) =>
+        kurzy?.map((kurz) =>
+          kurz.kurzID === request.kurzId ? applyUpdate(kurz, request) : kurz
+        )
+      );
+      return { previousKurzy };
+    },
+    onError: (_error, _request, optimisticUpdate) => {
+      queryClient.setQueryData(activeKurzyKey, optimisticUpdate?.previousKurzy);
+    },
+    onSettled: () => invalidateKurzQueries(queryClient, serieId),
+  });
 }
 
-export function useDeleteKurz(serieId: number) {
-  const invalidate = useKurzInvalidate(serieId)
+export function useArchiveKurz(
+  serieId: number
+): UseMutationResult<void, Error, number> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (kurzId: number) => api.delete(`/serie/${serieId}/kurzy/${kurzId}`),
-    onSuccess: invalidate
-  })
+    mutationFn: (kurzId: number) =>
+      apiClient.delete<void>(`/serie/${serieId}/kurzy/${kurzId}`).then(getData),
+    onSuccess: () => invalidateKurzQueries(queryClient, serieId),
+  });
 }
 
-export function useRestoreKurz(serieId: number) {
-  const invalidate = useKurzInvalidate(serieId)
+export function useRestoreKurz(
+  serieId: number
+): UseMutationResult<void, Error, number> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (kurzId: number) => api.post(`/serie/${serieId}/kurzy/${kurzId}/restore`),
-    onSuccess: invalidate
-  })
+    mutationFn: (kurzId: number) =>
+      apiClient
+        .post<void>(`/serie/${serieId}/kurzy/${kurzId}/restore`)
+        .then(getData),
+    onSuccess: () => invalidateKurzQueries(queryClient, serieId),
+  });
+}
+
+function invalidateKurzQueries(
+  queryClient: QueryClient,
+  serieId: number
+): Promise<Array<void>> {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: KURZ_KEYS.bySerie(serieId) }),
+    queryClient.invalidateQueries({ queryKey: SERIE_KEYS.detail(serieId) }),
+  ]);
+}
+
+function applyUpdate(kurz: Kurz, request: UpdateKurzRequest): Kurz {
+  return {
+    ...kurz,
+    name: request.name,
+    lokalitaID: request.lokalitaId ?? undefined,
+    technikaID: request.technikaId ?? undefined,
+    urychlovacID: request.urychlovacId ?? undefined,
+    naplanovano: request.naplanovano,
+    overeno: request.overeno,
+    note: request.note ?? undefined,
+  };
 }

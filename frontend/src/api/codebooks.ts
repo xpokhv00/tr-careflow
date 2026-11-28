@@ -1,64 +1,153 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import api from './client'
-import type { UzivatelDto, LokalitaDto, TechnikaDto, UrychlovacDto } from './types'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
+import { apiClient, getData } from './client';
+import type { UzivatelRole } from './session';
+import type { Schemas } from './types';
 
-export function useUzivatele(role?: 'Lekar' | 'Fyzik') {
+const CODEBOOK_KEYS = {
+  uzivatele: (role: UzivatelRole | undefined) =>
+    ['codebooks', 'uzivatele', role ?? 'all'] as const,
+  allUzivatele: ['codebooks', 'uzivatele', 'active-and-inactive'],
+  lokality: ['codebooks', 'lokality'],
+  techniky: ['codebooks', 'techniky'],
+  urychlovace: ['codebooks', 'urychlovace'],
+} as const;
+
+export type Uzivatel = Schemas['UzivatelDto'];
+
+export type Lokalita = Schemas['LokalitaDto'];
+
+export type Technika = Schemas['TechnikaDto'];
+
+export type Urychlovac = Schemas['UrychlovacDto'];
+
+export type SaveLokalitaRequest = Schemas['CreateLokalitaCommand'] & {
+  id?: number;
+};
+
+export type SaveTechnikaRequest = Schemas['CreateTechnikaCommand'] & {
+  id?: number;
+};
+
+export type SaveUrychlovacRequest = Schemas['CreateUrychlovacCommand'] & {
+  id?: number;
+};
+
+export function useUzivatele(
+  role?: UzivatelRole
+): UseQueryResult<Array<Uzivatel>> {
   return useQuery({
-    queryKey: ['uzivatele', role],
-    queryFn: () => api.get<UzivatelDto[]>('/codebooks/uzivatele', { params: { aktivni: true, role } }).then(r => r.data)
-  })
+    queryKey: CODEBOOK_KEYS.uzivatele(role),
+    queryFn: () =>
+      apiClient
+        .get<Array<Uzivatel>>('/codebooks/uzivatele', {
+          params: { aktivni: true, role },
+        })
+        .then(getData),
+  });
 }
 
-export function useLokality(aktivni?: boolean) {
+export function useAllUzivatele(): UseQueryResult<Array<Uzivatel>> {
   return useQuery({
-    queryKey: ['lokality', aktivni],
-    queryFn: () => api.get<LokalitaDto[]>('/codebooks/lokality', { params: aktivni !== undefined ? { aktivni } : {} }).then(r => r.data)
-  })
+    queryKey: CODEBOOK_KEYS.allUzivatele,
+    queryFn: () =>
+      apiClient.get<Array<Uzivatel>>('/codebooks/uzivatele').then(getData),
+  });
 }
 
-export function useTechniky(aktivni?: boolean) {
+export function useLokality(
+  aktivni?: boolean
+): UseQueryResult<Array<Lokalita>> {
   return useQuery({
-    queryKey: ['techniky', aktivni],
-    queryFn: () => api.get<TechnikaDto[]>('/codebooks/techniky', { params: aktivni !== undefined ? { aktivni } : {} }).then(r => r.data)
-  })
+    queryKey: [...CODEBOOK_KEYS.lokality, getAktivniKey(aktivni)],
+    queryFn: () =>
+      apiClient
+        .get<Array<Lokalita>>('/codebooks/lokality', { params: { aktivni } })
+        .then(getData),
+  });
 }
 
-export function useUrychlovace(aktivni?: boolean) {
+export function useTechniky(
+  aktivni?: boolean
+): UseQueryResult<Array<Technika>> {
   return useQuery({
-    queryKey: ['urychlovace', aktivni],
-    queryFn: () => api.get<UrychlovacDto[]>('/codebooks/urychlovace', { params: aktivni !== undefined ? { aktivni } : {} }).then(r => r.data)
-  })
+    queryKey: [...CODEBOOK_KEYS.techniky, getAktivniKey(aktivni)],
+    queryFn: () =>
+      apiClient
+        .get<Array<Technika>>('/codebooks/techniky', { params: { aktivni } })
+        .then(getData),
+  });
 }
 
-export function useSaveUrychlovac() {
-  const qc = useQueryClient()
+export function useUrychlovace(
+  aktivni?: boolean
+): UseQueryResult<Array<Urychlovac>> {
+  return useQuery({
+    queryKey: [...CODEBOOK_KEYS.urychlovace, getAktivniKey(aktivni)],
+    queryFn: () =>
+      apiClient
+        .get<Array<Urychlovac>>('/codebooks/urychlovace', {
+          params: { aktivni },
+        })
+        .then(getData),
+  });
+}
+
+export function useSaveLokalita(): UseMutationResult<
+  Lokalita,
+  Error,
+  SaveLokalitaRequest
+> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { id?: number; name: string; note?: string; aktivni: boolean }) =>
-      data.id
-        ? api.put<UrychlovacDto>(`/codebooks/urychlovace/${data.id}`, data).then(r => r.data)
-        : api.post<UrychlovacDto>('/codebooks/urychlovace', data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['urychlovace'] })
-  })
+    mutationFn: (request: SaveLokalitaRequest) =>
+      saveCodebookEntry<Lokalita>('/codebooks/lokality', request),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: CODEBOOK_KEYS.lokality }),
+  });
 }
 
-export function useSaveTechnika() {
-  const qc = useQueryClient()
+export function useSaveTechnika(): UseMutationResult<
+  Technika,
+  Error,
+  SaveTechnikaRequest
+> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { id?: number; name: string; note?: string; planningDays?: number; aktivni: boolean; requiresVerification: boolean }) =>
-      data.id
-        ? api.put<TechnikaDto>(`/codebooks/techniky/${data.id}`, data).then(r => r.data)
-        : api.post<TechnikaDto>('/codebooks/techniky', data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['techniky'] })
-  })
+    mutationFn: (request: SaveTechnikaRequest) =>
+      saveCodebookEntry<Technika>('/codebooks/techniky', request),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: CODEBOOK_KEYS.techniky }),
+  });
 }
 
-export function useSaveLokalita() {
-  const qc = useQueryClient()
+export function useSaveUrychlovac(): UseMutationResult<
+  Urychlovac,
+  Error,
+  SaveUrychlovacRequest
+> {
+  const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: { id?: number; name: string; note?: string; aktivni: boolean }) =>
-      data.id
-        ? api.put<LokalitaDto>(`/codebooks/lokality/${data.id}`, data).then(r => r.data)
-        : api.post<LokalitaDto>('/codebooks/lokality', data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['lokality'] })
-  })
+    mutationFn: (request: SaveUrychlovacRequest) =>
+      saveCodebookEntry<Urychlovac>('/codebooks/urychlovace', request),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: CODEBOOK_KEYS.urychlovace }),
+  });
+}
+
+function saveCodebookEntry<Entry>(
+  path: string,
+  request: { id?: number }
+): Promise<Entry> {
+  const response = request.id
+    ? apiClient.put<Entry>(`${path}/${request.id}`, request)
+    : apiClient.post<Entry>(path, request);
+  return response.then(getData);
+}
+
+function getAktivniKey(aktivni: boolean | undefined): string {
+  if (aktivni === undefined) {
+    return 'all';
+  }
+  return aktivni ? 'active' : 'inactive';
 }

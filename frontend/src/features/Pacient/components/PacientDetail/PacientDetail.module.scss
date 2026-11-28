@@ -1,0 +1,25 @@
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+
+.detail {
+  padding: $spacing-05;
+}
+
+.headerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $spacing-05;
+}
+
+.subtitle {
+  color: $text-secondary;
+}
+
+// The courses are a table nested in a row of the series table. A zero base
+// width keeps it from stretching the series table; it scrolls inside the row.
+.kurzy {
+  inline-size: 0;
+  min-inline-size: 100%;
+}
