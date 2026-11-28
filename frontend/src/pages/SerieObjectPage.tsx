@@ -99,6 +99,10 @@ export default function SerieObjectPage() {
       <Dialog
         open={editOpen}
         headerText="Upravit sérii"
+        onBeforeClose={event => {
+          // A successful save can close the dialog before React renders the settled mutation.
+          if (event.detail.escPressed && updateMutation.isPending) event.preventDefault()
+        }}
         onClose={() => setEditOpen(false)}
         style={{ width: 680 }}
         footer={
@@ -106,7 +110,7 @@ export default function SerieObjectPage() {
             {updateMutation.isError && (
               <Label style={{ color: 'var(--sapNegativeColor)', marginRight: 8 }}>Uložení se nezdařilo</Label>
             )}
-            <Button onClick={() => setEditOpen(false)}>Zrušit</Button>
+            <Button disabled={updateMutation.isPending} onClick={() => setEditOpen(false)}>Zrušit</Button>
             <Button
               design="Emphasized"
               onClick={handleSave}
