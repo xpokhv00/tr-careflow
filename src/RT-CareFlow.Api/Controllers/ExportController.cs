@@ -155,7 +155,7 @@ public class ExportController : ControllerBase
 
         return series.Select(s => new SerieExportRow(
             s.SerieID, s.Pacient.FullName, s.Name,
-            s.CtSimDatum, s.ZahajeniDatum, s.OVS, s.ZakresleniDatum,
+            s.CtSimDatum, s.ZahajeniDatum, s.OVS, s.EffectiveZakresleniDatum,
             s.StazeniUzivatel?.FullName,
             s.KonturaceUzivatel?.FullName,
             s.PlanovaniUzivatel?.FullName,

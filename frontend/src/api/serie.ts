@@ -30,6 +30,8 @@ export interface UpdateSerieRequest {
   zakresleniDatum?: string | null
   planovaniUzivatelId?: number | null
   planovaniDatumCas?: string | null
+  preserveFyzikStages?: boolean
+  preserveZakresleni?: boolean
   note?: string | null
 }
 

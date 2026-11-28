@@ -13,15 +13,22 @@ public class CreateSerieHandler : IRequestHandler<CreateSerieCommand, SerieDetai
 {
     private readonly IAppDbContext _db;
     private readonly IWorkflowNotificationService _notifications;
+    private readonly ICurrentUserService _currentUser;
 
-    public CreateSerieHandler(IAppDbContext db, IWorkflowNotificationService notifications)
+    public CreateSerieHandler(IAppDbContext db, IWorkflowNotificationService notifications, ICurrentUserService currentUser)
     {
         _db = db;
         _notifications = notifications;
+        _currentUser = currentUser;
     }
 
     public async Task<SerieDetailDto> Handle(CreateSerieCommand cmd, CancellationToken ct)
     {
+        SerieWorkflowPermissions.Demand(_currentUser,
+            cmd.StazeniUzivatelId.HasValue || cmd.StazenoDatumCas.HasValue ||
+            cmd.PlanovaniUzivatelId.HasValue || cmd.PlanovaniDatumCas.HasValue,
+            cmd.KonturaceUzivatelId.HasValue || cmd.KonturaceDatumCas.HasValue || cmd.ZakresleniDatum.HasValue);
+
         var serie = new Serie
         {
             PacientID = cmd.PacientId,

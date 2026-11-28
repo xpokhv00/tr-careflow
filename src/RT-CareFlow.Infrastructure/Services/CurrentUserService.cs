@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using RT_CareFlow.Domain.Enums;
 using RT_CareFlow.Domain.Interfaces;
 using System.Security.Claims;
 
@@ -10,6 +11,12 @@ public class CurrentUserService : ICurrentUserService
 
     public CurrentUserService(IHttpContextAccessor httpContextAccessor) =>
         _httpContextAccessor = httpContextAccessor;
+
+    public bool IsInRole(UzivatelRole role)
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+        return user?.Identity?.IsAuthenticated == true && user.IsInRole(role.ToString());
+    }
 
     public string UserName =>
         _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.Name)?.Value

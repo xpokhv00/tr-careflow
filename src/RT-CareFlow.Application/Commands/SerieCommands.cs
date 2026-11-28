@@ -31,7 +31,11 @@ public record UpdateSerieCommand(
     int? PlanovaniUzivatelId,
     DateTime? PlanovaniDatumCas,
     string? Note
-) : IRequest<SerieDetailDto>;
+) : IRequest<SerieDetailDto>
+{
+    public bool PreserveFyzikStages { get; init; }
+    public bool PreserveZakresleni { get; init; }
+}
 
 public record ArchiveSerieCommand(int SerieId) : IRequest;
 public record RestoreSerieCommand(int SerieId) : IRequest;

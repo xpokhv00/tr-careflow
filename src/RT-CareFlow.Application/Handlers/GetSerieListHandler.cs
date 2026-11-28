@@ -40,11 +40,11 @@ public class GetSerieListHandler : IRequestHandler<GetSerieListQuery, PagedResul
         if (q.CtSimDo.HasValue)
             query = query.Where(s => s.CtSimDatum <= q.CtSimDo.Value);
         if (q.ZakresleniOd.HasValue)
-            query = query.Where(s => s.ZakresleniDatum >= q.ZakresleniOd.Value);
+            query = query.Where(s => (s.ZakresleniDatum ?? (s.KonturaceDatumCas.HasValue ? DateOnly.FromDateTime(s.KonturaceDatumCas.Value) : null)) >= q.ZakresleniOd.Value);
         if (q.ZakresleniDo.HasValue)
-            query = query.Where(s => s.ZakresleniDatum <= q.ZakresleniDo.Value);
+            query = query.Where(s => (s.ZakresleniDatum ?? (s.KonturaceDatumCas.HasValue ? DateOnly.FromDateTime(s.KonturaceDatumCas.Value) : null)) <= q.ZakresleniDo.Value);
         if (q.KPlanovani)
-            query = query.Where(s => s.ZakresleniDatum != null && s.PlanovaniUzivatelID == null);
+            query = query.Where(s => (s.ZakresleniDatum.HasValue || s.KonturaceDatumCas.HasValue) && s.PlanovaniUzivatelID == null);
         if (q.UrgentOvs)
         {
             // OVS (previous working day before ZahajeniDatum) within [today, today+2], upcoming only.

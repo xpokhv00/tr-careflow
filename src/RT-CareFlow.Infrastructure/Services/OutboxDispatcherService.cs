@@ -99,7 +99,7 @@ public class OutboxDispatcherService : BackgroundService
         var step = action switch
         {
             "Stazeni"   => "Stažení dat",
-            "Konturace" => "Konturace",
+            "Konturace" => "Zakreslení",
             "Planovani" => "Plánování",
             _           => action
         };
