@@ -144,7 +144,7 @@ export default function StatisticsPage() {
         <div style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>Statistika</div>
         <FlexBox gap="16px" alignItems="End" wrap="Wrap">
           <FlexBox direction="Column" gap="4px">
-            <Label>Zahájení (od – do):</Label>
+              <Label>Zahájení</Label>
             <DateRangePicker
               key={resetKey}
               formatPattern="yyyy-MM-dd"

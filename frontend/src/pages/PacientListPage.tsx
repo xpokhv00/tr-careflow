@@ -3,21 +3,19 @@ import { useNavigate } from 'react-router-dom'
 import {
   AnalyticalTable, Label, Input, Button, ToggleButton, FlexBox,
   ObjectStatus, BusyIndicator, MessageStrip,
-  Select, Option, CheckBox, DateRangePicker
+  CheckBox, DateRangePicker
 } from '@ui5/webcomponents-react'
 import { useSerieList } from '../api/serie'
 import { useUzivatele } from '../api/codebooks'
-import { useQuery } from '@tanstack/react-query'
-import api from '../api/client'
 import { useSerieStatusAction } from '../components/useSerieStatusAction'
+import UserFilter from '../components/UserFilter'
+import { useTableColumnSettings } from '../components/useTableColumnSettings'
+import { RodneCisloCell } from '../rodneCislo'
 
 const PAGE_SIZE = 25
 
-type StavFilter = 'all' | 'aktivni' | 'archivovane'
-
 interface FilterForm {
   search: string
-  stav: StavFilter
   stazeniUzivatelId: string
   konturaceUzivatelId: string
   planovaniUzivatelId: string
@@ -31,7 +29,6 @@ interface FilterForm {
 
 const defaultFilter: FilterForm = {
   search: '',
-  stav: 'all',
   stazeniUzivatelId: '',
   konturaceUzivatelId: '',
   planovaniUzivatelId: '',
@@ -49,19 +46,13 @@ export default function PacientListPage() {
   const [filters, setFilters] = useState<FilterForm>(defaultFilter)
   const [resetKey, setResetKey] = useState(0)
   const [souhrnyMode, setSouhrnyMode] = useState(false)
-  const [expandedId, setExpandedId] = useState<number | null>(null)
 
   const { data: fyzici = [] } = useUzivatele('Fyzik')
   const { data: lekari = [] } = useUzivatele('Lekar')
 
-  const archivovano =
-    filters.stav === 'aktivni' ? false :
-    filters.stav === 'archivovane' ? true :
-    undefined
-
   const { data, isLoading, isError } = useSerieList({
     page, pageSize: PAGE_SIZE,
-    archivovano,
+    archivovano: false,
     search: filters.search || undefined,
     stazeniUzivatelId: filters.stazeniUzivatelId ? Number(filters.stazeniUzivatelId) : undefined,
     konturaceUzivatelId: filters.konturaceUzivatelId ? Number(filters.konturaceUzivatelId) : undefined,
@@ -72,12 +63,6 @@ export default function PacientListPage() {
     ctSimDo: filters.ctSimDo || undefined,
     zakresleniOd: filters.zakresleniOd || undefined,
     zakresleniDo: filters.zakresleniDo || undefined,
-  })
-
-  const { data: detail } = useQuery({
-    queryKey: ['serie-detail', expandedId],
-    queryFn: () => api.get(`/serie/${expandedId}`).then(r => r.data),
-    enabled: souhrnyMode && expandedId !== null
   })
 
   const setF = <K extends keyof FilterForm>(k: K) => (v: FilterForm[K]) => {
@@ -95,15 +80,15 @@ export default function PacientListPage() {
 
   const clearFilters = () => { setFilters(defaultFilter); setResetKey(k => k + 1); setPage(1) }
 
-  const { statusColumn, statusDialog } = useSerieStatusAction(target => {
-    if (archivovano === target.archivovano && data?.items.length === 1) {
+  const { statusColumn, statusDialog } = useSerieStatusAction(() => {
+    if (data?.items.length === 1) {
       setPage(current => Math.max(1, current - 1))
     }
-    setExpandedId(current => current === target.serieID ? null : current)
   })
 
   const columns = [
-    { Header: 'RČ', accessor: 'rodneCislo', id: 'rodneCislo', width: 120 },
+    { Header: 'RČ', accessor: 'rodneCislo', id: 'rodneCislo', width: 120,
+      Cell: RodneCisloCell },
     { Header: 'Příjmení', accessor: 'pacientFullName', id: 'prijmeni', minWidth: 160,
       Cell: ({ row }: any) => {
         const name = row.original.pacientFullName as string
@@ -156,7 +141,8 @@ export default function PacientListPage() {
   ]
 
   const souhrnyColumns = [
-    { Header: 'RČ', accessor: 'rodneCislo', id: 'rc', width: 120 },
+    { Header: 'RČ', accessor: 'rodneCislo', id: 'rc', width: 120,
+      Cell: RodneCisloCell },
     { Header: 'Příjmení/Jméno', accessor: 'pacientFullName', id: 'pacient', minWidth: 160 },
     { Header: 'Staženo', accessor: 'workflow', id: 'stazeno', width: 120,
       Cell: ({ value }: any) => <span>{value.step2Stazeni.uzivatel?.fullName ?? '–'}</span>
@@ -181,6 +167,9 @@ export default function PacientListPage() {
       width: 90, Cell: ({ value }: any) => value ? <CheckBox checked disabled /> : <CheckBox disabled />
     },
   ]
+  const standardTable = useTableColumnSettings('pacienti', columns)
+  const summaryTable = useTableColumnSettings('pacienti-summary', souhrnyColumns)
+  const table = souhrnyMode ? summaryTable : standardTable
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
@@ -189,67 +178,31 @@ export default function PacientListPage() {
         <div style={{ fontSize: 20, fontWeight: 600, padding: '4px 0 6px' }}>Pacienti</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 12px', alignItems: 'flex-end', padding: '0 0 8px' }}>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Hledat (RC / jméno)</div>
+            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Hledat</div>
             <Input placeholder="RC, příjmení, jméno..." value={filters.search}
               onInput={(e: any) => setF('search')(e.target.value)} style={{ width: 160 }} />
           </div>
+          <UserFilter key={`stazeni-${resetKey}`} label="Staženo" users={fyzici}
+            value={filters.stazeniUzivatelId} onChange={setF('stazeniUzivatelId')} />
+          <UserFilter key={`konturace-${resetKey}`} label="Plánující lékař" users={lekari}
+            value={filters.konturaceUzivatelId} onChange={setF('konturaceUzivatelId')} />
           <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Stav</div>
-            <Select key={`stav-${filters.stav}`}
-              onChange={(e: any) => setF('stav')(e.detail.selectedOption.value as StavFilter)}>
-              <Option value="all" selected={filters.stav === 'all'}>Vše</Option>
-              <Option value="aktivni" selected={filters.stav === 'aktivni'}>Aktivní</Option>
-              <Option value="archivovane" selected={filters.stav === 'archivovane'}>Archivované</Option>
-            </Select>
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Staženo</div>
-            <Select key={`stazeni-${filters.stazeniUzivatelId}`}
-              onChange={(e: any) => setF('stazeniUzivatelId')(e.detail.selectedOption.value)}>
-              <Option value="" selected={filters.stazeniUzivatelId === ''}>— všichni —</Option>
-              {fyzici.map(f => (
-                <Option key={f.uzivatelID} value={String(f.uzivatelID)}
-                  selected={filters.stazeniUzivatelId === String(f.uzivatelID)}>{f.fullName}</Option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Plánující lékař</div>
-            <Select key={`konturace-${filters.konturaceUzivatelId}`}
-              onChange={(e: any) => setF('konturaceUzivatelId')(e.detail.selectedOption.value)}>
-              <Option value="" selected={filters.konturaceUzivatelId === ''}>— všichni —</Option>
-              {lekari.map(l => (
-                <Option key={l.uzivatelID} value={String(l.uzivatelID)}
-                  selected={filters.konturaceUzivatelId === String(l.uzivatelID)}>{l.fullName}</Option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Simulace (od – do)</div>
+            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Simulace</div>
             <DateRangePicker key={`ctSim-${resetKey}`} formatPattern="yyyy-MM-dd"
               placeholder="od – do" style={{ width: 160 }} onChange={setRange('ctSimOd', 'ctSimDo')} />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Zahájení (od – do)</div>
+            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Zahájení</div>
             <DateRangePicker key={`zahajeni-${resetKey}`} formatPattern="yyyy-MM-dd"
               placeholder="od – do" style={{ width: 160 }} onChange={setRange('zahajeniOd', 'zahajeniDo')} />
           </div>
           <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Zakreslení (od – do)</div>
+            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Zakreslení</div>
             <DateRangePicker key={`zakresleni-${resetKey}`} formatPattern="yyyy-MM-dd"
               placeholder="od – do" style={{ width: 160 }} onChange={setRange('zakresleniOd', 'zakresleniDo')} />
           </div>
-          <div>
-            <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Plánuje</div>
-            <Select key={`planovani-${filters.planovaniUzivatelId}`}
-              onChange={(e: any) => setF('planovaniUzivatelId')(e.detail.selectedOption.value)}>
-              <Option value="" selected={filters.planovaniUzivatelId === ''}>— všichni —</Option>
-              {fyzici.map(f => (
-                <Option key={f.uzivatelID} value={String(f.uzivatelID)}
-                  selected={filters.planovaniUzivatelId === String(f.uzivatelID)}>{f.fullName}</Option>
-              ))}
-            </Select>
-          </div>
+          <UserFilter key={`planovani-${resetKey}`} label="Plánuje" users={fyzici}
+            value={filters.planovaniUzivatelId} onChange={setF('planovaniUzivatelId')} />
           <Button design="Transparent" onClick={clearFilters}>Zrušit filtry</Button>
         </div>
       </div>
@@ -264,25 +217,21 @@ export default function PacientListPage() {
               <Label style={{ fontSize: 15, fontWeight: 600 }}>
                 {data.totalCount} záznamů
               </Label>
-              <ToggleButton
-                pressed={souhrnyMode}
-                onClick={() => setSouhrnyMode(s => !s)}
-                design={souhrnyMode ? 'Emphasized' : 'Default'}
-              >
-                Souhrný režim
-              </ToggleButton>
+              <FlexBox gap="8px" wrap="Wrap" justifyContent="End">
+                <ToggleButton
+                  pressed={souhrnyMode}
+                  onClick={() => setSouhrnyMode(s => !s)}
+                  design={souhrnyMode ? 'Emphasized' : 'Default'}
+                >
+                  Souhrný režim
+                </ToggleButton>
+                {table.settings}
+              </FlexBox>
             </FlexBox>
             <AnalyticalTable
               data={data.items}
-              columns={souhrnyMode ? souhrnyColumns : columns}
-              onRowClick={(e: any) => {
-                const id = e.detail.row.original.serieID as number
-                if (souhrnyMode) {
-                  setExpandedId(prev => prev === id ? null : id)
-                } else {
-                  navigate(`/serie/${id}`)
-                }
-              }}
+              columns={table.columns}
+              onRowClick={({ detail }) => navigate(`/pacienti/${detail.row.original.pacientID}`)}
               rowHeight={44}
               visibleRows={Math.min(data.items.length, PAGE_SIZE)}
               style={{ cursor: 'pointer' }}
@@ -292,38 +241,6 @@ export default function PacientListPage() {
               <Button disabled={page <= 1} onClick={() => setPage(p => p - 1)}>‹ Předchozí</Button>
               <Button disabled={page >= Math.ceil(data.totalCount / PAGE_SIZE)} onClick={() => setPage(p => p + 1)}>Další ›</Button>
             </FlexBox>
-
-            {souhrnyMode && expandedId !== null && detail && (
-              <div style={{ margin: '0 16px 16px', border: '1px solid var(--sapList_BorderColor)', borderRadius: 4 }}>
-                <div style={{ padding: '8px 12px', background: 'var(--sapList_HeaderBackground)', fontWeight: 600, fontSize: 13 }}>
-                  Kurzy pro sérii: {detail.name} ({detail.pacientFullName})
-                </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead>
-                    <tr style={{ background: 'var(--sapList_HeaderBackground)' }}>
-                      {['Název', 'Technika', 'Urychlovač', 'Lokalita', 'Naplánováno', 'Ověřeno'].map(h => (
-                        <th key={h} style={{ padding: '6px 10px', textAlign: 'left', borderBottom: '1px solid var(--sapList_BorderColor)' }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(detail.kurzy ?? []).map((k: any) => (
-                      <tr key={k.kurzID} style={{ borderBottom: '1px solid var(--sapList_BorderColor)' }}>
-                        <td style={{ padding: '6px 10px' }}>{k.name}</td>
-                        <td style={{ padding: '6px 10px' }}>{k.technikaName ?? '–'}</td>
-                        <td style={{ padding: '6px 10px' }}>{k.urychlovacName ?? '–'}</td>
-                        <td style={{ padding: '6px 10px' }}>{k.lokalitaName ?? '–'}</td>
-                        <td style={{ padding: '6px 10px' }}>{k.naplanovano ? '✓' : '–'}</td>
-                        <td style={{ padding: '6px 10px' }}>{k.overeno ? '✓' : '–'}</td>
-                      </tr>
-                    ))}
-                    {(detail.kurzy ?? []).length === 0 && (
-                      <tr><td colSpan={6} style={{ padding: '12px', color: 'var(--sapContent_LabelColor)' }}>Žádné kurzy</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            )}
           </>
         )}
       </div>

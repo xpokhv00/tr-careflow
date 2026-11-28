@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { ShellBar } from '@ui5/webcomponents-react'
+import { Button, ShellBar } from '@ui5/webcomponents-react'
+import '@ui5/webcomponents-icons/dist/log.js'
 import { type ReactNode } from 'react'
 import SerieShell from './pages/SerieShell'
 import SerieObjectPage from './pages/SerieObjectPage'
@@ -9,8 +10,10 @@ import StatisticsPage from './pages/StatisticsPage'
 import LuDashboardPage from './pages/LuDashboardPage'
 import CodebooksPage from './pages/CodebooksPage'
 import ImportPage from './pages/ImportPage'
+import ArchivPage from './pages/ArchivPage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
+import './App.css'
 
 // Redirect to /login on 401
 api.interceptors.response.use(
@@ -47,22 +50,33 @@ function AppShell() {
   const navItems = [
     { text: 'Serie', href: '/serie' },
     { text: 'Pacienti', href: '/pacienti' },
+    { text: 'Archiv', href: '/archiv' },
     { text: 'Statistika', href: '/statistika' },
     { text: 'Dashboard', href: '/provoz-lu' },
     { text: 'Číselníky', href: '/ciselniky' },
     { text: 'Import', href: '/import' },
   ]
 
+  const ROLE: Record<string, string> = { Lekar: 'lékař', Fyzik: 'fyzik' }
+
   return (
-    <>
-      <ShellBar
-        primaryTitle="RT-CareFlow"
-        secondaryTitle="Radiotherapy Workflow"
-        profile={user ? <div slot="profile" onClick={handleLogout} style={{ cursor: 'pointer' }}>{user.fullName}</div> : undefined}
-      />
-      <div style={{ display: 'flex', height: 'calc(100vh - 44px)' }}>
+    <div className="app-shell">
+      <header className="app-shell-header">
+        <ShellBar className="app-shell-brand" primaryTitle="RT-CareFlow" secondaryTitle="Radiotherapy Workflow" />
+        {user && (
+          <div className="app-shell-account">
+            <div className="app-shell-identity">
+              <div className="app-shell-name" title={user.fullName}>{user.fullName}</div>
+              <div className="app-shell-role">{ROLE[user.role] ?? user.role}</div>
+            </div>
+            <Button design="Transparent" icon="log" onClick={handleLogout}>Odhlásit</Button>
+          </div>
+        )}
+      </header>
+      <div className="app-shell-content">
         <nav style={{
           flexShrink: 0,
+          overflowY: 'auto',
           borderRight: '1px solid var(--sapList_BorderColor)',
           paddingTop: 8,
           background: 'var(--sapBackgroundColor)',
@@ -105,10 +119,11 @@ function AppShell() {
             <Route path="/provoz-lu" element={<RequireAuth><LuDashboardPage /></RequireAuth>} />
             <Route path="/ciselniky" element={<RequireAuth><CodebooksPage /></RequireAuth>} />
             <Route path="/import" element={<RequireAuth><ImportPage /></RequireAuth>} />
+            <Route path="/archiv" element={<RequireAuth><ArchivPage /></RequireAuth>} />
           </Routes>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 

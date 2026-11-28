@@ -3,13 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import {
   DynamicPage, DynamicPageTitle, AnalyticalTable, TabContainer, Tab,
   Label, Text, Button, FlexBox, Tag, ObjectStatus, BusyIndicator, MessageStrip,
-  Select, Option, Dialog
+  Dialog
 } from '@ui5/webcomponents-react'
 import {
   useImportList, useImportDavky, useZpracovatImport, useZamitnoutImport, useNacistDavkuZnovu,
   serieFromCourse, fmtDateTime, fmtDate,
   type ImportZaznamDto, type ImportDavkaDto, type ImportZpracovaniVysledekDto
 } from '../api/import'
+import FilterComboBox from '../components/FilterComboBox'
+import { RodneCisloCell } from '../rodneCislo'
 
 type ValueState = 'None' | 'Positive' | 'Critical' | 'Negative' | 'Information'
 /** AnalyticalTable passes rows as generic records; this keeps our DTO field types in accessors. */
@@ -23,6 +25,10 @@ const STAV: Record<string, { text: string; state: ValueState }> = {
   Chyba:         { text: 'Chyba',             state: 'Negative' },
   NotFound:      { text: 'Nenalezeno',        state: 'Negative' },
 }
+
+const historieStavOptions = Object.entries(STAV)
+  .filter(([value]) => value !== 'NotFound')
+  .map(([value, { text }]) => ({ value, text }))
 
 /** Batch statuses mean something different from record statuses ("Prijato" = received fine). */
 const STAV_DAVKY: Record<string, { text: string; state: ValueState }> = {
@@ -80,7 +86,8 @@ export default function ImportPage() {
   }, [historie.data, cekajici.data])
 
   const pacientCols = [
-    { Header: 'Rodné číslo', accessor: 'rodneCislo', width: 120 },
+    { Header: 'Rodné číslo', accessor: 'rodneCislo', width: 120,
+      Cell: RodneCisloCell },
     {
       Header: 'Pacient', id: 'pacient', minWidth: 170,
       accessor: (z: Row<ImportZaznamDto>) => `${z.lastName} ${z.firstName}`
@@ -240,12 +247,8 @@ export default function ImportPage() {
             <FlexBox direction="Column" gap="8px" style={{ paddingTop: 8 }}>
               <FlexBox alignItems="Center" gap="8px">
                 <Label>Stav:</Label>
-                <Select onChange={(e: any) => setHistorieStav(e.detail.selectedOption.dataset.value ?? '')} style={{ width: 220 }}>
-                  <Option data-value="" selected={historieStav === ''}>Vše</Option>
-                  {Object.entries(STAV).filter(([k]) => k !== 'NotFound').map(([k, v]) => (
-                    <Option key={k} data-value={k} selected={historieStav === k}>{v.text}</Option>
-                  ))}
-                </Select>
+                <FilterComboBox label="Stav" options={historieStavOptions}
+                  value={historieStav} onChange={setHistorieStav} width={220} />
               </FlexBox>
               {historie.isLoading ? <BusyIndicator active /> : historie.isError ? (
                 <MessageStrip design="Negative" hideCloseButton>Chyba při načítání dat</MessageStrip>

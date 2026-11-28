@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import api from './client'
 import type { PagedResult, SerieListItemDto, SerieDetailDto } from './types'
+import { normalizeRodneCisloSearch } from '../rodneCislo'
 
 export interface CreateSerieRequest {
   pacientId: number
@@ -58,9 +59,10 @@ export interface SerieListParams {
 }
 
 export function useSerieList(params: SerieListParams = {}) {
+  const queryParams = { ...params, search: normalizeRodneCisloSearch(params.search) }
   return useQuery({
-    queryKey: ['serie', params],
-    queryFn: () => api.get<PagedResult<SerieListItemDto>>('/serie', { params }).then(r => r.data)
+    queryKey: ['serie', queryParams],
+    queryFn: () => api.get<PagedResult<SerieListItemDto>>('/serie', { params: queryParams }).then(r => r.data)
   })
 }
 
@@ -76,7 +78,11 @@ export function useArchiveSerie() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => api.post(`/serie/${id}/archive`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ['serie'] }),
+      qc.invalidateQueries({ queryKey: ['pacienti'] }),
+      qc.invalidateQueries({ queryKey: ['archiv'] }),
+    ])
   })
 }
 
@@ -84,7 +90,11 @@ export function useRestoreSerie() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => api.post(`/serie/${id}/restore`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['serie'] })
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ['serie'] }),
+      qc.invalidateQueries({ queryKey: ['pacienti'] }),
+      qc.invalidateQueries({ queryKey: ['archiv'] }),
+    ])
   })
 }
 
