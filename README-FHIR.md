@@ -2,6 +2,8 @@
 
 Use this branch with the local InterSystems IRIS for Health R4 server. IRIS is the clinical store. The app uses SQLite for its operational tables, edit leases, migration checkpoints, and a rebuildable read projection for existing API queries. MSSQL is a migration input. FHIR mode runs without an MSSQL connection.
 
+See the [presentation brief](docs/fhir/presentation-brief.md) for the architecture and demo. The [technical guide](docs/fhir/technical-guide.md) includes the OpenAPI files and the steps for recording Plánování.
+
 ## Migrate the local test database
 
 From the branch root in PowerShell, set the MSSQL connection string using your local credentials. The target is a new database file associated with one FHIR dataset. Use the same file and dataset when starting the API.
