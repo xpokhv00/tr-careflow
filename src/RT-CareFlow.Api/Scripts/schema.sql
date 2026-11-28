@@ -330,3 +330,11 @@ IF COL_LENGTH(N'dbo.Serie', N'ZahajeniUzivatelID') IS NULL
 
 IF COL_LENGTH(N'dbo.Serie', N'ZahajeniDatumCas') IS NULL
     ALTER TABLE dbo.Serie ADD ZahajeniDatumCas DATETIME2 NULL;
+
+-- Prescribed number of fractions (treatment days) of a course; NULL = not decided yet.
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Kurz') AND name = 'PocetFrakci')
+BEGIN
+    ALTER TABLE dbo.Kurz ADD PocetFrakci INT NULL
+        CONSTRAINT CK_Kurz_PocetFrakci CHECK (PocetFrakci BETWEEN 1 AND 60);
+END
+GO

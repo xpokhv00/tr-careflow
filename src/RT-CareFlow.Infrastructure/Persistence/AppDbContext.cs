@@ -171,7 +171,7 @@ public class AppDbContext : DbContext, IAppDbContext
 
         mb.Entity<Kurz>(e =>
         {
-            e.ToTable("Kurz");
+            e.ToTable("Kurz", table => table.HasCheckConstraint("CK_Kurz_PocetFrakci", "PocetFrakci BETWEEN 1 AND 60"));
             e.HasKey(x => x.KurzID);
             e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(255).IsRequired();
             e.Property(x => x.Note).HasColumnName("Poznamka");

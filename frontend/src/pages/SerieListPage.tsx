@@ -241,7 +241,7 @@ export default function SerieListPage() {
               <FilterComboBox
                 key={`pacient-${createOpen}`}
                 label="Pacient"
-                emptyLabel="— vyberte pacienta —"
+                emptyLabel="vyberte pacienta"
                 options={pacienti.map(p => ({ value: String(p.pacientID), text: p.fullName }))}
                 value={form.pacientId}
                 onChange={pacientId => { void selectPatient(pacientId) }}
