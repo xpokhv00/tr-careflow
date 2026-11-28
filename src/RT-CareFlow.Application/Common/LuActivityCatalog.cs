@@ -5,11 +5,6 @@ public static class LuActivityCatalog
     public const string Completed = "Completed";
     public const string PatientOnBreak = "Patient On Break";
 
-    public static IReadOnlyList<string> Machines { get; } =
-        Array.AsReadOnly(new[] { "TrueBeam_LU1", "TrueBeam_LU2", "TrueBeam_LU3", "TrueBeam_LU4", "TrueBeam_LU5" });
-
-    public static bool IsMachine(string? machineId) => Machines.Contains(machineId);
-
     public static bool IsStatus(string? status) => status is Completed or "In Progress" or "Open";
 
     public static bool IsNewSetup(string? activity) => activity is "0_New Start CT" or "1_New Start";

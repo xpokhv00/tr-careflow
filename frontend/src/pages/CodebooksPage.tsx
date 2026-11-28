@@ -23,6 +23,7 @@ type Category = typeof categories[number]
 interface Entry {
   id?: number
   name: string
+  externalID?: string
   note?: string
   aktivni: boolean
   planningDays?: number
@@ -34,7 +35,7 @@ const emptyDraft: Draft = { name: '', note: '', aktivni: true, planningDays: '',
 
 export default function CodebooksPage() {
   const [category, setCategory] = useState<Category>(categories[0])
-  const urychlovace = useUrychlovace()
+  const urychlovace = useUrychlovace(undefined, { includeUnnamed: true })
   const techniky = useTechniky()
   const lokality = useLokality()
   const saveUrychlovac = useSaveUrychlovac()
@@ -85,10 +86,14 @@ function CodebookList({ category, setCategory, entries, isLoading, isError, save
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
+  const isAccelerator = category.key === 'urychlovace'
   const isTechnique = category.key === 'techniky'
 
   const columns = useMemo<Columns>(() => [
     { Header: 'Název', accessor: 'name', minWidth: 150 },
+    ...(isAccelerator ? [{
+      Header: 'Externí ID', accessor: 'externalID', minWidth: 150
+    }] satisfies Columns : []),
     {
       Header: 'Poznámka', accessor: 'note', minWidth: 160,
       Cell: ({ value }) => <span title={value ?? ''}>{value || '–'}</span>
@@ -119,7 +124,7 @@ function CodebookList({ category, setCategory, entries, isLoading, isError, save
         }}>Upravit</Button>
       )
     }
-  ], [isTechnique])
+  ], [isAccelerator, isTechnique])
 
   const updateDraft = (fields: Partial<Draft>) => setDraft(current => current && { ...current, ...fields })
   const close = () => setDraft(null)

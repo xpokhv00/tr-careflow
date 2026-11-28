@@ -25,6 +25,20 @@ public sealed class LuAppointmentBatchWriter(AppDbContext db) : ILuAppointmentBa
                     THROW 51000, 'Could not acquire the LU appointment batch lock.', 1;
                 """, cancellationToken);
 
+            var registeredIds = await db.Urychlovace.AsNoTracking()
+                .Where(machine => machine.ExternalID != null && machine.ExternalID != "")
+                .OrderBy(machine => machine.UrychlovacID)
+                .Select(machine => machine.ExternalID!)
+                .ToListAsync(cancellationToken);
+            var externalIds = registeredIds.Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(id => id, StringComparer.OrdinalIgnoreCase);
+
+            foreach (var externalId in updates.Select(update => update.Key.MachineId))
+            {
+                if (externalIds.TryAdd(externalId, externalId))
+                    db.Urychlovace.Add(new Urychlovac { ExternalID = externalId, Name = "", Aktivni = false });
+            }
+
             var existing = await db.LuAktivity
                 .Where(item => item.IsAriaFeedAppointment && timestamps.Contains(item.AppointmentDateTime))
                 .ToDictionaryAsync(item => new LuAppointmentKey(
@@ -33,7 +47,7 @@ public sealed class LuAppointmentBatchWriter(AppDbContext db) : ILuAppointmentBa
 
             foreach (var update in updates)
             {
-                var key = update.Key;
+                var key = update.Key with { MachineId = externalIds[update.Key.MachineId] };
                 if (!existing.TryGetValue(key, out var appointment))
                 {
                     appointment = new LuAktivita
