@@ -5,6 +5,9 @@ public static class LuActivityCatalog
     public const string Completed = "Completed";
     public const string PatientOnBreak = "Patient On Break";
 
+    public static IReadOnlyList<string> DefaultMachineNames { get; } =
+        Array.AsReadOnly(new[] { "LU1", "LU2", "LU3", "LU4", "LU5" });
+
     public static bool IsStatus(string? status) => status is Completed or "In Progress" or "Open";
 
     public static bool IsNewSetup(string? activity) => activity is "0_New Start CT" or "1_New Start";

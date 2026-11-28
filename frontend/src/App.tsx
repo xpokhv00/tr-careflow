@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { ShellBar } from '@ui5/webcomponents-react'
+import { ShellBar, ShellBarItem } from '@ui5/webcomponents-react'
+import '@ui5/webcomponents-icons/dist/log.js'
 import { type ReactNode } from 'react'
 import SerieShell from './pages/SerieShell'
 import SerieObjectPage from './pages/SerieObjectPage'
@@ -9,6 +10,7 @@ import StatisticsPage from './pages/StatisticsPage'
 import LuDashboardPage from './pages/LuDashboardPage'
 import CodebooksPage from './pages/CodebooksPage'
 import ImportPage from './pages/ImportPage'
+import UzivatelePage from './pages/UzivatelePage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
 
@@ -51,15 +53,25 @@ function AppShell() {
     { text: 'Dashboard', href: '/provoz-lu' },
     { text: 'Číselníky', href: '/ciselniky' },
     { text: 'Import', href: '/import' },
+    ...(user?.role === 'Admin' ? [{ text: 'Uživatelé', href: '/uzivatele' }] : []),
   ]
+
+  const ROLE: Record<string, string> = { Lekar: 'lékař', Fyzik: 'fyzik', Admin: 'administrátor' }
 
   return (
     <>
       <ShellBar
         primaryTitle="RT-CareFlow"
         secondaryTitle="Radiotherapy Workflow"
-        profile={user ? <div slot="profile" onClick={handleLogout} style={{ cursor: 'pointer' }}>{user.fullName}</div> : undefined}
-      />
+        profile={user ? (
+          <div slot="profile" style={{ textAlign: 'right', lineHeight: 1.2, whiteSpace: 'nowrap' }}>
+            <div>{user.fullName}</div>
+            <div style={{ fontSize: 11, opacity: 0.7 }}>{ROLE[user.role] ?? user.role}</div>
+          </div>
+        ) : undefined}
+      >
+        {user && <ShellBarItem icon="log" text="Odhlásit" onClick={handleLogout} />}
+      </ShellBar>
       <div style={{ display: 'flex', height: 'calc(100vh - 44px)' }}>
         <nav style={{
           flexShrink: 0,
@@ -105,6 +117,7 @@ function AppShell() {
             <Route path="/provoz-lu" element={<RequireAuth><LuDashboardPage /></RequireAuth>} />
             <Route path="/ciselniky" element={<RequireAuth><CodebooksPage /></RequireAuth>} />
             <Route path="/import" element={<RequireAuth><ImportPage /></RequireAuth>} />
+            <Route path="/uzivatele" element={<RequireAuth>{user?.role === 'Admin' ? <UzivatelePage /> : <Navigate to="/serie" replace />}</RequireAuth>} />
           </Routes>
         </div>
       </div>

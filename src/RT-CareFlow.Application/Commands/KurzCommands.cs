@@ -11,7 +11,9 @@ public record CreateKurzCommand(
     int? UrychlovacId,
     bool Naplanovano,
     bool Overeno,
-    string? Note
+    string? Note,
+    /// <summary>Prescribed number of fractions (treatment days); null = not decided yet.</summary>
+    int? PocetFrakci = null
 ) : IRequest<KurzDto>;
 
 public record UpdateKurzCommand(
@@ -22,7 +24,9 @@ public record UpdateKurzCommand(
     int? UrychlovacId,
     bool Naplanovano,
     bool Overeno,
-    string? Note
+    string? Note,
+    /// <summary>Prescribed number of fractions (treatment days); null = not decided yet.</summary>
+    int? PocetFrakci = null
 ) : IRequest<KurzDto>;
 
 public record DeleteKurzCommand(int KurzId) : IRequest;

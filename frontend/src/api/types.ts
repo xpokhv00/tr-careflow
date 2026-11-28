@@ -54,11 +54,27 @@ export interface KurzDto {
   overeno: boolean
   aktivni: boolean
   note?: string
+  /** Prescribed number of fractions (treatment days); empty = not decided yet. */
+  pocetFrakci?: number
 }
 
 export interface SerieDetailDto extends SerieListItemDto {
   note?: string
   kurzy: KurzDto[]
+  /** Imports from external systems that created this serie or added a course to it. */
+  importy?: SerieImportDto[]
+}
+
+export interface SerieImportDto {
+  importZaznamID: number
+  zdroj: string
+  davkaID: string
+  courseId: string
+  stav: string
+  vysledek?: string
+  prijatoDatumCas: string
+  zpracovanoDatumCas?: string
+  zpracovalKym?: string
 }
 
 export interface PacientDto {
@@ -79,9 +95,12 @@ export interface UzivatelDto {
   lastName: string
   firstName: string
   fullName: string
-  role: 'Lekar' | 'Fyzik'
+  role: UzivatelRole
   aktivni: boolean
+  email?: string
 }
+
+export type UzivatelRole = 'Lekar' | 'Fyzik' | 'Admin'
 
 export interface LokalitaDto { lokalitaID: number; externalID?: string; name: string; note?: string; aktivni: boolean }
 export interface TechnikaDto { technikaID: number; externalID?: string; name: string; note?: string; planningDays?: number; aktivni: boolean; requiresVerification: boolean }

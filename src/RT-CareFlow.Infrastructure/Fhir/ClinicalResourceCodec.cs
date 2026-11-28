@@ -27,7 +27,7 @@ public sealed class ClinicalResourceCodec
              nameof(Serie.Odstraneno)]),
         [typeof(Kurz)] = new("ServiceRequest", "course", nameof(Kurz.KurzID),
             [.. AuditFields, nameof(Kurz.LokalitaID), nameof(Kurz.TechnikaID), nameof(Kurz.UrychlovacID),
-             nameof(Kurz.Naplanovano), nameof(Kurz.Overeno), nameof(Kurz.Aktivni)]),
+             nameof(Kurz.Naplanovano), nameof(Kurz.Overeno), nameof(Kurz.PocetFrakci), nameof(Kurz.Aktivni)]),
         [typeof(LuAktivita)] = new("Appointment", "appointment", nameof(LuAktivita.LuAktivitaID),
             [nameof(LuAktivita.ActivityStartDateTime), nameof(LuAktivita.ActivityEndDateTime),
              nameof(LuAktivita.PatientFirstName), nameof(LuAktivita.AppointmentStatus),

@@ -4,7 +4,7 @@ using RT_CareFlow.Infrastructure.Fhir;
 var codec = new ClinicalResourceCodec("mapping-check");
 var patient = new Pacient { PacientID = 23, FirstName = "Jiří", LastName = "Šťastný", RodneCislo = "9001011234" };
 var series = new Serie { SerieID = 29, PacientID = 23, Name = "Ozáření", CtSimDatum = new DateOnly(2026, 11, 28), Archivovano = true };
-var course = new Kurz { KurzID = 37, SerieID = 29, Name = "Příprava", Naplanovano = true, UrychlovacID = 17 };
+var course = new Kurz { KurzID = 37, SerieID = 29, Name = "Příprava", Naplanovano = true, UrychlovacID = 17, PocetFrakci = 12 };
 var appointment = new LuAktivita
 {
     LuAktivitaID = 41, DimPatientID = 107, ActivityName = "Ověření", MachineId = "LU1", IsAriaFeedAppointment = true,
@@ -20,7 +20,8 @@ Require(seriesResource["subject"]!["reference"]!.GetValue<string>() == "Patient/
 Require(codec.Decode(seriesResource) is Serie s && s.CtSimDatum == series.CtSimDatum && s.Archivovano, "series fields round-trip");
 var courseResource = codec.Encode(course, series.PacientID);
 Require(courseResource["basedOn"]![0]!["reference"]!.GetValue<string>() == "CarePlan/mapping-check-series-29", "course belongs to its series");
-Require(codec.Decode(courseResource) is Kurz k && k.UrychlovacID == 17 && k.Naplanovano && k.LokalitaID is null, "optional course fields round-trip");
+Require(codec.Decode(courseResource) is Kurz k && k.UrychlovacID == 17 && k.Naplanovano && k.LokalitaID is null && k.PocetFrakci == 12,
+    "optional course fields and prescribed fractions round-trip");
 Require(codec.Decode(codec.Encode(appointment)) is LuAktivita a && a.DimPatientID == 107 && a.AppointmentDateTime == appointment.AppointmentDateTime, "unlinked ARIA appointment survives without guessing a patient");
 Console.WriteLine("FHIR mapping checks passed");
 

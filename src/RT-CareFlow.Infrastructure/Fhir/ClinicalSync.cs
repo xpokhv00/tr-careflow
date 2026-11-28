@@ -87,10 +87,12 @@ public sealed class ClinicalSync(FhirClient client, ClinicalResourceCodec codec,
         }
         if (imports.Count != 0)
         {
-            var series = mutations.Single(mutation => mutation.State == EntityState.Added && mutation.Entity is Serie).Entity as Serie;
+            var course = (Kurz)mutations.Single(mutation => mutation.State == EntityState.Added && mutation.Entity is Kurz).Entity;
+            var series = await db.Serie.FindAsync([course.SerieID], ct)
+                ?? throw new InvalidOperationException("Imported course has no series.");
             foreach (var import in imports)
             {
-                import.PacientID = series!.PacientID;
+                import.PacientID = series.PacientID;
                 import.SerieID = series.SerieID;
             }
         }

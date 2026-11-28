@@ -13,7 +13,8 @@ public record UzivatelDto(
     string VytvorenoKym,
     DateTime VytvorenoDatumCas,
     string? ZmenenoKym,
-    DateTime? ZmenenoDatumCas
+    DateTime? ZmenenoDatumCas,
+    string? Email = null
 );
 
 public record UzivatelRefDto(int UzivatelID, string FullName, UzivatelRole Role);

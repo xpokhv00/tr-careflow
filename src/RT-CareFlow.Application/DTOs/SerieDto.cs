@@ -37,5 +37,20 @@ public record SerieDetailDto(
     string VytvorenoKym,
     DateTime VytvorenoDatumCas,
     string? ZmenenoKym,
-    DateTime? ZmenenoDatumCas
+    DateTime? ZmenenoDatumCas,
+    /// <summary>Imports from external systems that created this serie or added a course to it (filled on detail only).</summary>
+    IReadOnlyList<SerieImportDto>? Importy = null
+);
+
+/// <summary>Audit of one import that touched the serie: where it came from, when, and who confirmed it.</summary>
+public record SerieImportDto(
+    int ImportZaznamID,
+    string Zdroj,
+    string DavkaID,
+    string CourseId,
+    string Stav,
+    string? Vysledek,
+    DateTime PrijatoDatumCas,
+    DateTime? ZpracovanoDatumCas,
+    string? ZpracovalKym
 );

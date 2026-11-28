@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Application.Commands;
+using RT_CareFlow.Application.Common;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Queries;
 using RT_CareFlow.Domain.Entities;
@@ -29,10 +30,13 @@ public static class ImportParsing
 
         var last = (item.LastName ?? "").Trim();
         var first = (item.FirstName ?? "").Trim();
-        var course = (item.CourseId ?? "").Trim();
+        // courseId = "<serie>.<kurz>", serie is always "C" + number: e.g. "C2.1" (also accepts "c 2.1").
+        var course = Regex.Replace(item.CourseId ?? "", @"\s+", "").ToUpperInvariant();
         if (last.Length == 0) chyby.Add("lastName je povinné");
         if (first.Length == 0) chyby.Add("firstName je povinné");
         if (course.Length == 0) chyby.Add("courseId je povinné");
+        else if (!CourseIdRegex.IsMatch(course))
+            chyby.Add($"courseId musí mít tvar série.kurz, např. C2.1 (přijato: '{item.CourseId}')");
         if (last.Length > 100) chyby.Add("lastName je delší než 100 znaků");
         if (first.Length > 100) chyby.Add("firstName je delší než 100 znaků");
         if (course.Length > 255) chyby.Add("courseId je delší než 255 znaků");
@@ -50,6 +54,8 @@ public static class ImportParsing
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
+
+    private static readonly Regex CourseIdRegex = new(@"^C\d+\.\d+$", RegexOptions.Compiled);
 
     /// <summary>
     /// External systems send the course id (e.g. "C2.1" = course 1 of serie C2).
@@ -239,7 +245,7 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
                 };
                 _db.ImportZaznamy.Add(err);
                 await _db.SaveChangesAsync(ct);
-                vysledky.Add(new(err.ImportZaznamID, item.PatientId, item.CourseId, "Chyba", err.Vysledek));
+                vysledky.Add(new(err.ImportZaznamID, item.PatientId, item.CourseId, null, null, "Chyba", err.Vysledek));
                 chybne++;
                 continue;
             }
@@ -263,7 +269,7 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
                 existing.PrijatoDatumCas = now;
                 existing.Payload = payload;
                 await _db.SaveChangesAsync(ct);
-                vysledky.Add(new(existing.ImportZaznamID, p.RodneCislo, p.CourseId, "Aktualizovano",
+                vysledky.Add(new(existing.ImportZaznamID, p.RodneCislo, p.CourseId, ImportParsing.SerieName(p.CourseId), p.CourseId, "Aktualizovano",
                     "Záznam již čekal na zpracování — údaje byly aktualizovány"));
                 aktualizovano++;
                 continue;
@@ -271,7 +277,7 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
 
             if (existing is not null)
             {
-                vysledky.Add(new(existing.ImportZaznamID, p.RodneCislo, p.CourseId, "Ignorovano",
+                vysledky.Add(new(existing.ImportZaznamID, p.RodneCislo, p.CourseId, ImportParsing.SerieName(p.CourseId), p.CourseId, "Ignorovano",
                     $"Záznam již byl zpracován ({existing.Stav}) — nový záznam nebyl vytvořen"));
                 ignorovano++;
                 continue;
@@ -286,7 +292,7 @@ public class PrijmoutImportHandler : IRequestHandler<PrijmoutImportCommand, Impo
             };
             _db.ImportZaznamy.Add(zaznam);
             await _db.SaveChangesAsync(ct);
-            vysledky.Add(new(zaznam.ImportZaznamID, p.RodneCislo, p.CourseId, "Prijato", "Čeká na potvrzení obsluhou"));
+            vysledky.Add(new(zaznam.ImportZaznamID, p.RodneCislo, p.CourseId, ImportParsing.SerieName(p.CourseId), p.CourseId, "Prijato", "Čeká na potvrzení obsluhou"));
             prijato++;
         }
 
@@ -361,71 +367,108 @@ public class ZpracovatImportHandler : IRequestHandler<ZpracovatImportCommand, IR
             return;
         }
 
+        // courseId "C2.1" = serie "C2" + course "C2.1" (courses are stored under the full name, as in the migrated data).
+        var serieName = ImportParsing.SerieName(p.CourseId);
+        var kurzName = p.CourseId;
+
         Pacient? novyPacient = null;
         Serie? novaSerie = null;
         Kurz? novyKurz = null;
-        var serieName = ImportParsing.SerieName(p.CourseId);
+        Serie? upravenaSerie = null;
+        DateOnly? puvodniCtSim = null;
         try
         {
             var pacient = await _db.Pacienti.FirstOrDefaultAsync(x => x.RodneCislo == p.RodneCislo, ct);
+            Serie? serie = null;
             string zprava;
-            string poznamka = "";
+            var poznamky = new List<string>();
 
             if (pacient is null)
             {
-                // Rule 1: patient doesn't exist → create patient + serie.
+                // Rule 1: patient doesn't exist → create patient + serie + course.
                 novyPacient = new Pacient { RodneCislo = p.RodneCislo, LastName = p.LastName, FirstName = p.FirstName };
                 _db.Pacienti.Add(novyPacient);
                 pacient = novyPacient;
-                zprava = "Založen nový pacient a série";
+                zprava = $"Založen nový pacient, série {serieName} a kurz {kurzName}";
             }
             else
             {
-                // Rule 3: serie already exists → never create a duplicate, tell the operator.
-                var serie = await _db.Serie.FirstOrDefaultAsync(
-                    s => s.PacientID == pacient.PacientID && s.Name == serieName && !s.Odstraneno, ct);
-                if (serie is not null)
-                {
-                    z.Stav = ImportStav.Duplicita;
-                    z.PacientID = pacient.PacientID;
-                    z.SerieID = serie.SerieID;
-                    z.Vysledek = $"Série {serieName} u pacienta {pacient.FullName} již existuje — nic nebylo založeno";
-                    await _db.SaveChangesAsync(ct);
-                    return;
-                }
-
-                // Rule 2: patient exists → only create the serie.
-                zprava = "Pacient již existoval, založena nová série";
                 if (!string.Equals(pacient.LastName, p.LastName, StringComparison.OrdinalIgnoreCase)
                     || !string.Equals(pacient.FirstName, p.FirstName, StringComparison.OrdinalIgnoreCase))
-                    poznamka = $" Pozor: jméno v aplikaci je {pacient.FullName}, v importu {p.LastName} {p.FirstName}.";
+                    poznamky.Add($"Pozor: jméno v aplikaci je {pacient.FullName}, v importu {p.LastName} {p.FirstName}.");
+
+                serie = await _db.Serie.FirstOrDefaultAsync(
+                    s => s.PacientID == pacient.PacientID && s.Name == serieName && !s.Odstraneno, ct);
+
+                if (serie is null)
+                {
+                    // Rule 2: patient exists, serie doesn't → create serie + course.
+                    zprava = $"Pacient již existoval, založena série {serieName} a kurz {kurzName}";
+                }
+                else
+                {
+                    var kurz = await _db.Kurzy.FirstOrDefaultAsync(
+                        k => k.SerieID == serie.SerieID && k.Name == kurzName && k.Aktivni, ct);
+                    if (kurz is not null)
+                    {
+                        // Rule 4: serie and course both exist → never create a duplicate, tell the operator.
+                        z.Stav = ImportStav.Duplicita;
+                        z.PacientID = pacient.PacientID;
+                        z.SerieID = serie.SerieID;
+                        z.Vysledek = $"Série {serieName} s kurzem {kurzName} u pacienta {pacient.FullName} již existuje — nic nebylo založeno";
+                        await _db.SaveChangesAsync(ct);
+                        return;
+                    }
+
+                    // Rule 3: serie exists, course doesn't → add the course to the existing serie.
+                    zprava = $"Série {serieName} již existovala, přidán kurz {kurzName}";
+                    if (p.CtSimDatum.HasValue)
+                    {
+                        if (serie.CtSimDatum is null)
+                        {
+                            upravenaSerie = serie;
+                            puvodniCtSim = serie.CtSimDatum;
+                            serie.CtSimDatum = p.CtSimDatum;
+                            poznamky.Add($"Doplněno datum CT simulace {p.CtSimDatum:dd.MM.yyyy}.");
+                        }
+                        else if (serie.CtSimDatum != p.CtSimDatum)
+                        {
+                            poznamky.Add($"Pozor: série má CT simulaci {serie.CtSimDatum:dd.MM.yyyy}, import uvádí {p.CtSimDatum:dd.MM.yyyy} — ponecháno beze změny.");
+                        }
+                    }
+                }
             }
 
-            novaSerie = new Serie { Pacient = pacient, Name = serieName, CtSimDatum = p.CtSimDatum };
-            _db.Serie.Add(novaSerie);
+            if (serie is null)
+            {
+                novaSerie = new Serie { Pacient = pacient, Name = serieName, CtSimDatum = p.CtSimDatum };
+                _db.Serie.Add(novaSerie);
+                serie = novaSerie;
+            }
             // The course itself (location/technique/machine are filled in later during planning).
-            novyKurz = new Kurz { Serie = novaSerie, Name = p.CourseId };
+            novyKurz = new Kurz { Serie = serie, Name = kurzName };
             _db.Kurzy.Add(novyKurz);
 
             z.Stav = ImportStav.Zpracovano;
-            z.Vysledek = $"{zprava} {serieName} (kurz {p.CourseId}).{poznamka}";
-            // Patient, serie and the log row are saved together — all or nothing.
+            z.Vysledek = poznamky.Count == 0 ? $"{zprava}." : $"{zprava}. {string.Join(" ", poznamky)}";
+            // Patient, serie, course and the log row are saved together — all or nothing.
             await _db.SaveChangesAsync(ct);
-            var serieId = novaSerie.SerieID;
             novyPacient = null; // saved — nothing to undo from here on
             novaSerie = null;
             novyKurz = null;
+            upravenaSerie = null;
 
             z.PacientID = pacient.PacientID;
-            z.SerieID = serieId;
+            z.SerieID = serie.SerieID;
             await _db.SaveChangesAsync(ct);
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or ClinicalStoreException))
         {
-            // Undo the unsaved additions so the error row can still be saved; the row stays retryable.
+            // Undo the unsaved changes so the error row can still be saved; the row stays retryable.
             if (novyKurz is not null) _db.Kurzy.Remove(novyKurz);
             if (novaSerie is not null) _db.Serie.Remove(novaSerie);
             if (novyPacient is not null) _db.Pacienti.Remove(novyPacient);
+            if (upravenaSerie is not null) upravenaSerie.CtSimDatum = puvodniCtSim;
             z.Stav = ImportStav.Chyba;
             z.Vysledek = $"Chyba při zpracování: {ex.GetBaseException().Message}";
             await _db.SaveChangesAsync(ct);
@@ -503,18 +546,25 @@ public class GetImportListHandler : IRequestHandler<GetImportListQuery, PagedRes
         var pacientIds = pacienti.Select(p => p.PacientID).ToList();
         var serie = await _db.Serie.AsNoTracking()
             .Where(s => pacientIds.Contains(s.PacientID) && !s.Odstraneno)
-            .Select(s => new { s.PacientID, s.Name })
+            .Select(s => new { s.SerieID, s.PacientID, s.Name })
+            .ToListAsync(ct);
+        var serieIds = serie.Select(s => s.SerieID).ToList();
+        var kurzy = await _db.Kurzy.AsNoTracking()
+            .Where(k => serieIds.Contains(k.SerieID) && k.Aktivni)
+            .Select(k => new { k.SerieID, k.Name })
             .ToListAsync(ct);
 
+        var jmeno = await UzivatelNames.ResolverAsync(_db, items.Select(z => z.ZpracovalKym), ct);
         var dtos = items.Select(z =>
         {
             var pac = pacienti.FirstOrDefault(p => p.RodneCislo == z.RodneCislo);
             var serieName = ImportParsing.SerieName(z.CourseId);
-            var serieExistuje = pac is not null && serie.Any(s => s.PacientID == pac.PacientID && s.Name == serieName);
+            var s = pac is null ? null : serie.FirstOrDefault(x => x.PacientID == pac.PacientID && x.Name == serieName);
+            var kurzExistuje = s is not null && kurzy.Any(k => k.SerieID == s.SerieID && k.Name == z.CourseId);
             return new ImportZaznamDto(
                 z.ImportZaznamID, z.Zdroj, z.DavkaID, z.ImportDavkaID, z.RodneCislo, z.LastName, z.FirstName, z.CourseId,
-                z.CtSimDatum, z.Stav, z.Vysledek, z.PrijatoDatumCas, z.ZpracovanoDatumCas, z.ZpracovalKym,
-                z.PacientID, z.SerieID, pac is not null, serieExistuje);
+                z.CtSimDatum, z.Stav, z.Vysledek, z.PrijatoDatumCas, z.ZpracovanoDatumCas, jmeno(z.ZpracovalKym),
+                z.PacientID, z.SerieID, pac is not null, s is not null, kurzExistuje, serieName);
         }).ToList();
 
         return new PagedResult<ImportZaznamDto>(dtos, total, page, pageSize);

@@ -10,7 +10,7 @@ internal sealed class SqliteDatabaseInitialiser(AppDbContext db, ILogger<SqliteD
 {
     public async Task InitialiseAsync(CancellationToken ct = default)
     {
-        await db.Database.EnsureCreatedAsync(ct);
+        await SqliteDatabaseSchema.EnsureAsync(db, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         var machines = await db.Urychlovace.OrderBy(x => x.UrychlovacID).ToListAsync(ct);
@@ -78,6 +78,15 @@ internal sealed class SqliteDatabaseInitialiser(AppDbContext db, ILogger<SqliteD
                     LastName = "Marková", FirstName = "Petra", Role = UzivatelRole.Fyzik,
                     ExternalID = "fyzik2", Email = "petra.markova@nemocnice.cz"
                 });
+        }
+
+        if (!await db.Uzivatele.AnyAsync(x => x.Role == UzivatelRole.Admin && x.Aktivni, ct)
+            && !await db.Uzivatele.AnyAsync(x => x.ExternalID == "admin", ct))
+        {
+            db.Uzivatele.Add(new Uzivatel
+            {
+                LastName = "Administrátor", FirstName = "Systém", Role = UzivatelRole.Admin, ExternalID = "admin"
+            });
         }
 
         await db.SaveChangesAsync(ct);

@@ -74,7 +74,7 @@ try
     var targetOptions = new DbContextOptionsBuilder<AppDbContext>()
         .UseSqlite(RequiredEnvironment("ConnectionStrings__Sqlite")).Options;
     await using var target = new AppDbContext(targetOptions, new HttpContextAccessor());
-    await target.Database.EnsureCreatedAsync();
+    await SqliteDatabaseSchema.EnsureAsync(target);
     await target.Database.ExecuteSqlRawAsync("""
         CREATE TABLE IF NOT EXISTS FhirMigrationRecord (Dataset TEXT NOT NULL, Endpoint TEXT NOT NULL, PRIMARY KEY (Dataset, Endpoint));
         CREATE TABLE IF NOT EXISTS FhirDataset (Id INTEGER NOT NULL PRIMARY KEY CHECK (Id = 1), Name TEXT NOT NULL);
