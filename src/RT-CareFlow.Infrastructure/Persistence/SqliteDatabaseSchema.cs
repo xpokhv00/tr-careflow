@@ -8,6 +8,16 @@ public static class SqliteDatabaseSchema
     {
         await db.Database.EnsureCreatedAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS PatientEditLease (
+                PatientId INTEGER NOT NULL PRIMARY KEY,
+                Token TEXT NOT NULL,
+                UserId TEXT NOT NULL,
+                Holder TEXT NOT NULL,
+                ExpiresAt TEXT NOT NULL,
+                FOREIGN KEY (PatientId) REFERENCES Pacient (PacientID) ON DELETE CASCADE
+            );
+            """, ct);
         var hasFractions = await db.Database.SqlQueryRaw<int>(
             "SELECT COUNT(*) AS Value FROM pragma_table_info('Kurz') WHERE name = 'PocetFrakci'").SingleAsync(ct);
         if (hasFractions == 0)
