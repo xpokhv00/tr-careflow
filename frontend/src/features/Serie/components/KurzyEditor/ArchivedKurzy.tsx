@@ -16,7 +16,7 @@ import { useSerieTranslation } from '../../../../i18n/hooks';
 
 type ArchivedKurzyProps = {
   kurzy: Array<Kurz>;
-  isRestoring: boolean;
+  isRestoreDisabled: boolean;
   onRestore: (kurz: Kurz) => void;
 };
 
@@ -26,7 +26,7 @@ type YesNoTagProps = {
 
 export const ArchivedKurzy: React.FC<ArchivedKurzyProps> = ({
   kurzy,
-  isRestoring,
+  isRestoreDisabled,
   onRestore,
 }) => {
   const { t } = useSerieTranslation();
@@ -68,7 +68,7 @@ export const ArchivedKurzy: React.FC<ArchivedKurzyProps> = ({
                     size="sm"
                     align="left"
                     label={t('RestoreKurz', { name: kurz.name })}
-                    disabled={isRestoring}
+                    disabled={isRestoreDisabled}
                     onClick={() => onRestore(kurz)}
                   >
                     <Renew />

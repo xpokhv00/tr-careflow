@@ -15,6 +15,7 @@
   "CodebookLoadingFailed": "Chyba při načítání číselníku",
   "NoEntries": "Žádné záznamy",
   "ColumnName": "Název",
+  "ColumnExternalId": "Externí ID",
   "ColumnNote": "Poznámka",
   "ColumnPlanningDays": "Dny plánování",
   "ColumnVerification": "Ověření",

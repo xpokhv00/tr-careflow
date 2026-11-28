@@ -9,7 +9,7 @@ import {
 
 describe('serieForm', () => {
   describe('toSerieFormValues', () => {
-    it('should prefill the form with the values of the series', () => {
+    it('should prefill the form with the name, the CT simulation and the note of the series', () => {
       const serie = mockSerieDetail({
         name: 'C1',
         ctSimDatum: '2026-03-02',
@@ -28,82 +28,49 @@ describe('serieForm', () => {
       expect(toSerieFormValues(serie)).toEqual({
         name: 'C1',
         ctSimDatum: '2026-03-02',
-        zahajeniDatum: '2026-03-16',
-        zakresleniDatum: '2026-03-05',
-        stazeni: { uzivatelId: 3, date: '2026-03-03', time: '08:15' },
-        konturace: { uzivatelId: undefined, date: undefined, time: '' },
-        planovani: { uzivatelId: undefined, date: undefined, time: '' },
         note: 'Boost',
       });
+    });
+
+    it('should start with an empty note for a series without one', () => {
+      expect(toSerieFormValues(mockSerieDetail()).note).toBe('');
     });
   });
 
   describe('toUpdateSerieRequest', () => {
-    it('should send null for every value that was left empty', () => {
+    it('should send the values and keep every workflow stage as it is', () => {
       expect(
-        toUpdateSerieRequest(mockSerieFormValues({ name: ' C1 ' }))
+        toUpdateSerieRequest(
+          mockSerieFormValues({
+            name: 'C1 boost',
+            ctSimDatum: '2026-03-02',
+            note: 'Boost',
+          })
+        )
       ).toEqual({
-        name: 'C1',
-        ctSimDatum: null,
-        zahajeniDatum: null,
-        zakresleniDatum: null,
-        stazeniUzivatelId: null,
-        stazenoDatumCas: null,
-        konturaceUzivatelId: null,
-        konturaceDatumCas: null,
-        planovaniUzivatelId: null,
-        planovaniDatumCas: null,
-        note: null,
+        name: 'C1 boost',
+        ctSimDatum: '2026-03-02',
+        note: 'Boost',
+        preserveFyzikStages: true,
+        preserveZakresleni: true,
+        preserveZahajeni: true,
       });
     });
 
-    it('should join the date and time of each workflow step', () => {
-      const request = toUpdateSerieRequest(
-        mockSerieFormValues({
-          ctSimDatum: '2026-03-02',
-          stazeni: { uzivatelId: 3, date: '2026-03-03', time: '08:15' },
-          konturace: { uzivatelId: 7, date: '2026-03-04', time: '' },
-          planovani: { uzivatelId: 3, date: undefined, time: '10:00' },
-          note: 'Boost',
-        })
-      );
-
-      expect(request).toMatchObject({
-        ctSimDatum: '2026-03-02',
-        stazeniUzivatelId: 3,
-        stazenoDatumCas: '2026-03-03T08:15:00',
-        konturaceUzivatelId: 7,
-        konturaceDatumCas: '2026-03-04T00:00:00',
-        planovaniUzivatelId: 3,
-        planovaniDatumCas: null,
-        note: 'Boost',
-      });
+    it('should trim the name and send null for every value that was left empty', () => {
+      expect(
+        toUpdateSerieRequest(mockSerieFormValues({ name: ' C1 ' }))
+      ).toMatchObject({ name: 'C1', ctSimDatum: null, note: null });
     });
   });
 
   describe('isSerieFormValid', () => {
-    it('should accept a named series with empty or well-formed times', () => {
-      expect(
-        isSerieFormValid(
-          mockSerieFormValues({
-            stazeni: { uzivatelId: 3, date: '2026-03-03', time: '08:15' },
-          })
-        )
-      ).toBe(true);
+    it('should accept a named series', () => {
+      expect(isSerieFormValid(mockSerieFormValues({ name: 'C1' }))).toBe(true);
     });
 
     it('should reject a series without a name', () => {
       expect(isSerieFormValid(mockSerieFormValues({ name: '  ' }))).toBe(false);
-    });
-
-    it('should reject a malformed time of a workflow step', () => {
-      expect(
-        isSerieFormValid(
-          mockSerieFormValues({
-            planovani: { uzivatelId: 3, date: '2026-03-03', time: '8:5' },
-          })
-        )
-      ).toBe(false);
     });
   });
 });

@@ -6,11 +6,6 @@ export function mockSerieFormValues(
   return {
     name: 'C1',
     ctSimDatum: undefined,
-    zahajeniDatum: undefined,
-    zakresleniDatum: undefined,
-    stazeni: { uzivatelId: undefined, date: undefined, time: '' },
-    konturace: { uzivatelId: undefined, date: undefined, time: '' },
-    planovani: { uzivatelId: undefined, date: undefined, time: '' },
     note: '',
     ...overrides,
   };

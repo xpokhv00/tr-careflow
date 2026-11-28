@@ -1,73 +1,100 @@
 import {
+  Button,
   ProgressBar,
   ProgressIndicator,
   ProgressStep,
   Stack,
 } from '@carbon/react';
-import type { Workflow } from '../../../../api/serie';
+import type { SerieWorkflowStage, Workflow } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
 import { translateProgressStep } from '../../../../shared/utils/carbonTranslations';
-import { formatDate } from '../../../../shared/utils/date';
+import { formatDate, formatLocalDateTime } from '../../../../shared/utils/date';
+import { getWorkflowSteps } from '../../utils/workflowSteps';
+import type { WorkflowStep } from '../../utils/workflowSteps';
+import styles from './WorkflowStepper.module.scss';
+
+const DETAIL_SEPARATOR = ' · ';
 
 type WorkflowStepperProps = {
   workflow: Workflow;
+  recordableStages: Array<SerieWorkflowStage>;
+  isRecordingDisabled: boolean;
+  onRecord: (stage: SerieWorkflowStage) => void;
 };
 
 export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
   workflow,
+  recordableStages,
+  isRecordingDisabled,
+  onRecord,
 }) => {
   const { t } = useSerieTranslation();
   const { completedSteps, totalSteps } = workflow;
-  const steps = [
-    {
-      label: t('StepCtSim'),
-      isDone: workflow.step1CtSim.done,
-      detail: formatDate(workflow.step1CtSim.datum),
-    },
-    {
-      label: t('StepStazeni'),
-      isDone: workflow.step2Stazeni.done,
-      detail: workflow.step2Stazeni.uzivatel?.fullName,
-    },
-    {
-      label: t('StepKonturace'),
-      isDone: workflow.step3Konturace.done,
-      detail: workflow.step3Konturace.uzivatel?.fullName,
-    },
-    {
-      label: t('StepZakresleni'),
-      isDone: workflow.step4Zakresleni.done,
-      detail: formatDate(workflow.step4Zakresleni.datum),
-      isMissing: workflow.zakresleniChybi,
-    },
-    {
-      label: t('StepPlanovani'),
-      isDone: workflow.step5Planovani.done,
-      detail: workflow.step5Planovani.uzivatel?.fullName,
-      isMissing: workflow.planovatChybi,
-    },
-  ];
+  const steps = getWorkflowSteps(workflow);
   const firstOpenStepIndex = steps.findIndex((step) => !step.isDone);
+
+  const localizeStage = (stage: SerieWorkflowStage): string => {
+    switch (stage) {
+      case 'Stazeni':
+        return t('StepStazeni');
+      case 'Zakresleni':
+        return t('StepZakresleni');
+      case 'Planovani':
+        return t('StepPlanovani');
+      case 'Zahajeni':
+        return t('StepZahajeni');
+    }
+  };
+
+  const localizeRecordAction = (stage: SerieWorkflowStage): string => {
+    switch (stage) {
+      case 'Stazeni':
+        return t('RecordStazeni');
+      case 'Zakresleni':
+        return t('RecordZakresleni');
+      case 'Planovani':
+        return workflow.step5Planovani.done
+          ? t('RecordPlanovaniAgain')
+          : t('RecordPlanovani');
+      case 'Zahajeni':
+        return t('RecordZahajeni');
+    }
+  };
 
   return (
     <Stack gap={6}>
       <ProgressIndicator
-        spaceEqually
+        vertical
         currentIndex={
           firstOpenStepIndex === -1 ? steps.length : firstOpenStepIndex
         }
       >
         {steps.map((step) => (
           <ProgressStep
-            key={step.label}
-            label={step.label}
-            secondaryLabel={step.detail}
+            key={step.stage}
+            label={localizeStage(step.stage)}
+            secondaryLabel={getStepDetail(step)}
             complete={step.isDone}
             invalid={!step.isDone && step.isMissing}
             translateWithId={translateProgressStep}
           />
         ))}
       </ProgressIndicator>
+      {recordableStages.length > 0 && (
+        <div className={styles.actions}>
+          {recordableStages.map((stage) => (
+            <Button
+              key={stage}
+              kind="tertiary"
+              size="sm"
+              disabled={isRecordingDisabled}
+              onClick={() => onRecord(stage)}
+            >
+              {localizeRecordAction(stage)}
+            </Button>
+          ))}
+        </div>
+      )}
       <ProgressBar
         label={t('WorkflowProgressLabel')}
         helperText={t('WorkflowProgress', {
@@ -81,3 +108,15 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
     </Stack>
   );
 };
+
+function getStepDetail({
+  uzivatelFullName,
+  dateTime,
+  date,
+}: WorkflowStep): string | undefined {
+  const when = formatLocalDateTime(dateTime) ?? formatDate(date);
+  const details = [uzivatelFullName, when].filter(
+    (detail) => detail !== undefined
+  );
+  return details.length > 0 ? details.join(DETAIL_SEPARATOR) : undefined;
+}

@@ -15,6 +15,7 @@ type CodebookSelectProps = {
   onChange: (value: number | undefined) => void;
   hideLabel?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
   size?: 'sm' | 'md';
 };
 
@@ -27,6 +28,7 @@ export const CodebookSelect: React.FC<CodebookSelectProps> = ({
   onChange,
   hideLabel,
   disabled,
+  readOnly,
   size,
 }) => (
   <Select
@@ -34,6 +36,7 @@ export const CodebookSelect: React.FC<CodebookSelectProps> = ({
     labelText={labelText}
     hideLabel={hideLabel}
     disabled={disabled}
+    readOnly={readOnly}
     size={size}
     value={value ?? ''}
     onChange={(event) => onChange(parseOptionalNumber(event.target.value))}

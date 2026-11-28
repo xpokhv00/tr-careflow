@@ -1,4 +1,4 @@
-import { Add } from '@carbon/icons-react';
+import { Add, Checkmark, Edit } from '@carbon/icons-react';
 import {
   Button,
   Table,
@@ -22,8 +22,12 @@ type KurzTableProps = {
   kurzy: Array<Kurz>;
   techniky: Array<Technika>;
   options: KurzCodebookOptions;
-  isAdding: boolean;
-  isArchiving: boolean;
+  isEditing: boolean;
+  isStartDisabled: boolean;
+  isFinishDisabled: boolean;
+  isArchiveDisabled: boolean;
+  onBeginEdit: () => void;
+  onFinishEdit: () => void;
   onAdd: () => void;
   onChange: (kurz: Kurz, changes: KurzChanges) => void;
   onEditNote: (kurz: Kurz) => void;
@@ -34,8 +38,12 @@ export const KurzTable: React.FC<KurzTableProps> = ({
   kurzy,
   techniky,
   options,
-  isAdding,
-  isArchiving,
+  isEditing,
+  isStartDisabled,
+  isFinishDisabled,
+  isArchiveDisabled,
+  onBeginEdit,
+  onFinishEdit,
   onAdd,
   onChange,
   onEditNote,
@@ -48,7 +56,26 @@ export const KurzTable: React.FC<KurzTableProps> = ({
     <TableContainer title={title}>
       <TableToolbar aria-label={t('KurzyToolbar')}>
         <TableToolbarContent>
-          <Button renderIcon={Add} disabled={isAdding} onClick={onAdd}>
+          {isEditing ? (
+            <Button
+              kind="secondary"
+              renderIcon={Checkmark}
+              disabled={isFinishDisabled}
+              onClick={onFinishEdit}
+            >
+              {t('FinishKurzyEdit')}
+            </Button>
+          ) : (
+            <Button
+              kind="secondary"
+              renderIcon={Edit}
+              disabled={isStartDisabled}
+              onClick={onBeginEdit}
+            >
+              {t('EditKurzy')}
+            </Button>
+          )}
+          <Button renderIcon={Add} disabled={isStartDisabled} onClick={onAdd}>
             {t('AddKurz')}
           </Button>
         </TableToolbarContent>
@@ -76,7 +103,8 @@ export const KurzTable: React.FC<KurzTableProps> = ({
                 kurz={kurz}
                 options={options}
                 canBeVerified={requiresVerification(kurz.technikaID, techniky)}
-                isArchiving={isArchiving}
+                isEditable={isEditing}
+                isArchiveDisabled={isArchiveDisabled}
                 onChange={(changes) => onChange(kurz, changes)}
                 onEditNote={() => onEditNote(kurz)}
                 onArchive={() => onArchive(kurz)}

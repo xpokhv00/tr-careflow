@@ -41,6 +41,7 @@ describe('AppShell', () => {
       ['Série', '/serie'],
       ['Pacienti', '/pacienti'],
       ['Statistika', '/statistika'],
+      ['Dashboard', '/provoz-lu'],
       ['Číselníky', '/ciselniky'],
       ['Import', '/import'],
       ['Migrace dat', '/migrace'],

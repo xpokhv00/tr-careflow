@@ -80,6 +80,7 @@ export const SerieListContainer: React.FC<SerieListContainerProps> = ({
         result={serieList.data}
         selectedSerieId={selectedSerieId}
         today={new Date()}
+        lockFailure={statusAction.lockFailure}
         hasLoadError={serieList.isError}
         hasExportError={serieExport.isError}
         isExporting={serieExport.isPending}
@@ -89,7 +90,7 @@ export const SerieListContainer: React.FC<SerieListContainerProps> = ({
         onExport={handleExport}
         onCreate={() => setIsCreateOpen(true)}
         onOpen={openDetail}
-        onToggleStatus={statusAction.request}
+        onToggleStatus={(serie) => void statusAction.request(serie)}
       />
       {isCreateOpen && (
         <SerieCreateModalContainer

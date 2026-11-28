@@ -18,6 +18,7 @@ export const LokalitaListContainer: React.FC = () => {
       editLabel={t('EditLokalita')}
       entries={lokality.data?.map(toLokalitaEntry)}
       hasLoadError={lokality.isError}
+      hasExternalId={false}
       hasTechnikaFields={false}
       editor={editor}
       isSaving={saveLokalita.isPending}

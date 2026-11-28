@@ -4,6 +4,7 @@ import { mockImportPageRequests } from '../features/Import/test/mocks/importPage
 import { mockGetDevUsers } from '../test/mocks/auth';
 import { mockGetUrychlovace, mockGetUzivatele } from '../test/mocks/codebooks';
 import { mockGetLegacyMigrationRuns } from '../test/mocks/legacyMigration';
+import { mockGetLuDashboard } from '../test/mocks/luDashboard';
 import { mockGetPacientDetail, mockPacientDetail } from '../test/mocks/pacient';
 import { mockPagedResult } from '../test/mocks/paging';
 import { mockGetSerieList } from '../test/mocks/serie';
@@ -110,6 +111,21 @@ describe('AppRoutes', () => {
       expect(
         await screen.findByRole('table', {
           name: 'Plány fyziků podle techniky',
+        })
+      ).toBeVisible();
+    });
+
+    it('should open the dashboard of the treatment machines on /provoz-lu', async () => {
+      renderWithProviders(<AppRoutes />, {
+        route: '/provoz-lu',
+        session: mockAuthSession(),
+        mocks: [mockGetLuDashboard()],
+      });
+
+      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+      expect(
+        await screen.findByRole('table', {
+          name: 'Provoz ozařovacích přístrojů',
         })
       ).toBeVisible();
     });

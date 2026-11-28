@@ -6,18 +6,20 @@ import { PacientSerieCreateModal } from './PacientSerieCreateModal';
 
 type PacientSerieCreateModalContainerProps = {
   pacient: Pick<PacientDetail, 'pacientID' | 'fullName'>;
+  suggestedName: string | undefined;
   onCreated: (serie: SerieDetail) => void;
   onClose: () => void;
 };
 
 export const PacientSerieCreateModalContainer: React.FC<
   PacientSerieCreateModalContainerProps
-> = ({ pacient, onCreated, onClose }) => {
+> = ({ pacient, suggestedName, onCreated, onClose }) => {
   const createSerie = useCreateSerie();
 
   return (
     <PacientSerieCreateModal
       pacient={pacient}
+      suggestedName={suggestedName}
       isSaving={createSerie.isPending}
       errorMessages={
         createSerie.isError ? getApiErrorMessages(createSerie.error) : undefined

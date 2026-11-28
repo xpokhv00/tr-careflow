@@ -4,6 +4,7 @@ import { apiClient, getData } from './client';
 import type { PagedResult, Schemas } from './types';
 
 const PICKER_PAGE_SIZE = 500;
+const ALWAYS_STALE_MS = 0;
 
 export const PACIENT_KEYS = {
   all: ['pacienti'],
@@ -35,10 +36,21 @@ export function usePacientDetail(
 ): UseQueryResult<PacientDetail> {
   return useQuery({
     queryKey: PACIENT_KEYS.detail(pacientId),
-    queryFn: () =>
-      apiClient.get<PacientDetail>(`/pacienti/${pacientId}`).then(getData),
+    queryFn: () => getPacientDetail(pacientId),
     enabled: pacientId > 0,
   });
+}
+
+export function useFetchPacientDetail(): (
+  pacientId: number
+) => Promise<PacientDetail> {
+  const queryClient = useQueryClient();
+  return (pacientId) =>
+    queryClient.fetchQuery({
+      queryKey: PACIENT_KEYS.detail(pacientId),
+      queryFn: () => getPacientDetail(pacientId),
+      staleTime: ALWAYS_STALE_MS,
+    });
 }
 
 export function useCreatePacient(): UseMutationResult<
@@ -53,4 +65,8 @@ export function useCreatePacient(): UseMutationResult<
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: PACIENT_KEYS.all }),
   });
+}
+
+function getPacientDetail(pacientId: number): Promise<PacientDetail> {
+  return apiClient.get<PacientDetail>(`/pacienti/${pacientId}`).then(getData);
 }

@@ -25,7 +25,8 @@ type KurzRowProps = {
   kurz: Kurz;
   options: KurzCodebookOptions;
   canBeVerified: boolean;
-  isArchiving: boolean;
+  isEditable: boolean;
+  isArchiveDisabled: boolean;
   onChange: (changes: KurzChanges) => void;
   onEditNote: () => void;
   onArchive: () => void;
@@ -35,7 +36,8 @@ export const KurzRow: React.FC<KurzRowProps> = ({
   kurz,
   options,
   canBeVerified,
-  isArchiving,
+  isEditable,
+  isArchiveDisabled,
   onChange,
   onEditNote,
   onArchive,
@@ -59,6 +61,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           labelText={t('KurzNameOf', { name })}
           hideLabel
           size="sm"
+          readOnly={!isEditable}
           defaultValue={name}
           onBlur={handleNameBlur}
           onKeyDown={blurOnEnter}
@@ -71,6 +74,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           emptyText={t('NoSelection')}
           hideLabel
           size="sm"
+          readOnly={!isEditable}
           options={options.lokality}
           value={kurz.lokalitaID}
           onChange={(lokalitaId) => onChange({ lokalitaID: lokalitaId })}
@@ -83,6 +87,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           emptyText={t('NoSelection')}
           hideLabel
           size="sm"
+          readOnly={!isEditable}
           options={options.techniky}
           value={kurz.technikaID}
           onChange={(technikaId) => onChange({ technikaID: technikaId })}
@@ -95,6 +100,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           emptyText={t('NoSelection')}
           hideLabel
           size="sm"
+          readOnly={!isEditable}
           options={options.urychlovace}
           value={kurz.urychlovacID}
           onChange={(urychlovacId) => onChange({ urychlovacID: urychlovacId })}
@@ -105,6 +111,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           id={`kurz-${id}-naplanovano`}
           labelText={t('KurzNaplanovanoOf', { name })}
           hideLabel
+          readOnly={!isEditable}
           checked={kurz.naplanovano}
           onChange={(_event, { checked }) => onChange({ naplanovano: checked })}
         />
@@ -114,6 +121,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           id={`kurz-${id}-overeno`}
           labelText={t('KurzOverenoOf', { name })}
           hideLabel
+          readOnly={!isEditable}
           checked={kurz.overeno}
           disabled={!canBeVerified}
           onChange={(_event, { checked }) => onChange({ overeno: checked })}
@@ -128,6 +136,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
             kind="ghost"
             size="sm"
             label={t('EditKurzNote', { name })}
+            disabled={!isEditable}
             onClick={onEditNote}
           >
             <Edit />
@@ -140,7 +149,7 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           size="sm"
           align="left"
           label={t('ArchiveKurz', { name })}
-          disabled={isArchiving}
+          disabled={isArchiveDisabled}
           onClick={onArchive}
         >
           <Archive />

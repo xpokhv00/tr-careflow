@@ -15,6 +15,7 @@ import styles from './SerieDetail.module.scss';
 
 type SerieDetailHeaderProps = {
   serie: SerieDetail;
+  isEditDisabled: boolean;
   onClose: () => void;
   onEdit: () => void;
   onToggleStatus: () => void;
@@ -22,6 +23,7 @@ type SerieDetailHeaderProps = {
 
 export const SerieDetailHeader: React.FC<SerieDetailHeaderProps> = ({
   serie,
+  isEditDisabled,
   onClose,
   onEdit,
   onToggleStatus,
@@ -57,6 +59,7 @@ export const SerieDetailHeader: React.FC<SerieDetailHeaderProps> = ({
               kind="tertiary"
               size="md"
               renderIcon={Renew}
+              disabled={isEditDisabled}
               onClick={onToggleStatus}
             >
               {t('Restore')}
@@ -66,12 +69,18 @@ export const SerieDetailHeader: React.FC<SerieDetailHeaderProps> = ({
               kind="tertiary"
               size="md"
               renderIcon={Archive}
+              disabled={isEditDisabled}
               onClick={onToggleStatus}
             >
               {t('Archive')}
             </Button>
           )}
-          <Button size="md" renderIcon={Edit} onClick={onEdit}>
+          <Button
+            size="md"
+            renderIcon={Edit}
+            disabled={isEditDisabled}
+            onClick={onEdit}
+          >
             {t('Edit')}
           </Button>
         </div>

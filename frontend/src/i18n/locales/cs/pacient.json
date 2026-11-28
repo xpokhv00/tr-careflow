@@ -25,5 +25,9 @@
   "RodneCisloValue": "RČ: {{rodneCislo}}",
   "ShowKurzyNamed": "Zobrazit kurzy série {{name}}",
   "HideKurzyNamed": "Skrýt kurzy série {{name}}",
-  "SerieKurzyTitle": "Kurzy série {{name}}"
+  "SerieKurzyTitle": "Kurzy série {{name}}",
+  "EditLockHeldByOther": "Pacienta právě upravuje {{holder}}.",
+  "EditLockExpired": "Platnost zámku vypršela. Otevřete úpravy znovu.",
+  "EditLockBusy": "Nejprve dokončete probíhající úpravy pacienta.",
+  "EditLockUnavailable": "Zámek pacienta se nepodařilo získat. Zkuste to znovu."
 }

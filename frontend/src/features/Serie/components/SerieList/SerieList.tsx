@@ -1,11 +1,13 @@
 import { DataTableSkeleton, Stack } from '@carbon/react';
 import type { Uzivatel } from '../../../../api/codebooks';
 import type { SerieExportFormat } from '../../../../api/exports';
+import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { SerieListItem } from '../../../../api/serie';
 import type { PagedResult } from '../../../../api/types';
 import { useSerieTranslation } from '../../../../i18n/hooks';
 import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
 import { TablePagination } from '../../../../shared/components/TablePagination/TablePagination';
+import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import type { SerieFilterValues, SeriePaging } from '../../utils/serieFilters';
 import { SerieFilters } from './SerieFilters';
 import styles from './SerieList.module.scss';
@@ -20,6 +22,7 @@ type SerieListProps = {
   result: PagedResult<SerieListItem> | undefined;
   selectedSerieId: number | undefined;
   today: Date;
+  lockFailure: PacientEditLockFailure | undefined;
   hasLoadError: boolean;
   hasExportError: boolean;
   isExporting: boolean;
@@ -39,6 +42,7 @@ export const SerieList: React.FC<SerieListProps> = ({
   result,
   selectedSerieId,
   today,
+  lockFailure,
   hasLoadError,
   hasExportError,
   isExporting,
@@ -60,6 +64,7 @@ export const SerieList: React.FC<SerieListProps> = ({
         onChange={onFiltersChange}
         onClear={onFiltersClear}
       />
+      {lockFailure && <PacientEditLockNotification failure={lockFailure} />}
       {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
       {hasExportError && <ErrorNotification title={t('ExportFailed')} />}
       {!result && !hasLoadError && (

@@ -10,7 +10,8 @@ import type {
 const PLANNING_DAYS_PATTERN = /^\d+$/;
 
 export type CodebookEntry = Pick<Technika, 'name' | 'note' | 'aktivni'> &
-  Partial<Pick<Technika, 'planningDays' | 'requiresVerification'>> & {
+  Partial<Pick<Technika, 'planningDays' | 'requiresVerification'>> &
+  Pick<Urychlovac, 'externalID'> & {
     id: number;
   };
 
@@ -28,6 +29,7 @@ export function toUrychlovacEntry(urychlovac: Urychlovac): CodebookEntry {
   return {
     id: urychlovac.urychlovacID,
     name: urychlovac.name,
+    externalID: urychlovac.externalID,
     note: urychlovac.note,
     aktivni: urychlovac.aktivni,
   };
@@ -51,6 +53,10 @@ export function toTechnikaEntry(technika: Technika): CodebookEntry {
     planningDays: technika.planningDays,
     requiresVerification: technika.requiresVerification,
   };
+}
+
+export function getEntryLabel({ name, externalID }: CodebookEntry): string {
+  return name.trim() || (externalID ?? '');
 }
 
 export function toCodebookFormValues(

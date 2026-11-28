@@ -1,8 +1,10 @@
 import { Heading, Section, Stack } from '@carbon/react';
 import type { Kurz } from '../../../../api/kurz';
 import type { PacientDetail as PacientDetailData } from '../../../../api/pacient';
+import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { SerieListItem } from '../../../../api/serie';
 import { usePacientTranslation } from '../../../../i18n/hooks';
+import { PacientEditLockNotification } from '../PacientEditLockNotification/PacientEditLockNotification';
 import styles from './PacientDetail.module.scss';
 import { PacientDetailHeader } from './PacientDetailHeader';
 import { PacientSerieTable } from './PacientSerieTable';
@@ -14,6 +16,8 @@ type PacientDetailProps = {
   expandedSerieId: number | undefined;
   expandedKurzy: Array<Kurz> | undefined;
   hasKurzyError: boolean;
+  lockFailure: PacientEditLockFailure | undefined;
+  isCreateSerieDisabled: boolean;
   onClose: () => void;
   onCreateSerie: () => void;
   onToggleKurzy: (serie: SerieListItem) => void;
@@ -24,6 +28,8 @@ export const PacientDetail: React.FC<PacientDetailProps> = ({
   expandedSerieId,
   expandedKurzy,
   hasKurzyError,
+  lockFailure,
+  isCreateSerieDisabled,
   onClose,
   onCreateSerie,
   onToggleKurzy,
@@ -37,11 +43,15 @@ export const PacientDetail: React.FC<PacientDetailProps> = ({
       className={styles.detail}
     >
       <Stack gap={8}>
-        <PacientDetailHeader
-          pacient={pacient}
-          onClose={onClose}
-          onCreateSerie={onCreateSerie}
-        />
+        <Stack gap={5}>
+          <PacientDetailHeader
+            pacient={pacient}
+            isCreateSerieDisabled={isCreateSerieDisabled}
+            onClose={onClose}
+            onCreateSerie={onCreateSerie}
+          />
+          {lockFailure && <PacientEditLockNotification failure={lockFailure} />}
+        </Stack>
         <Section as="section">
           <Stack gap={5}>
             <Heading>{t('SerieListTitle')}</Heading>

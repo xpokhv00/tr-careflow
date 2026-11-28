@@ -12,6 +12,7 @@ import { mockSerieListItem } from '../test/mocks/serie';
 import { renderHookWithProviders } from '../test/renderWithProviders';
 import {
   useCreatePacient,
+  useFetchPacientDetail,
   usePacientDetail,
   usePacientPickerList,
 } from './pacient';
@@ -57,6 +58,42 @@ describe('pacient', () => {
       const { result } = renderHookWithProviders(() => usePacientDetail(0));
 
       expect(result.current.fetchStatus).toBe('idle');
+    });
+  });
+
+  describe('useFetchPacientDetail', () => {
+    it('should request the patient again even when the detail is already loaded', async () => {
+      const loaded = mockPacientDetail({ pacientID: 4, serie: [] });
+      const fresh = mockPacientDetail({
+        pacientID: 4,
+        serie: [mockSerieListItem({ pacientID: 4, name: 'C1' })],
+      });
+      const { result } = renderHookWithProviders(
+        () => ({ detail: usePacientDetail(4), fetch: useFetchPacientDetail() }),
+        {
+          mocks: [
+            mockGetPacientDetail({ result: loaded }),
+            mockGetPacientDetail({ result: fresh }),
+          ],
+        }
+      );
+      await waitFor(() => expect(result.current.detail.data).toEqual(loaded));
+
+      const fetched = await act(() => result.current.fetch(4));
+
+      expect(fetched).toEqual(fresh);
+      await waitFor(() => expect(result.current.detail.data).toEqual(fresh));
+    });
+
+    it('should reject when the patient cannot be loaded', async () => {
+      const { result } = renderHookWithProviders(
+        () => useFetchPacientDetail(),
+        { mocks: [mockGetPacientDetail({ pacientId: 4, status: 500 })] }
+      );
+
+      await expect(result.current(4)).rejects.toThrow(
+        'Request failed with status code 500'
+      );
     });
   });
 

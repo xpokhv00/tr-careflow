@@ -17,6 +17,7 @@ type CodebookListProps = {
   editLabel: string;
   entries: Array<CodebookEntry> | undefined;
   hasLoadError: boolean;
+  hasExternalId: boolean;
   hasTechnikaFields: boolean;
   editor: CodebookEditor;
   isSaving: boolean;
@@ -30,6 +31,7 @@ export const CodebookList: React.FC<CodebookListProps> = ({
   editLabel,
   entries,
   hasLoadError,
+  hasExternalId,
   hasTechnikaFields,
   editor,
   isSaving,
@@ -58,6 +60,7 @@ export const CodebookList: React.FC<CodebookListProps> = ({
         title={title}
         createLabel={createLabel}
         entries={entries}
+        hasExternalId={hasExternalId}
         hasTechnikaFields={hasTechnikaFields}
         onCreate={editor.create}
         onEdit={editor.edit}

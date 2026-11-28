@@ -13,9 +13,12 @@ describe('dashboardDate', () => {
       ['2026-11-10T22:59:59Z', '2026-11-10'],
       ['2026-11-10T23:00:00Z', '2026-11-11'],
       ['2026-07-10T22:00:00Z', '2026-07-11'],
-    ])('should give the calendar day in Prague at %s as %s', (now, expected) => {
-      expect(getDashboardToday(new Date(now))).toBe(expected);
-    });
+    ])(
+      'should give the calendar day in Prague at %s as %s',
+      (now, expected) => {
+        expect(getDashboardToday(new Date(now))).toBe(expected);
+      }
+    );
   });
 
   describe('isDashboardDate', () => {

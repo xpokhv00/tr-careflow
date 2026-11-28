@@ -1,4 +1,4 @@
-import { Modal, Stack, TextInput } from '@carbon/react';
+import { InlineNotification, Modal, Stack, TextInput } from '@carbon/react';
 import { useState } from 'react';
 import type { PacientDetail } from '../../../../api/pacient';
 import type { CreateSerieRequest } from '../../../../api/serie';
@@ -8,6 +8,7 @@ import { ErrorNotification } from '../../../../shared/components/ErrorNotificati
 
 type PacientSerieCreateModalProps = {
   pacient: Pick<PacientDetail, 'pacientID' | 'fullName'>;
+  suggestedName: string | undefined;
   isSaving: boolean;
   errorMessages: Array<string> | undefined;
   onSubmit: (request: CreateSerieRequest) => void;
@@ -16,9 +17,16 @@ type PacientSerieCreateModalProps = {
 
 export const PacientSerieCreateModal: React.FC<
   PacientSerieCreateModalProps
-> = ({ pacient, isSaving, errorMessages, onSubmit, onClose }) => {
+> = ({
+  pacient,
+  suggestedName,
+  isSaving,
+  errorMessages,
+  onSubmit,
+  onClose,
+}) => {
   const { t } = usePacientTranslation();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(suggestedName ?? '');
   const [ctSimDatum, setCtSimDatum] = useState<string>();
   const trimmedName = name.trim();
 
@@ -55,6 +63,16 @@ export const PacientSerieCreateModal: React.FC<
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
+        {suggestedName === undefined && (
+          <InlineNotification
+            kind="info"
+            role="status"
+            lowContrast
+            hideCloseButton
+            title={t('NameSuggestionFailed')}
+            statusIconDescription={t('InformationIconDescription')}
+          />
+        )}
         <DateField
           id="pacient-serie-create-ct-sim"
           labelText={t('FieldCtSimDatum')}

@@ -21,6 +21,7 @@ export const TechnikaListContainer: React.FC = () => {
       editLabel={t('EditTechnika')}
       entries={techniky.data?.map(toTechnikaEntry)}
       hasLoadError={techniky.isError}
+      hasExternalId={false}
       hasTechnikaFields
       editor={editor}
       isSaving={saveTechnika.isPending}

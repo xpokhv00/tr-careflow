@@ -14,12 +14,14 @@ import styles from './PacientDetail.module.scss';
 
 type PacientDetailHeaderProps = {
   pacient: PacientDetail;
+  isCreateSerieDisabled: boolean;
   onClose: () => void;
   onCreateSerie: () => void;
 };
 
 export const PacientDetailHeader: React.FC<PacientDetailHeaderProps> = ({
   pacient,
+  isCreateSerieDisabled,
   onClose,
   onCreateSerie,
 }) => {
@@ -45,7 +47,12 @@ export const PacientDetailHeader: React.FC<PacientDetailHeaderProps> = ({
             {t('RodneCisloValue', { rodneCislo: pacient.rodneCislo })}
           </p>
         </div>
-        <Button size="md" renderIcon={Add} onClick={onCreateSerie}>
+        <Button
+          size="md"
+          renderIcon={Add}
+          disabled={isCreateSerieDisabled}
+          onClick={onCreateSerie}
+        >
           {t('NewSerie')}
         </Button>
       </div>

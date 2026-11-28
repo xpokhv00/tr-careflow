@@ -1,5 +1,8 @@
 import { getApiErrorMessages } from '../../../../api/apiError';
-import { useSaveUrychlovac, useUrychlovace } from '../../../../api/codebooks';
+import {
+  useAllUrychlovace,
+  useSaveUrychlovac,
+} from '../../../../api/codebooks';
 import { useCodebooksTranslation } from '../../../../i18n/hooks';
 import { useCodebookEditor } from '../../hooks/useCodebookEditor';
 import {
@@ -10,7 +13,7 @@ import { CodebookList } from './CodebookList';
 
 export const UrychlovacListContainer: React.FC = () => {
   const { t } = useCodebooksTranslation();
-  const urychlovace = useUrychlovace();
+  const urychlovace = useAllUrychlovace();
   const saveUrychlovac = useSaveUrychlovac();
   const editor = useCodebookEditor(saveUrychlovac.reset);
 
@@ -21,6 +24,7 @@ export const UrychlovacListContainer: React.FC = () => {
       editLabel={t('EditUrychlovac')}
       entries={urychlovace.data?.map(toUrychlovacEntry)}
       hasLoadError={urychlovace.isError}
+      hasExternalId
       hasTechnikaFields={false}
       editor={editor}
       isSaving={saveUrychlovac.isPending}

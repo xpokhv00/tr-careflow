@@ -42,6 +42,64 @@ describe('CodebookTable', () => {
     expect(screen.getByText('Žádné záznamy')).toBeVisible();
   });
 
+  describe('for accelerators', () => {
+    it('should also show the identifier of the accelerator in the external system', () => {
+      renderTable(
+        [
+          {
+            id: 1,
+            name: 'LU1',
+            externalID: 'TrueBeam_LU1',
+            note: 'TrueBeam',
+            aktivni: true,
+          },
+          { id: 2, name: 'LU6', note: undefined, aktivni: false },
+        ],
+        { hasExternalId: true }
+      );
+
+      expect(
+        screen.getAllByRole('columnheader').map((header) => header.textContent)
+      ).toEqual([
+        expect.stringContaining('Název'),
+        expect.stringContaining('Externí ID'),
+        expect.stringContaining('Poznámka'),
+        expect.stringContaining('Stav'),
+        'Akce',
+      ]);
+      expect(getCells('LU1').slice(0, 4)).toEqual([
+        'LU1',
+        'TrueBeam_LU1',
+        'TrueBeam',
+        'Aktivní',
+      ]);
+      expect(getCells('LU6').slice(0, 4)).toEqual([
+        'LU6',
+        '–',
+        '–',
+        'Neaktivní',
+      ]);
+    });
+
+    it('should offer to edit an accelerator without a name by its external identifier', async () => {
+      const onEdit = vi.fn();
+      const entry = {
+        id: 9,
+        name: '',
+        externalID: 'TrueBeam_LU9',
+        note: undefined,
+        aktivni: true,
+      };
+      renderTable([entry], { hasExternalId: true, onEdit });
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Upravit TrueBeam_LU9' })
+      );
+
+      expect(onEdit).toHaveBeenCalledWith(entry);
+    });
+  });
+
   describe('for techniques', () => {
     it('should also show the planning days and whether a verification is required', () => {
       renderTable(
@@ -145,6 +203,7 @@ function renderTable(
       title="Urychlovače"
       createLabel="Nový urychlovač"
       entries={entries}
+      hasExternalId={false}
       hasTechnikaFields={false}
       onCreate={vi.fn()}
       onEdit={vi.fn()}

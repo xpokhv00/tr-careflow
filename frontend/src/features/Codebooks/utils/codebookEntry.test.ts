@@ -5,6 +5,7 @@ import {
   mockUrychlovac,
 } from '../../../test/mocks/codebooks';
 import {
+  getEntryLabel,
   isCodebookFormValid,
   isPlanningDaysValid,
   toCodebookFormValues,
@@ -37,6 +38,36 @@ describe('codebookEntry', () => {
           })
         )
       ).toEqual({ id: 4, name: 'LU4', note: 'TrueBeam', aktivni: false });
+    });
+
+    it('should take the identifier of the accelerator in the external system', () => {
+      expect(
+        toUrychlovacEntry(
+          mockUrychlovac({
+            urychlovacID: 9,
+            name: '',
+            externalID: 'TrueBeam_LU9',
+          })
+        )
+      ).toEqual({
+        id: 9,
+        name: '',
+        externalID: 'TrueBeam_LU9',
+        note: undefined,
+        aktivni: true,
+      });
+    });
+  });
+
+  describe('getEntryLabel', () => {
+    it.each([
+      [{ name: 'LU1', externalID: 'TrueBeam_LU1' }, 'LU1'],
+      [{ name: 'LU6', externalID: undefined }, 'LU6'],
+      [{ name: '', externalID: 'TrueBeam_LU9' }, 'TrueBeam_LU9'],
+      [{ name: '  ', externalID: 'TrueBeam_LU9' }, 'TrueBeam_LU9'],
+      [{ name: '', externalID: undefined }, ''],
+    ])('should name %j as "%s"', (entry, label) => {
+      expect(getEntryLabel({ id: 1, aktivni: true, ...entry })).toBe(label);
     });
   });
 

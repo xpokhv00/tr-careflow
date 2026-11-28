@@ -28,6 +28,7 @@ type CodebookTableProps = {
   title: string;
   createLabel: string;
   entries: Array<CodebookEntry>;
+  hasExternalId: boolean;
   hasTechnikaFields: boolean;
   onCreate: () => void;
   onEdit: (entry: CodebookEntry) => void;
@@ -37,6 +38,7 @@ export const CodebookTable: React.FC<CodebookTableProps> = ({
   title,
   createLabel,
   entries,
+  hasExternalId,
   hasTechnikaFields,
   onCreate,
   onEdit,
@@ -49,8 +51,12 @@ export const CodebookTable: React.FC<CodebookTableProps> = ({
     { key: 'planningDays', header: t('ColumnPlanningDays') },
     { key: 'requiresVerification', header: t('ColumnVerification') },
   ];
+  const externalIdHeaders = [
+    { key: 'externalId', header: t('ColumnExternalId') },
+  ];
   const headers = [
     { key: 'name', header: t('ColumnName') },
+    ...(hasExternalId ? externalIdHeaders : []),
     { key: 'note', header: t('ColumnNote') },
     ...(hasTechnikaFields ? technikaHeaders : []),
     { key: 'aktivni', header: t('ColumnStav') },
@@ -108,6 +114,7 @@ export const CodebookTable: React.FC<CodebookTableProps> = ({
                     <CodebookTableRow
                       key={id}
                       entry={entry}
+                      hasExternalId={hasExternalId}
                       hasTechnikaFields={hasTechnikaFields}
                       onEdit={onEdit}
                     />
@@ -126,6 +133,7 @@ function toSortableRow(entry: CodebookEntry): SortableRow {
   return {
     id: String(entry.id),
     name: entry.name,
+    externalId: entry.externalID ?? '',
     note: entry.note ?? '',
     planningDays: entry.planningDays ?? SORT_VALUE_WITHOUT_PLANNING_DAYS,
     requiresVerification: Number(entry.requiresVerification ?? false),

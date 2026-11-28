@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight } from '@carbon/icons-react';
 import { IconButton } from '@carbon/react';
-import { useState } from 'react';
 import { useLuDashboardTranslation } from '../../../../i18n/hooks';
 import { DateField } from '../../../../shared/components/DateField/DateField';
 import {
@@ -22,9 +21,6 @@ export const DateControls: React.FC<DateControlsProps> = ({
   onChange,
 }) => {
   const { t } = useLuDashboardTranslation();
-  // The dashboard always shows a day: when the field is cleared or holds a day
-  // the API rejects, a fresh field shows the selected day again.
-  const [fieldRevision, setFieldRevision] = useState(0);
   const previousDate = getPreviousDashboardDate(date);
   const nextDate = getNextDashboardDate(date);
 
@@ -36,15 +32,14 @@ export const DateControls: React.FC<DateControlsProps> = ({
     >
       <div>
         <DateField
-          key={fieldRevision}
           id={DATE_FIELD_ID}
           labelText={t('DashboardDate')}
           value={date}
-          onChange={(value) =>
-            value && isDashboardDate(value)
-              ? onChange(value)
-              : setFieldRevision((revision) => revision + 1)
-          }
+          onChange={(value) => {
+            if (value && isDashboardDate(value)) {
+              onChange(value);
+            }
+          }}
         />
       </div>
       <IconButton

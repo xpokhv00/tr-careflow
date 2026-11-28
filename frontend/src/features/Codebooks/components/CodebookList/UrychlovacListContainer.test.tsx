@@ -34,6 +34,34 @@ describe('UrychlovacListContainer', () => {
     expect(onRequest).toHaveBeenCalledWith({ query: {}, body: undefined });
   });
 
+  it('should also list an accelerator that has only an external identifier', async () => {
+    renderWithProviders(<UrychlovacListContainer />, {
+      mocks: [
+        mockGetUrychlovace({
+          result: [
+            mockUrychlovac({
+              urychlovacID: 1,
+              name: 'LU1',
+              externalID: 'TrueBeam_LU1',
+            }),
+            mockUrychlovac({
+              urychlovacID: 9,
+              name: '',
+              externalID: 'TrueBeam_LU9',
+            }),
+          ],
+        }),
+      ],
+    });
+
+    expect(await screen.findByText('TrueBeam_LU1')).toBeVisible();
+    expect(screen.getByText('TrueBeam_LU9')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Externí ID' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Upravit TrueBeam_LU9' })
+    ).toBeVisible();
+  });
+
   it('should explain that the codebook could not be loaded and not offer to add an entry', async () => {
     renderWithProviders(<UrychlovacListContainer />, {
       mocks: [mockGetUrychlovace({ status: 500 })],

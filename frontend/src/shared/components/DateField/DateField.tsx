@@ -7,6 +7,7 @@ type DateFieldProps = {
   labelText: string;
   value: string | undefined;
   onChange: (value: string | undefined) => void;
+  disabled?: boolean;
 };
 
 export const DateField: React.FC<DateFieldProps> = ({
@@ -14,6 +15,7 @@ export const DateField: React.FC<DateFieldProps> = ({
   labelText,
   value,
   onChange,
+  disabled,
 }) => {
   const { t, i18n } = useCommonTranslation();
 
@@ -31,6 +33,7 @@ export const DateField: React.FC<DateFieldProps> = ({
         id={id}
         labelText={labelText}
         placeholder={t('DatePlaceholder')}
+        disabled={disabled}
       />
     </DatePicker>
   );

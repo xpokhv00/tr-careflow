@@ -1,7 +1,9 @@
 import { Heading, Section, Stack } from '@carbon/react';
+import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { SerieDetail as SerieDetailData } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { WorkflowStepper } from '../WorkflowStepper/WorkflowStepper';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import { SerieAudit } from './SerieAudit';
 import styles from './SerieDetail.module.scss';
 import { SerieDetailHeader } from './SerieDetailHeader';
@@ -11,7 +13,11 @@ const DETAIL_HEADING_LEVEL = 3;
 
 type SerieDetailProps = {
   serie: SerieDetailData;
+  workflow: React.ReactNode;
   kurzy: React.ReactNode;
+  lockFailure: PacientEditLockFailure | undefined;
+  hasRefreshError: boolean;
+  isEditDisabled: boolean;
   onClose: () => void;
   onEdit: () => void;
   onToggleStatus: () => void;
@@ -23,7 +29,11 @@ type DetailSectionProps = React.PropsWithChildren<{
 
 export const SerieDetail: React.FC<SerieDetailProps> = ({
   serie,
+  workflow,
   kurzy,
+  lockFailure,
+  hasRefreshError,
+  isEditDisabled,
   onClose,
   onEdit,
   onToggleStatus,
@@ -37,15 +47,18 @@ export const SerieDetail: React.FC<SerieDetailProps> = ({
       className={styles.detail}
     >
       <Stack gap={8}>
-        <SerieDetailHeader
-          serie={serie}
-          onClose={onClose}
-          onEdit={onEdit}
-          onToggleStatus={onToggleStatus}
-        />
-        <DetailSection title={t('SectionWorkflow')}>
-          <WorkflowStepper workflow={serie.workflow} />
-        </DetailSection>
+        <Stack gap={5}>
+          <SerieDetailHeader
+            serie={serie}
+            isEditDisabled={isEditDisabled}
+            onClose={onClose}
+            onEdit={onEdit}
+            onToggleStatus={onToggleStatus}
+          />
+          {lockFailure && <PacientEditLockNotification failure={lockFailure} />}
+          {hasRefreshError && <ErrorNotification title={t('LoadingFailed')} />}
+        </Stack>
+        <DetailSection title={t('SectionWorkflow')}>{workflow}</DetailSection>
         <DetailSection title={t('SectionBasicInfo')}>
           <SerieOverview serie={serie} />
         </DetailSection>

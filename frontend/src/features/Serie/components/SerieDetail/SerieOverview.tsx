@@ -1,5 +1,5 @@
 import { Stack } from '@carbon/react';
-import type { SerieDetail, WorkflowUserStep } from '../../../../api/serie';
+import type { SerieDetail } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
 import { DefinitionList } from '../../../../shared/components/DefinitionList/DefinitionList';
 import { formatDate, formatLocalDateTime } from '../../../../shared/utils/date';
@@ -12,11 +12,6 @@ export const SerieOverview: React.FC<SerieOverviewProps> = ({ serie }) => {
   const { t } = useSerieTranslation();
   const { step2Stazeni, step3Konturace, step5Planovani } = serie.workflow;
   const noValue = t('NoValue');
-
-  const getUserName = (step: WorkflowUserStep): string =>
-    step.uzivatel?.fullName ?? noValue;
-  const getDateTime = (step: WorkflowUserStep): string =>
-    formatLocalDateTime(step.datumCas) ?? noValue;
 
   return (
     <Stack gap={5}>
@@ -43,17 +38,25 @@ export const SerieOverview: React.FC<SerieOverviewProps> = ({ serie }) => {
       <DefinitionList
         ariaLabel={t('SectionWorkflow')}
         definitions={[
-          { label: t('FieldStazeni'), value: getUserName(step2Stazeni) },
-          { label: t('FieldDatumStazeni'), value: getDateTime(step2Stazeni) },
-          { label: t('FieldKonturace'), value: getUserName(step3Konturace) },
           {
-            label: t('FieldDatumKonturace'),
-            value: getDateTime(step3Konturace),
+            label: t('FieldStazeni'),
+            value: step2Stazeni.uzivatel?.fullName ?? noValue,
           },
-          { label: t('FieldPlanovani'), value: getUserName(step5Planovani) },
+          {
+            label: t('FieldDatumStazeni'),
+            value: formatLocalDateTime(step2Stazeni.datumCas) ?? noValue,
+          },
+          {
+            label: t('FieldLekarZakresleni'),
+            value: step3Konturace.uzivatel?.fullName ?? noValue,
+          },
+          {
+            label: t('FieldPlanovani'),
+            value: step5Planovani.uzivatel?.fullName ?? noValue,
+          },
           {
             label: t('FieldDatumPlanovani'),
-            value: getDateTime(step5Planovani),
+            value: formatLocalDateTime(step5Planovani.datumCas) ?? noValue,
           },
         ]}
       />
