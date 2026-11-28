@@ -8,7 +8,7 @@ import { BarChart } from '@ui5/webcomponents-react-charts'
 import { useStatistics } from '../api/statistics'
 import type { StatItem } from '../api/types'
 
-function StatBlock({ title, items }: { title: string; items: StatItem[] }) {
+function StatBlock({ title, items, maxCount }: { title: string; items: StatItem[]; maxCount: number }) {
   const total = items.reduce((sum, i) => sum + i.count, 0)
   return (
     <Card
@@ -24,6 +24,7 @@ function StatBlock({ title, items }: { title: string; items: StatItem[] }) {
                 dataset={items}
                 dimensions={[{ accessor: 'label' }]}
                 measures={[{ accessor: 'count', label: 'Počet' }]}
+                chartConfig={{ xAxisConfig: { domain: [0, maxCount] } }}
                 style={{ height: Math.max(160, items.length * 34 + 40) }}
               />
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8 }}>
@@ -95,10 +96,23 @@ export default function StatisticsPage() {
       {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání statistik</MessageStrip>}
       {data && (
         <FlexBox wrap="Wrap" gap="16px" style={{ padding: 16 }}>
-          <StatBlock title="Přístroje (dle kurzů)" items={data.pristroje} />
-          <StatBlock title="Lokality (dle kurzů)" items={data.lokality} />
-          <StatBlock title="Fyzici (dle sérií)" items={data.fyzici} />
-          <StatBlock title="Lékaři (dle sérií)" items={data.lekari} />
+          {(() => {
+            const globalMax = Math.max(
+              1,
+              ...data.pristroje.map(i => i.count),
+              ...data.lokality.map(i => i.count),
+              ...data.fyzici.map(i => i.count),
+              ...data.lekari.map(i => i.count)
+            )
+            return (
+              <>
+                <StatBlock title="Přístroje (dle kurzů)" items={data.pristroje} maxCount={globalMax} />
+                <StatBlock title="Lokality (dle kurzů)" items={data.lokality} maxCount={globalMax} />
+                <StatBlock title="Fyzici (dle sérií)" items={data.fyzici} maxCount={globalMax} />
+                <StatBlock title="Lékaři (dle sérií)" items={data.lekari} maxCount={globalMax} />
+              </>
+            )
+          })()}
         </FlexBox>
       )}
     </DynamicPage>
