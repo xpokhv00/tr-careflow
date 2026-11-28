@@ -1,0 +1,217 @@
+.statistics-page {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+  color: var(--sapTextColor);
+  background: var(--sapBackgroundColor);
+  font-family: var(--sapFontFamily);
+  font-size: var(--sapFontSize);
+}
+
+.statistics-heading {
+  padding: 1.25rem 1.25rem 0.75rem;
+  background: var(--sapGroup_ContentBackground);
+}
+
+.statistics-heading ui5-title {
+  margin: 0;
+}
+
+.statistics-panel {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.statistics-toolbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 1rem;
+}
+
+.statistics-field {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.statistics-field ui5-daterange-picker {
+  inline-size: min(18rem, 100%);
+}
+
+.statistics-field ui5-step-input {
+  inline-size: min(10rem, 100%);
+}
+
+.statistics-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+}
+
+.statistics-card-grid ui5-card {
+  min-width: 0;
+}
+
+.statistics-card-body {
+  padding: 0 1rem 0.75rem;
+}
+
+.statistics-muted {
+  margin: 0;
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+.statistics-table-frame {
+  overflow-x: auto;
+  border: 1px solid var(--sapList_BorderColor);
+  border-radius: 0.5rem;
+}
+
+.statistics-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--sapList_Background);
+  font-variant-numeric: tabular-nums;
+}
+
+.statistics-table th,
+.statistics-table td {
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--sapList_BorderColor);
+  text-align: end;
+}
+
+.statistics-table th:first-child,
+.statistics-table td:first-child {
+  text-align: start;
+}
+
+.statistics-table tbody th {
+  font-weight: normal;
+}
+
+.statistics-table thead,
+.statistics-table tfoot {
+  background: var(--sapList_HeaderBackground);
+  color: var(--sapList_HeaderTextColor);
+}
+
+.statistics-table thead th {
+  font-size: var(--sapFontSmallSize);
+  font-weight: 600;
+}
+
+.statistics-table tbody:last-child tr:last-child > *,
+.statistics-table tfoot tr:last-child > * {
+  border-bottom: 0;
+}
+
+.statistics-table tfoot td,
+.statistics-table .statistics-total {
+  font-weight: 600;
+}
+
+.statistics-plan-table th,
+.statistics-plan-table td {
+  white-space: nowrap;
+}
+
+.statistics-load-dashboard {
+  --statistics-load-estimate-color: color-mix(in srgb, var(--sapBrandColor) 30%, var(--sapList_Background));
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.statistics-load-key,
+.statistics-load-key ul,
+.statistics-load-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+}
+
+.statistics-load-key {
+  justify-content: space-between;
+}
+
+.statistics-load-key ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.statistics-load-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.statistics-load-key i {
+  box-sizing: border-box;
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.statistics-load-booked { background: var(--sapBrandColor); }
+.statistics-load-estimate { background: var(--statistics-load-estimate-color); }
+.statistics-load-full { background: var(--sapNegativeColor); }
+.statistics-load-course { border: 1px solid var(--sapPositiveColor); }
+
+.statistics-load-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.statistics-load-card {
+  min-width: 0;
+}
+
+.statistics-load-card-body {
+  display: grid;
+  min-width: 0;
+  gap: 0.625rem;
+  padding: 0 1rem 1rem;
+}
+
+.statistics-load-chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  color: var(--sapContent_LabelColor);
+  font-size: var(--sapFontSmallSize);
+  font-variant-numeric: tabular-nums;
+}
+
+.statistics-load-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: end;
+}
+
+.statistics-load-plot {
+  display: flex;
+  height: 6.5rem;
+  gap: 1px;
+}
+
+.statistics-load-dates {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+}
+
+.statistics-load-metrics strong {
+  color: var(--sapTextColor);
+}
