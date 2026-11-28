@@ -1,12 +1,39 @@
 import { useState } from 'react'
-import { BusyIndicator, Button, Card, CardHeader, DatePicker, FlexBox, Label, MessageStrip, StepInput, Text } from '@ui5/webcomponents-react'
-import { usePristrojeDoporuceni } from '../api/pristroje'
-import PristrojeTabulka from './PristrojeTabulka'
+import { BusyIndicator, Button, Card, CardHeader, DatePicker, Label, MessageStrip, StepInput } from '@ui5/webcomponents-react'
+import { usePristrojeDoporuceni, type PristrojVytizeniDto } from '../api/pristroje'
+import { DenniGraf } from './PristrojeTabulka'
 
-const fmt = (iso?: string) => {
-  if (!iso) return '–'
-  const [y, m, d] = iso.split('-')
-  return `${Number(d)}.${Number(m)}.${y}`
+function formatDay(iso: string, includeYear = false) {
+  const [year, month, day] = iso.split('-')
+  return `${Number(day)}.${Number(month)}.${includeYear ? year : ''}`
+}
+
+function MachineChart({ machine, fractions, scale }: { machine: PristrojVytizeniDto; fractions: number; scale: number }) {
+  const { nazev, doporuceno, nejblizsiStart, kapacita, volnaMistaMin, dny } = machine
+  const start = nejblizsiStart ? `Začátek ${formatDay(nejblizsiStart, true)}` : 'Bez volného termínu'
+
+  return (
+    <Card className="statistics-load-card" header={
+      <CardHeader titleText={nazev} subtitleText={start} additionalText={doporuceno ? 'Doporučeno' : undefined} />
+    }>
+      <div className="statistics-load-card-body">
+        {dny.length > 0 ? (
+          <div className="statistics-load-chart">
+            <div className="statistics-load-axis" aria-hidden="true"><span>{scale}</span><span>0</span></div>
+            <DenniGraf p={machine} pocetFrakci={fractions} scale={scale} />
+            <div className="statistics-load-dates">
+              <time dateTime={dny[0].datum}>{formatDay(dny[0].datum)}</time>
+              {dny.length > 1 && <time dateTime={dny[dny.length - 1].datum}>{formatDay(dny[dny.length - 1].datum)}</time>}
+            </div>
+          </div>
+        ) : <p className="statistics-muted">Žádná denní data</p>}
+        <div className="statistics-load-metrics">
+          {volnaMistaMin != null && <span title="Nejméně volných míst v jednom dni kurzu">Volná místa <strong>{volnaMistaMin}</strong></span>}
+          {kapacita != null && <span>Kapacita <strong>{kapacita}</strong></span>}
+        </div>
+      </div>
+    </Card>
+  )
 }
 
 /** Statistics: load of LU1–LU5 from the ARIA schedule — on which machine can a new patient start soonest. */
@@ -14,40 +41,48 @@ export default function VytizeniPristroju() {
   const [od, setOd] = useState<string>('')                  // empty = today
   const [frakci, setFrakci] = useState<number | undefined>() // undefined = typical from data
   const { data, isLoading, isFetching, isError } = usePristrojeDoporuceni({ od: od || undefined, frakci })
+  const peak = data?.pristroje.reduce((highest, machine) =>
+    Math.max(highest, machine.kapacita ?? 0, ...machine.dny.map(day => day.pacientu)), 0) ?? 0
+  const scale = Math.max(10, Math.ceil(peak / 10) * 10)
 
   return (
-    <FlexBox direction="Column" gap="12px" style={{ padding: 16 }}>
-      <FlexBox gap="20px" alignItems="End" wrap="Wrap">
-        <FlexBox direction="Column" gap="4px">
-          <Label>Začátek nejdříve od (prázdné = dnes):</Label>
-          <DatePicker formatPattern="yyyy-MM-dd" value={od} style={{ width: 170 }}
-            onChange={(e: any) => setOd(e.detail.valid ? e.detail.value : '')} />
-        </FlexBox>
-        <FlexBox direction="Column" gap="4px">
-          <Label>Počet frakcí kurzu:</Label>
-          <StepInput min={1} max={60} value={frakci ?? data?.pocetFrakci ?? 18} style={{ width: 150 }}
-            onChange={(e: any) => setFrakci(Number(e.target.value))} />
-        </FlexBox>
+    <>
+      <div className="statistics-toolbar">
+        <div className="statistics-field">
+          <Label for="statistics-load-date">Nejdříve od</Label>
+          <DatePicker id="statistics-load-date" formatPattern="yyyy-MM-dd" value={od} placeholder="Dnes"
+            onChange={event => setOd(event.detail.valid ? event.detail.value : '')} />
+        </div>
+        <div className="statistics-field">
+          <Label for="statistics-load-fractions">Počet frakcí</Label>
+          <StepInput id="statistics-load-fractions" min={1} max={60} value={frakci ?? data?.pocetFrakci ?? 18}
+            onChange={event => setFrakci(Number(event.target.value))} />
+        </div>
         {frakci !== undefined && <Button design="Transparent" onClick={() => setFrakci(undefined)}>Podle dat</Button>}
-        {isFetching && <BusyIndicator active size="S" />}
-      </FlexBox>
+        {isFetching && !isLoading && <BusyIndicator active size="S" />}
+      </div>
 
       {isLoading && <BusyIndicator active />}
       {isError && <MessageStrip design="Negative" hideCloseButton>Vytížení se nepodařilo načíst</MessageStrip>}
       {data?.upozorneni && <MessageStrip design="Critical" hideCloseButton>{data.upozorneni}</MessageStrip>}
-      {data && (
-        <Card header={<CardHeader titleText="Vytížení ozařovacích přístrojů — kde může nový pacient začít nejdřív"
-          subtitleText={`Od ${fmt(data.od)} · kurz ${data.pocetFrakci} frakcí (${data.pocetFrakciZdroj}) · data ARIA do ${fmt(data.dataDo)}`} />}>
-          <div style={{ padding: 12 }}>
-            <Text style={{ display: 'block', marginBottom: 8 }}>
-              Pacient chodí na ozařování každý pracovní den na stejný přístroj. U každého přístroje je nejbližší den, od kterého
-              má volné místo po celý kurz. Konkrétní doporučení pro pacienta (stereotaxe, děti, TBI) je v detailu série u kurzu —
-              tlačítko „Doporučit“.
-            </Text>
-            <PristrojeTabulka pristroje={data.pristroje} pocetFrakci={data.pocetFrakci} skladba />
+      {data && (data.pristroje.length === 0 ? <p className="statistics-muted">Žádná data o přístrojích</p> : (
+        <section className="statistics-load-dashboard" aria-label="Denní vytížení přístrojů">
+          <div className="statistics-load-key">
+            <ul aria-label="Legenda">
+              <li><i className="statistics-load-booked" />Rezervace</li>
+              <li><i className="statistics-load-estimate" />Odhad</li>
+              <li><i className="statistics-load-full" />Plno</li>
+              <li><i className="statistics-load-course" />Dny kurzu</li>
+            </ul>
+            {data.dataDo && <span>ARIA do {formatDay(data.dataDo, true)}</span>}
           </div>
-        </Card>
-      )}
-    </FlexBox>
+          <div className="statistics-load-grid">
+            {data.pristroje.map(machine => (
+              <MachineChart key={machine.machineId} machine={machine} fractions={data.pocetFrakci} scale={scale} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
   )
 }
