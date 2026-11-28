@@ -43,7 +43,12 @@ public class UpdateSerieHandler : IRequestHandler<UpdateSerieCommand, SerieDetai
 
         serie.Name = cmd.Name;
         serie.CtSimDatum = cmd.CtSimDatum;
-        serie.ZahajeniDatum = cmd.ZahajeniDatum;
+        if (!cmd.PreserveZahajeni && serie.ZahajeniDatum != cmd.ZahajeniDatum)
+        {
+            serie.ZahajeniDatum = cmd.ZahajeniDatum;
+            serie.ZahajeniUzivatelID = null;
+            serie.ZahajeniDatumCas = null;
+        }
         serie.Note = cmd.Note;
 
         if (!cmd.PreserveFyzikStages)
@@ -71,6 +76,7 @@ public class UpdateSerieHandler : IRequestHandler<UpdateSerieCommand, SerieDetai
 
         var updated = await _db.Serie
             .Include(s => s.Pacient)
+            .Include(s => s.ZahajeniUzivatel)
             .Include(s => s.StazeniUzivatel)
             .Include(s => s.KonturaceUzivatel)
             .Include(s => s.PlanovaniUzivatel)

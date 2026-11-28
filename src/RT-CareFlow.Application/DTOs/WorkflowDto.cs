@@ -2,7 +2,11 @@ namespace RT_CareFlow.Application.DTOs;
 
 public record WorkflowStepDto(bool Done);
 public record WorkflowUserStepDto(bool Done, UzivatelRefDto? Uzivatel, DateTime? DatumCas);
-public record WorkflowDateStepDto(bool Done, DateOnly? Datum);
+public record WorkflowDateStepDto(bool Done, DateOnly? Datum)
+{
+    public UzivatelRefDto? Uzivatel { get; init; }
+    public DateTime? DatumCas { get; init; }
+}
 
 public record WorkflowDto(
     WorkflowDateStepDto Step1CtSim,
@@ -15,4 +19,7 @@ public record WorkflowDto(
     int TotalSteps,
     bool ZakresleniChybi,
     bool PlanovatChybi
-);
+)
+{
+    public bool SupportsStageActions => true;
+}

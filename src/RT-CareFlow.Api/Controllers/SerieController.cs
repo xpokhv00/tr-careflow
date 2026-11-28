@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using RT_CareFlow.Application.Commands;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Queries;
+using System.Security.Claims;
 
 namespace RT_CareFlow.Api.Controllers;
 
@@ -63,6 +64,24 @@ public class SerieController : ControllerBase
     {
         var result = await _sender.Send(cmd with { SerieId = id }, ct);
         return Ok(result);
+    }
+
+    public record WorkflowStageRequest(DateTime? PlannedAt);
+
+    [HttpPost("{id:int}/workflow/{stage}")]
+    public async Task<IActionResult> RecordStage(int id, SerieWorkflowStage stage, WorkflowStageRequest request, CancellationToken ct)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) || userId <= 0)
+            return Forbid();
+        if (!Request.Headers.ContainsKey("X-Patient-Edit-Token"))
+            return StatusCode(StatusCodes.Status423Locked, new { error = "Nejprve získejte zámek pacienta." });
+        if (!Enum.IsDefined(stage))
+            return BadRequest();
+        if (stage == SerieWorkflowStage.Planovani && request.PlannedAt is not { Kind: DateTimeKind.Unspecified })
+            return BadRequest(new { error = "Zadejte datum a čas plánování." });
+
+        await _sender.Send(new RecordSerieWorkflowStageCommand(id, stage, userId, request.PlannedAt), ct);
+        return NoContent();
     }
 
     [HttpPost("{id:int}/archive")]

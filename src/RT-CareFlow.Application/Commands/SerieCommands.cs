@@ -35,7 +35,14 @@ public record UpdateSerieCommand(
 {
     public bool PreserveFyzikStages { get; init; }
     public bool PreserveZakresleni { get; init; }
+    public bool PreserveZahajeni { get; init; }
 }
+
+public enum SerieWorkflowStage { Stazeni, Zakresleni, Planovani, Zahajeni }
+
+public record RecordSerieWorkflowStageCommand(
+    int SerieId, SerieWorkflowStage Stage, int UserId, DateTime? PlannedAt
+) : IRequest;
 
 public record ArchiveSerieCommand(int SerieId) : IRequest;
 public record RestoreSerieCommand(int SerieId) : IRequest;

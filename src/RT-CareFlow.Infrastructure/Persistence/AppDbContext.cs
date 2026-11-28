@@ -160,6 +160,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasOne(x => x.StazeniUzivatel).WithMany().HasForeignKey(x => x.StazeniUzivatelID).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.KonturaceUzivatel).WithMany().HasForeignKey(x => x.KonturaceUzivatelID).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.PlanovaniUzivatel).WithMany().HasForeignKey(x => x.PlanovaniUzivatelID).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ZahajeniUzivatel).WithMany().HasForeignKey(x => x.ZahajeniUzivatelID).OnDelete(DeleteBehavior.Restrict);
 
             e.HasIndex(x => x.PacientID);
             e.HasIndex(x => x.StazeniUzivatelID);

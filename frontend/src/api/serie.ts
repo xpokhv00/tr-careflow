@@ -32,6 +32,7 @@ export interface UpdateSerieRequest {
   planovaniDatumCas?: string | null
   preserveFyzikStages?: boolean
   preserveZakresleni?: boolean
+  preserveZahajeni?: boolean
   note?: string | null
 }
 
@@ -95,6 +96,20 @@ export function useUpdateSerie() {
     onSuccess: ({ pacientID }) => Promise.all([
       qc.invalidateQueries({ queryKey: ['serie'] }),
       qc.invalidateQueries({ queryKey: ['pacienti', String(pacientID)] })
+    ])
+  })
+}
+
+export type SerieWorkflowStage = 'stazeni' | 'zakresleni' | 'planovani' | 'zahajeni'
+
+export function useRecordSerieStage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, stage, plannedAt }: { id: number; stage: SerieWorkflowStage; plannedAt?: string }) =>
+      api.post(`/serie/${id}/workflow/${stage}`, { plannedAt }),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ['serie'] }),
+      qc.invalidateQueries({ queryKey: ['pacienti'] })
     ])
   })
 }

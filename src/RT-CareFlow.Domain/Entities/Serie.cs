@@ -15,6 +15,8 @@ public class Serie : AuditableEntity
     public DateTime? KonturaceDatumCas { get; set; }
 
     public DateOnly? ZahajeniDatum { get; set; }
+    public int? ZahajeniUzivatelID { get; set; }
+    public DateTime? ZahajeniDatumCas { get; set; }
     public DateOnly? ZakresleniDatum { get; set; }
 
     public int? PlanovaniUzivatelID { get; set; }
@@ -28,6 +30,7 @@ public class Serie : AuditableEntity
     public Uzivatel? StazeniUzivatel { get; set; }
     public Uzivatel? KonturaceUzivatel { get; set; }
     public Uzivatel? PlanovaniUzivatel { get; set; }
+    public Uzivatel? ZahajeniUzivatel { get; set; }
     public ICollection<Kurz> Kurzy { get; set; } = new List<Kurz>();
 
     public DateOnly? EffectiveZakresleniDatum =>

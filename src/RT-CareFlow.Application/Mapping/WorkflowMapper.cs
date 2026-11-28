@@ -22,7 +22,13 @@ public static class WorkflowMapper
             s.PlanovaniUzivatel is null ? null : new UzivatelRefDto(s.PlanovaniUzivatel.UzivatelID, s.PlanovaniUzivatel.FullName, s.PlanovaniUzivatel.Role),
             s.PlanovaniDatumCas);
 
-        var zahajeni = new WorkflowDateStepDto(s.ZahajeniDatum.HasValue, s.ZahajeniDatum);
+        var zahajeni = new WorkflowDateStepDto(s.ZahajeniDatum.HasValue, s.ZahajeniDatum)
+        {
+            Uzivatel = s.ZahajeniUzivatel is { } starter
+                ? new UzivatelRefDto(starter.UzivatelID, starter.FullName, starter.Role)
+                : null,
+            DatumCas = s.ZahajeniDatumCas
+        };
         int completed = new[] { step2.Done, step4.Done, step5.Done, zahajeni.Done }.Count(x => x);
         bool zakresleniChybi = zahajeni.Done && !step4.Done;
         bool planovatChybi = step4.Done && !s.PlanovaniUzivatelID.HasValue;

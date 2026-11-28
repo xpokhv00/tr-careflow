@@ -322,3 +322,11 @@ BEGIN
             REFERENCES dbo.Pacient(PacientID) ON DELETE CASCADE
     );
 END
+
+GO
+IF COL_LENGTH(N'dbo.Serie', N'ZahajeniUzivatelID') IS NULL
+    ALTER TABLE dbo.Serie ADD ZahajeniUzivatelID INT NULL
+        CONSTRAINT FK_Serie_ZahajeniUzivatel REFERENCES dbo.Uzivatel(UzivatelID);
+
+IF COL_LENGTH(N'dbo.Serie', N'ZahajeniDatumCas') IS NULL
+    ALTER TABLE dbo.Serie ADD ZahajeniDatumCas DATETIME2 NULL;

@@ -14,7 +14,8 @@ export interface WorkflowDto {
   step3Konturace: WorkflowUserStepDto
   step4Zakresleni: WorkflowDateStepDto
   step5Planovani: WorkflowUserStepDto
-  stepZahajeni?: WorkflowDateStepDto
+  supportsStageActions?: boolean
+  stepZahajeni?: WorkflowDateStepDto & { uzivatel?: UzivatelRefDto; datumCas?: string }
   completedSteps: number
   totalSteps: number
   zakresleniChybi: boolean

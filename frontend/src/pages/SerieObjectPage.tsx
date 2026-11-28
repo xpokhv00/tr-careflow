@@ -5,11 +5,10 @@ import {
   Label, Text, Button, FlexBox, BusyIndicator, MessageStrip,
   Tag, Breadcrumbs, BreadcrumbsItem,
   Form, FormGroup, FormItem,
-  Dialog, Input, Select, Option, TextArea, DatePicker, DateTimePicker
+  Dialog, Input, TextArea, DatePicker, DateTimePicker
 } from '@ui5/webcomponents-react'
-import { useSerieDetail, useArchiveSerie, useRestoreSerie, useUpdateSerie } from '../api/serie'
-import type { UpdateSerieRequest } from '../api/serie'
-import { useUzivatele } from '../api/codebooks'
+import { useSerieDetail, useArchiveSerie, useRestoreSerie, useUpdateSerie, useRecordSerieStage } from '../api/serie'
+import type { SerieWorkflowStage, UpdateSerieRequest } from '../api/serie'
 import WorkflowStepper from '../components/WorkflowStepper'
 import { usePatientEditLock } from '../components/usePatientEditLock'
 import KurzyEditor from '../components/KurzyEditor'
@@ -17,19 +16,8 @@ import KurzyEditor from '../components/KurzyEditor'
 interface EditForm {
   name: string
   ctSimDatum: string
-  stazeniUzivatelId: string
-  stazenoDatumCas: string
-  konturaceUzivatelId: string
-  zahajeniDatum: string
-  zakresleniDatum: string
-  planovaniUzivatelId: string
-  planovaniDatumCas: string
   note: string
 }
-
-const fmtDt = (iso?: string) => iso ? iso.substring(0, 16).replace('T', ' ') : ''
-const toIso = (value: string, original?: string): string | null =>
-  value === fmtDt(original) ? original ?? null : value ? value.replace(' ', 'T') + ':00' : null
 
 export default function SerieObjectPage() {
   const { id } = useParams<{ id: string }>()
@@ -43,17 +31,14 @@ export default function SerieObjectPage() {
   const archiveMutation = useArchiveSerie()
   const restoreMutation = useRestoreSerie()
   const updateMutation = useUpdateSerie()
+  const recordStage = useRecordSerieStage()
   const editLock = usePatientEditLock(serieId)
 
-  const { data: fyzici = [] } = useUzivatele('Fyzik')
-  const { data: lekari = [] } = useUzivatele('Lekar')
-
   const [editOpen, setEditOpen] = useState(false)
-  const [form, setForm] = useState<EditForm>({
-    name: '', ctSimDatum: '', stazeniUzivatelId: '', stazenoDatumCas: '',
-    konturaceUzivatelId: '', zahajeniDatum: '',
-    zakresleniDatum: '', planovaniUzivatelId: '', planovaniDatumCas: '', note: ''
-  })
+  const [form, setForm] = useState<EditForm>({ name: '', ctSimDatum: '', note: '' })
+  const [planningOpen, setPlanningOpen] = useState(false)
+  const [plannedAt, setPlannedAt] = useState('')
+  const [plannedAtValid, setPlannedAtValid] = useState(false)
 
   if (isLoading) return <BusyIndicator active style={{ display: 'block', margin: '40px auto' }} />
   if (isError || !serie) return <MessageStrip design="Negative" style={{ margin: 16 }}>Serie nenalezena</MessageStrip>
@@ -83,13 +68,6 @@ export default function SerieObjectPage() {
     setForm({
       name: refreshed.name,
       ctSimDatum: refreshed.ctSimDatum ?? '',
-      stazeniUzivatelId: String(refreshed.workflow.step2Stazeni.uzivatel?.uzivatelID ?? ''),
-      stazenoDatumCas: fmtDt(refreshed.workflow.step2Stazeni.datumCas),
-      konturaceUzivatelId: String(refreshed.workflow.step3Konturace.uzivatel?.uzivatelID ?? ''),
-      zahajeniDatum: refreshed.zahajeniDatum ?? '',
-      zakresleniDatum: refreshed.zakresleniDatum ?? '',
-      planovaniUzivatelId: String(refreshed.workflow.step5Planovani.uzivatel?.uzivatelID ?? ''),
-      planovaniDatumCas: fmtDt(refreshed.workflow.step5Planovani.datumCas),
       note: refreshed.note ?? ''
     })
     setEditOpen(true)
@@ -103,28 +81,78 @@ export default function SerieObjectPage() {
     const payload: UpdateSerieRequest = {
       name: form.name,
       ctSimDatum: form.ctSimDatum || null,
-      preserveFyzikStages: !canEditFyzikStages,
-      preserveZakresleni: !canEditZakresleni,
-      ...(canEditFyzikStages && {
-        stazeniUzivatelId: form.stazeniUzivatelId ? Number(form.stazeniUzivatelId) : null,
-        stazenoDatumCas: toIso(form.stazenoDatumCas, serie.workflow.step2Stazeni.datumCas),
-        planovaniUzivatelId: form.planovaniUzivatelId ? Number(form.planovaniUzivatelId) : null,
-        planovaniDatumCas: toIso(form.planovaniDatumCas, serie.workflow.step5Planovani.datumCas)
-      }),
-      ...(canEditZakresleni && {
-        konturaceUzivatelId: form.konturaceUzivatelId ? Number(form.konturaceUzivatelId) : null,
-        konturaceDatumCas: form.zakresleniDatum === (serie.zakresleniDatum ?? '')
-          ? serie.workflow.step3Konturace.datumCas ?? null : null,
-        zakresleniDatum: form.zakresleniDatum || null
-      }),
-      zahajeniDatum: form.zahajeniDatum || null,
+      preserveFyzikStages: true,
+      preserveZakresleni: true,
+      preserveZahajeni: true,
+      zahajeniDatum: serie.zahajeniDatum ?? null,
       note: form.note || null
     }
     updateMutation.mutate({ id: serieId, data: payload }, { onSuccess: closeEdit })
   }
 
+  const closePlanning = () => {
+    setPlanningOpen(false)
+    void editLock.release()
+  }
+
+  const startStage = async (stage: SerieWorkflowStage) => {
+    recordStage.reset()
+    if (!await editLock.acquire(serie.pacientID)) return
+    if (stage === 'planovani') {
+      const result = await refreshSerie()
+      if (result.isError || !result.data) {
+        void editLock.release()
+        return
+      }
+      const storedTime = result.data.workflow.step5Planovani.datumCas
+      setPlannedAt(storedTime?.slice(0, 16).replace('T', ' ') ?? '')
+      setPlannedAtValid(Boolean(storedTime))
+      setPlanningOpen(true)
+      return
+    }
+    recordStage.mutate({ id: serieId, stage }, { onSettled: () => { void editLock.release() } })
+  }
+
+  const savePlanning = () => {
+    if (!editLock.ready || !plannedAtValid || !plannedAt || recordStage.isPending) return
+    recordStage.mutate(
+      { id: serieId, stage: 'planovani', plannedAt: plannedAt.replace(' ', 'T') + ':00' },
+      { onSuccess: closePlanning }
+    )
+  }
+
   return (
     <>
+      <Dialog
+        open={planningOpen && editLock.ready}
+        headerText="Naplánovat"
+        onBeforeClose={event => {
+          if (event.detail.escPressed && recordStage.isPending) event.preventDefault()
+        }}
+        onClose={closePlanning}
+        footer={
+          <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
+            <Button disabled={recordStage.isPending} onClick={closePlanning}>Zrušit</Button>
+            <Button design="Emphasized" disabled={!plannedAt || !plannedAtValid || recordStage.isPending}
+              onClick={savePlanning}>Uložit</Button>
+          </FlexBox>
+        }
+      >
+        <FlexBox direction="Column" gap="8px" style={{ padding: 16 }}>
+          {recordStage.isError && <MessageStrip design="Negative">Plánování se nepodařilo uložit.</MessageStrip>}
+          <Label for="workflow-planned-at" required>Datum a čas plánování</Label>
+          <DateTimePicker
+            id="workflow-planned-at"
+            key={String(planningOpen)}
+            value={plannedAt}
+            formatPattern="yyyy-MM-dd HH:mm"
+            onChange={event => {
+              setPlannedAt(event.detail.value)
+              setPlannedAtValid(event.detail.valid)
+            }}
+          />
+        </FlexBox>
+      </Dialog>
       <Dialog
         open={editOpen && editLock.ready}
         headerText="Upravit sérii"
@@ -165,110 +193,6 @@ export default function SerieObjectPage() {
                 value={form.ctSimDatum}
                 formatPattern="yyyy-MM-dd"
                 onChange={(e: any) => setField('ctSimDatum')(e.detail.value ?? '')}
-                style={{ width: '100%' }}
-              />
-            </FormItem>
-          </FormGroup>
-          <FormGroup headerText="Stažení">
-            <FormItem labelContent={<Label>Fyzik</Label>}>
-              <Select
-                disabled={!canEditFyzikStages}
-                key={`stazeni-fyzik-${form.stazeniUzivatelId}`}
-                onChange={(e: any) => setField('stazeniUzivatelId')(e.detail.selectedOption.value)}
-                style={{ width: '100%' }}
-              >
-                <Option value="" selected={form.stazeniUzivatelId === ''}>— žádný —</Option>
-                {fyzici.map(f => (
-                  <Option
-                    key={f.uzivatelID}
-                    value={String(f.uzivatelID)}
-                    selected={form.stazeniUzivatelId === String(f.uzivatelID)}
-                  >
-                    {f.fullName}
-                  </Option>
-                ))}
-              </Select>
-            </FormItem>
-            <FormItem labelContent={<Label>Datum stažení</Label>}>
-              <DateTimePicker
-                disabled={!canEditFyzikStages}
-                key={`stazeni-dt-${editOpen}`}
-                value={form.stazenoDatumCas}
-                formatPattern="yyyy-MM-dd HH:mm"
-                onChange={(e: any) => setField('stazenoDatumCas')(e.detail.value ?? '')}
-                style={{ width: '100%' }}
-              />
-            </FormItem>
-          </FormGroup>
-          <FormGroup headerText="Zakreslení">
-            <FormItem labelContent={<Label>Lékař</Label>}>
-              <Select
-                disabled={!canEditZakresleni}
-                key={`konturace-lekar-${form.konturaceUzivatelId}`}
-                onChange={(e: any) => setField('konturaceUzivatelId')(e.detail.selectedOption.value)}
-                style={{ width: '100%' }}
-              >
-                <Option value="" selected={form.konturaceUzivatelId === ''}>— žádný —</Option>
-                {lekari.map(l => (
-                  <Option
-                    key={l.uzivatelID}
-                    value={String(l.uzivatelID)}
-                    selected={form.konturaceUzivatelId === String(l.uzivatelID)}
-                  >
-                    {l.fullName}
-                  </Option>
-                ))}
-              </Select>
-            </FormItem>
-            <FormItem labelContent={<Label>Datum zakreslení</Label>}>
-              <DatePicker
-                key={`zakresleni-${editOpen}`}
-                disabled={!canEditZakresleni}
-                value={form.zakresleniDatum}
-                formatPattern="yyyy-MM-dd"
-                onChange={(e: any) => setField('zakresleniDatum')(e.detail.value ?? '')}
-                style={{ width: '100%' }}
-              />
-            </FormItem>
-          </FormGroup>
-          <FormGroup headerText="Plánování">
-            <FormItem labelContent={<Label>Fyzik</Label>}>
-              <Select
-                disabled={!canEditFyzikStages}
-                key={`planovani-fyzik-${form.planovaniUzivatelId}`}
-                onChange={(e: any) => setField('planovaniUzivatelId')(e.detail.selectedOption.value)}
-                style={{ width: '100%' }}
-              >
-                <Option value="" selected={form.planovaniUzivatelId === ''}>— žádný —</Option>
-                {fyzici.map(f => (
-                  <Option
-                    key={f.uzivatelID}
-                    value={String(f.uzivatelID)}
-                    selected={form.planovaniUzivatelId === String(f.uzivatelID)}
-                  >
-                    {f.fullName}
-                  </Option>
-                ))}
-              </Select>
-            </FormItem>
-            <FormItem labelContent={<Label>Datum plánování</Label>}>
-              <DateTimePicker
-                disabled={!canEditFyzikStages}
-                key={`planovani-dt-${editOpen}`}
-                value={form.planovaniDatumCas}
-                formatPattern="yyyy-MM-dd HH:mm"
-                onChange={(e: any) => setField('planovaniDatumCas')(e.detail.value ?? '')}
-                style={{ width: '100%' }}
-              />
-            </FormItem>
-          </FormGroup>
-          <FormGroup headerText="Zahájení">
-            <FormItem labelContent={<Label>Datum zahájení</Label>}>
-              <DatePicker
-                key={`zahajeni-${editOpen}`}
-                value={form.zahajeniDatum}
-                formatPattern="yyyy-MM-dd"
-                onChange={(e: any) => setField('zahajeniDatum')(e.detail.value ?? '')}
                 style={{ width: '100%' }}
               />
             </FormItem>
@@ -318,7 +242,20 @@ export default function SerieObjectPage() {
           {!canSaveWorkflow && (
             <MessageStrip design="Information">Pro úpravu série je potřeba aktualizovat API.</MessageStrip>
           )}
-          <WorkflowStepper workflow={serie.workflow} zahajeniDatum={serie.zahajeniDatum} />
+          {recordStage.isError && !planningOpen && !editLock.message && (
+            <MessageStrip design="Negative">Záznam kroku se nepodařilo uložit.</MessageStrip>
+          )}
+          {canSaveWorkflow && !serie.workflow.supportsStageActions && (
+            <MessageStrip design="Information">Pro záznam kroků je potřeba aktualizovat API.</MessageStrip>
+          )}
+          <WorkflowStepper
+            workflow={serie.workflow}
+            zahajeniDatum={serie.zahajeniDatum}
+            onRecord={serie.workflow.supportsStageActions && !serie.archivovano ? startStage : undefined}
+            canRecordFyzik={canEditFyzikStages}
+            canRecordZakresleni={canEditZakresleni}
+            actionDisabled={editLock.working || editLock.ready || recordStage.isPending}
+          />
         </ObjectPageSection>
 
         <ObjectPageSection titleText="Základní informace" id="info">
