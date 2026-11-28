@@ -6,6 +6,7 @@ import {
 import '@ui5/webcomponents-icons/dist/add-employee.js'
 import { chybaZOdpovedi, useSpravaUzivatelu, useUlozitUzivatele, type UzivatelForm } from '../api/uzivatele'
 import type { UzivatelDto, UzivatelRole } from '../api/types'
+import './UzivatelePage.css'
 
 const ROLE: Record<UzivatelRole, { text: string; barva: string }> = {
   Lekar: { text: 'Lékař', barva: '6' },
@@ -64,11 +65,11 @@ export default function UzivatelePage() {
   const chyba = ulozit.isError ? (chybaZOdpovedi(ulozit.error) ?? 'Uložení se nezdařilo') : undefined
 
   return (
-    <div style={{ height: '100%', overflow: 'auto', padding: 16, boxSizing: 'border-box' }}>
+    <section className="uzivatele-page" aria-labelledby="uzivatele-title" tabIndex={0}>
       <FlexBox direction="Column" gap="12px">
         <FlexBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" gap="12px">
           <div>
-            <div style={{ fontSize: 20, fontWeight: 600 }}>Uživatelé</div>
+            <div id="uzivatele-title" style={{ fontSize: 20, fontWeight: 600 }}>Uživatelé</div>
             <Text style={{ color: 'var(--sapContent_LabelColor)' }}>
               Správa účtů lékařů, fyziků a administrátorů. Účty se nemažou — neaktivní uživatel se nemůže přihlásit,
               ale v historii sérií zůstává.
@@ -150,6 +151,6 @@ export default function UzivatelePage() {
           </Form>
         )}
       </Dialog>
-    </div>
+    </section>
   )
 }

@@ -345,7 +345,7 @@ export default function SerieListPage() {
           </div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto' }}>
+        <div style={{ flex: 1, overflowY: 'auto', scrollbarWidth: 'thin' }}>
           {isLoading && <BusyIndicator active style={{ display: 'block', margin: '40px auto' }} />}
           {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání dat</MessageStrip>}
           {data && (

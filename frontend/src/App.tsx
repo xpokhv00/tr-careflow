@@ -13,6 +13,7 @@ import ImportPage from './pages/ImportPage'
 import UzivatelePage from './pages/UzivatelePage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
+import './App.css'
 
 // Redirect to /login on 401
 api.interceptors.response.use(
@@ -59,7 +60,7 @@ function AppShell() {
   const ROLE: Record<string, string> = { Lekar: 'lékař', Fyzik: 'fyzik', Admin: 'administrátor' }
 
   return (
-    <>
+    <div className="app-shell">
       <ShellBar
         primaryTitle="RT-CareFlow"
         secondaryTitle="Radiotherapy Workflow"
@@ -72,9 +73,10 @@ function AppShell() {
       >
         {user && <ShellBarItem icon="log" text="Odhlásit" onClick={handleLogout} />}
       </ShellBar>
-      <div style={{ display: 'flex', height: 'calc(100vh - 44px)' }}>
+      <div className="app-shell-content">
         <nav style={{
           flexShrink: 0,
+          overflowY: 'auto',
           borderRight: '1px solid var(--sapList_BorderColor)',
           paddingTop: 8,
           background: 'var(--sapBackgroundColor)',
@@ -121,7 +123,7 @@ function AppShell() {
           </Routes>
         </div>
       </div>
-    </>
+    </div>
   )
 }
 
