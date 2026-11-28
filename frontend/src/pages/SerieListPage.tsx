@@ -3,13 +3,21 @@ import { useNavigate } from 'react-router-dom'
 import {
   DynamicPage, DynamicPageTitle, DynamicPageHeader,
   AnalyticalTable, Label, Input, Button, ToggleButton, FlexBox,
-  Tag, BusyIndicator, MessageStrip, Select, Option,
+  Tag, ObjectStatus, BusyIndicator, MessageStrip, Select, Option,
   Dialog, Form, FormGroup, FormItem, DatePicker
 } from '@ui5/webcomponents-react'
 import { useSerieList, useCreateSerie } from '../api/serie'
 import { usePacientPickerList } from '../api/pacient'
 
 const PAGE_SIZE = 20
+
+// Days from today to the given ISO date (local, date-only). Negative = past.
+function daysFromToday(iso?: string): number | null {
+  if (!iso) return null
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const d = new Date(iso); d.setHours(0, 0, 0, 0)
+  return Math.round((d.getTime() - today.getTime()) / 86_400_000)
+}
 
 interface NewSerieForm { pacientId: string; name: string; ctSimDatum: string }
 const emptyForm = (): NewSerieForm => ({ pacientId: '', name: '', ctSimDatum: '' })
@@ -57,12 +65,51 @@ export default function SerieListPage() {
     { Header: 'Série',      accessor: 'name',            minWidth: 200 },
     { Header: 'CT Sim',     accessor: 'ctSimDatum',      width: 110 },
     { Header: 'Zahájení',   accessor: 'zahajeniDatum',   width: 110 },
-    { Header: 'OVS',        accessor: 'ovs',             width: 110 },
-    { Header: 'Zakreslení', accessor: 'zakresleniDatum', width: 110 },
+    {
+      Header: 'OVS',
+      accessor: 'ovs',
+      width: 130,
+      Cell: ({ value, row }: any) => {
+        const wf = row.original.workflow
+        const done = wf.completedSteps === wf.totalSteps
+        const d = daysFromToday(value)
+        if (!value) return <span>–</span>
+        // Only flag series that still need work.
+        if (!done && d !== null && d < 0)
+          return <ObjectStatus state="Negative" showDefaultIcon>{value} (po termínu)</ObjectStatus>
+        if (!done && d !== null && d <= 2)
+          return <ObjectStatus state="Critical" showDefaultIcon>{value}</ObjectStatus>
+        return <span>{value}</span>
+      }
+    },
+    {
+      Header: 'Zakreslení',
+      accessor: 'zakresleniDatum',
+      width: 120,
+      Cell: ({ value, row }: any) => {
+        if (value) return <span>{value}</span>
+        return row.original.workflow.zakresleniChybi
+          ? <ObjectStatus state="Negative">Nezakresleno</ObjectStatus>
+          : <span>–</span>
+      }
+    },
+    {
+      Header: 'Plánuje',
+      accessor: 'workflow',
+      id: 'planuje',
+      width: 150,
+      Cell: ({ value }: any) => {
+        if (value.planovatChybi) return <ObjectStatus state="Information">K plánování</ObjectStatus>
+        if (value.step5Planovani?.done)
+          return <ObjectStatus state="Positive">{value.step5Planovani.uzivatel?.fullName ?? 'Naplánováno'}</ObjectStatus>
+        return <span>–</span>
+      }
+    },
     {
       Header: 'Workflow',
       accessor: 'workflow',
-      width: 140,
+      id: 'workflow',
+      width: 120,
       Cell: ({ value }: any) => (
         <Tag hideStateIcon colorScheme={
           value.completedSteps === value.totalSteps ? '8' :
