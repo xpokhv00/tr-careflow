@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -8,6 +7,7 @@ import {
   mockUpdateLokalita,
 } from '../../../../test/mocks/codebooks';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { screen } from '../../../../test/ui5/screen';
 import { LokalitaListContainer } from './LokalitaListContainer';
 
 describe('LokalitaListContainer', () => {
@@ -25,9 +25,8 @@ describe('LokalitaListContainer', () => {
       ],
     });
 
-    expect(
-      await screen.findByRole('heading', { name: 'Lokality' })
-    ).toBeVisible();
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
+    expect(await screen.findByRole('grid', { name: 'Lokality' })).toBeVisible();
     expect(screen.getByText('Prostata')).toBeVisible();
     expect(screen.getByText('Prsa')).toBeVisible();
     expect(onRequest).toHaveBeenCalledWith({ query: {}, body: undefined });
@@ -59,7 +58,7 @@ describe('LokalitaListContainer', () => {
         await screen.findByRole('button', { name: 'Nová lokalita' })
       );
       expect(
-        screen.getByRole('heading', { name: 'Nová lokalita' })
+        screen.getByRole('dialog', { name: 'Nová lokalita' })
       ).toBeVisible();
       await userEvent.type(
         screen.getByRole('textbox', { name: 'Název' }),
@@ -114,7 +113,7 @@ describe('LokalitaListContainer', () => {
         await screen.findByRole('button', { name: 'Upravit Prsa' })
       );
       expect(
-        screen.getByRole('heading', { name: 'Upravit lokalitu' })
+        screen.getByRole('dialog', { name: 'Upravit lokalitu' })
       ).toBeVisible();
       await userEvent.type(
         screen.getByRole('textbox', { name: 'Název' }),

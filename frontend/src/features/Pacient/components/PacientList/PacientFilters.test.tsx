@@ -1,7 +1,11 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getOptionNames,
+  selectOption,
+} from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { PACIENT_LIST_USERS } from '../../test/mocks/pacientPage';
 import { DEFAULT_PACIENT_FILTERS } from '../../utils/pacientFilters';
 import type { PacientFilterValues } from '../../utils/pacientFilters';
@@ -10,10 +14,11 @@ import { PacientFilters } from './PacientFilters';
 type FiltersOverrides = Partial<React.ComponentProps<typeof PacientFilters>>;
 
 describe('PacientFilters', () => {
-  it('should show the current value of every filter', () => {
+  it('should show the current value of every filter', async () => {
     renderFilters({
       values: {
         ...DEFAULT_PACIENT_FILTERS,
+        search: 'Svob',
         stav: 'archived',
         stazeniUzivatelId: 3,
         konturaceUzivatelId: 7,
@@ -24,50 +29,66 @@ describe('PacientFilters', () => {
       },
     });
 
-    expect(screen.getByRole('combobox', { name: 'Stav' })).toHaveValue(
-      'archived'
+    expect(
+      await screen.findByRole('searchbox', { name: 'Hledat' })
+    ).toHaveValue('Svob');
+    expect(screen.getByRole('combobox', { name: 'Stav' })).toHaveTextContent(
+      'Archivované'
     );
-    expect(screen.getByRole('combobox', { name: 'Staženo' })).toHaveValue('3');
+    expect(screen.getByRole('combobox', { name: 'Staženo' })).toHaveTextContent(
+      'Novák Jan'
+    );
     expect(
       screen.getByRole('combobox', { name: 'Plánující lékař' })
-    ).toHaveValue('7');
-    expect(screen.getByRole('combobox', { name: 'Plánuje' })).toHaveValue('4');
-    expect(screen.getByLabelText('Simulace od')).toHaveValue('01.03.2026');
-    expect(screen.getByLabelText('Simulace do')).toHaveValue('05.03.2026');
-    expect(screen.getByLabelText('Zahájení od')).toHaveValue('10.03.2026');
-    expect(screen.getByLabelText('Zahájení do')).toHaveValue('20.03.2026');
-    expect(screen.getByLabelText('Zakreslení od')).toHaveValue('06.03.2026');
-    expect(screen.getByLabelText('Zakreslení do')).toHaveValue('09.03.2026');
+    ).toHaveTextContent('Dvořák Karel');
+    expect(screen.getByRole('combobox', { name: 'Plánuje' })).toHaveTextContent(
+      'Malá Jana'
+    );
+    expect(screen.getByLabelText('Simulace (od – do)')).toHaveValue(
+      '01.03.2026 – 05.03.2026'
+    );
+    expect(screen.getByLabelText('Zahájení (od – do)')).toHaveValue(
+      '10.03.2026 – 20.03.2026'
+    );
+    expect(screen.getByLabelText('Zakreslení (od – do)')).toHaveValue(
+      '06.03.2026 – 09.03.2026'
+    );
   });
 
-  it('should show every series and every worker by default', () => {
+  it('should show every series and every worker by default', async () => {
     renderFilters();
 
-    expect(screen.getByRole('combobox', { name: 'Stav' })).toHaveValue('all');
-    expect(screen.getByRole('combobox', { name: 'Staženo' })).toHaveValue('');
+    expect(
+      await screen.findByRole('combobox', { name: 'Stav' })
+    ).toHaveTextContent('Vše');
+    expect(screen.getByRole('combobox', { name: 'Staženo' })).toHaveTextContent(
+      '— všichni —'
+    );
     expect(
       screen.getByRole('combobox', { name: 'Plánující lékař' })
-    ).toHaveValue('');
-    expect(screen.getByRole('combobox', { name: 'Plánuje' })).toHaveValue('');
+    ).toHaveTextContent('— všichni —');
+    expect(screen.getByRole('combobox', { name: 'Plánuje' })).toHaveTextContent(
+      '— všichni —'
+    );
+    expect(screen.getByPlaceholderText('RČ, příjmení, jméno…')).toHaveValue('');
   });
 
-  it('should offer physicists for downloading and planning and doctors for contouring', () => {
+  it('should offer physicists for downloading and planning and doctors for contouring', async () => {
     renderFilters();
 
-    expect(getOptions('Staženo')).toEqual([
-      '— všichni —',
-      'Novák Jan',
-      'Malá Jana',
-    ]);
-    expect(getOptions('Plánuje')).toEqual([
-      '— všichni —',
-      'Novák Jan',
-      'Malá Jana',
-    ]);
-    expect(getOptions('Plánující lékař')).toEqual([
-      '— všichni —',
-      'Dvořák Karel',
-    ]);
+    expect(
+      await getOptionNames(
+        await screen.findByRole('combobox', { name: 'Staženo' })
+      )
+    ).toEqual(['— všichni —', 'Novák Jan', 'Malá Jana']);
+    expect(
+      await getOptionNames(screen.getByRole('combobox', { name: 'Plánuje' }))
+    ).toEqual(['— všichni —', 'Novák Jan', 'Malá Jana']);
+    expect(
+      await getOptionNames(
+        screen.getByRole('combobox', { name: 'Plánující lékař' })
+      )
+    ).toEqual(['— všichni —', 'Dvořák Karel']);
   });
 
   it.each<[string, string, Partial<PacientFilterValues>]>([
@@ -82,8 +103,8 @@ describe('PacientFilters', () => {
       const onChange = vi.fn();
       renderFilters({ onChange });
 
-      await userEvent.selectOptions(
-        screen.getByRole('combobox', { name: filterName }),
+      await selectOption(
+        await screen.findByRole('combobox', { name: filterName }),
         optionName
       );
 
@@ -94,38 +115,48 @@ describe('PacientFilters', () => {
     }
   );
 
-  it.each<[string, string, Partial<PacientFilterValues>]>([
+  it.each<[string, Partial<PacientFilterValues>]>([
+    ['Simulace (od – do)', { ctSim: { from: '2026-03-02', to: '2026-03-09' } }],
     [
-      'Simulace od',
-      'Simulace do',
-      { ctSim: { from: '2026-03-02', to: '2026-03-09' } },
-    ],
-    [
-      'Zahájení od',
-      'Zahájení do',
+      'Zahájení (od – do)',
       { zahajeni: { from: '2026-03-02', to: '2026-03-09' } },
     ],
     [
-      'Zakreslení od',
-      'Zakreslení do',
+      'Zakreslení (od – do)',
       { zakresleni: { from: '2026-03-02', to: '2026-03-09' } },
     ],
-  ])(
-    'should report the range typed into "%s" and "%s"',
-    async (fromLabel, toLabel, change) => {
+  ])('should report the range typed into "%s"', async (label, change) => {
+    const onChange = vi.fn();
+    renderFilters({ onChange });
+
+    await userEvent.type(
+      await screen.findByLabelText(label),
+      '02.03.2026 – 09.03.2026'
+    );
+    await userEvent.tab();
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...DEFAULT_PACIENT_FILTERS,
+      ...change,
+    });
+  });
+
+  describe('when the user types into the search', () => {
+    it('should report the filters with the typed text', async () => {
       const onChange = vi.fn();
       renderFilters({ onChange });
 
-      await userEvent.type(screen.getByLabelText(fromLabel), '02.03.2026');
-      await userEvent.type(screen.getByLabelText(toLabel), '09.03.2026');
-      await userEvent.tab();
+      await userEvent.type(
+        await screen.findByRole('searchbox', { name: 'Hledat' }),
+        'S'
+      );
 
-      expect(onChange).toHaveBeenLastCalledWith({
+      expect(onChange).toHaveBeenCalledWith({
         ...DEFAULT_PACIENT_FILTERS,
-        ...change,
+        search: 'S',
       });
-    }
-  );
+    });
+  });
 
   describe('when the user clears the filters', () => {
     it('should ask for the filters to be reset', async () => {
@@ -136,7 +167,7 @@ describe('PacientFilters', () => {
       });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Zrušit filtry' })
+        await screen.findByRole('button', { name: 'Zrušit filtry' })
       );
 
       expect(onClear).toHaveBeenCalledOnce();
@@ -155,10 +186,4 @@ function renderFilters(overrides: FiltersOverrides = {}): void {
       {...overrides}
     />
   );
-}
-
-function getOptions(filterName: string): Array<string | null> {
-  return within(screen.getByRole('combobox', { name: filterName }))
-    .getAllByRole('option')
-    .map((option) => option.textContent);
 }

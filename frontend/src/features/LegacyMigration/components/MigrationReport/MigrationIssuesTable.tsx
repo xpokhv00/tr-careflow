@@ -1,65 +1,87 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@carbon/react';
-import type { LegacyMigrationIssue } from '../../../../api/legacyMigration';
+import { Text } from '@ui5/webcomponents-react/Text';
+import { useMemo } from 'react';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
+import { DataTable } from '../../../../shared/components/DataTable/DataTable';
+import type { DataTableColumn } from '../../../../shared/components/DataTable/DataTable';
 import {
   localizeIssueCode,
   localizeIssueEntity,
+  localizeIssueSeverity,
 } from '../../utils/localizeLegacyMigration';
-import { IssueSeverityTag } from './IssueSeverityTag';
-import styles from './MigrationReport.module.scss';
+import type { IssueRow } from '../../utils/migrationReport';
+import { IssueSeverityStatus } from './IssueSeverityStatus';
+
+const MESSAGE_MAX_LINES = 2;
 
 type MigrationIssuesTableProps = {
-  issues: Array<LegacyMigrationIssue>;
-  totalCount: number;
+  issues: Array<IssueRow>;
 };
 
 export const MigrationIssuesTable: React.FC<MigrationIssuesTableProps> = ({
   issues,
-  totalCount,
 }) => {
   const { t } = useLegacyMigrationTranslation();
+  // DataTable needs the same `columns` array on every render.
+  const columns = useMemo<Array<DataTableColumn<IssueRow>>>(
+    () => [
+      {
+        id: 'severity',
+        header: t('ColumnSeverity'),
+        getValue: (issue) => localizeIssueSeverity(issue.severity),
+        renderCell: (issue) => (
+          <IssueSeverityStatus severity={issue.severity} />
+        ),
+        width: 130,
+        isSortable: false,
+      },
+      {
+        id: 'entity',
+        header: t('ColumnIssueEntity'),
+        getValue: (issue) => localizeIssueEntity(issue.entity),
+        width: 150,
+        isSortable: false,
+      },
+      {
+        id: 'legacyId',
+        header: t('ColumnLegacyId'),
+        getValue: (issue) => issue.legacyId,
+        renderCell: (issue) => issue.legacyId ?? t('NoValue'),
+        width: 110,
+        isSortable: false,
+      },
+      {
+        id: 'code',
+        header: t('ColumnIssue'),
+        getValue: (issue) => localizeIssueCode(issue.code),
+        minWidth: 220,
+        isSortable: false,
+      },
+      {
+        id: 'message',
+        header: t('ColumnMessage'),
+        getValue: (issue) => issue.message,
+        renderCell: (issue) => (
+          <Text maxLines={MESSAGE_MAX_LINES}>{issue.message}</Text>
+        ),
+        minWidth: 360,
+        isSortable: false,
+      },
+    ],
+    [t]
+  );
 
   return (
-    <TableContainer
-      title={t('IssuesTitle')}
-      description={t('IssuesWithCount', { count: totalCount })}
-    >
-      <Table size="md" aria-label={t('IssuesTitle')}>
-        <TableHead>
-          <TableRow>
-            <TableHeader>{t('ColumnSeverity')}</TableHeader>
-            <TableHeader>{t('ColumnIssueEntity')}</TableHeader>
-            <TableHeader>{t('ColumnLegacyId')}</TableHeader>
-            <TableHeader>{t('ColumnIssue')}</TableHeader>
-            <TableHeader>{t('ColumnMessage')}</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {issues.map((issue, index) => (
-            <TableRow key={`${index}-${issue.code}-${issue.legacyId}`}>
-              <TableCell>
-                <IssueSeverityTag severity={issue.severity} />
-              </TableCell>
-              <TableCell>{localizeIssueEntity(issue.entity)}</TableCell>
-              <TableCell>{issue.legacyId ?? t('NoValue')}</TableCell>
-              <TableCell className={styles.issueCode}>
-                {localizeIssueCode(issue.code)}
-              </TableCell>
-              <TableCell className={styles.issueMessage}>
-                {issue.message}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <DataTable
+      ariaLabel={t('IssuesTitle')}
+      columns={columns}
+      rows={issues}
+      getRowId={getIssueRowId}
+      emptyText={t('NoIssues')}
+      maxVisibleRows={issues.length}
+    />
   );
 };
+
+function getIssueRowId({ id }: IssueRow): string {
+  return id;
+}

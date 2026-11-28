@@ -30,10 +30,9 @@ export function countIssues(
   return issues.filter((issue) => issue.severity === severity).length;
 }
 
-export function filterIssues(
-  issues: Array<LegacyMigrationIssue>,
-  filter: IssueSeverityFilter
-): Array<LegacyMigrationIssue> {
+export function filterIssues<
+  Issue extends Pick<LegacyMigrationIssue, 'severity'>,
+>(issues: Array<Issue>, filter: IssueSeverityFilter): Array<Issue> {
   return filter === ALL_SEVERITIES
     ? issues
     : issues.filter((issue) => issue.severity === filter);

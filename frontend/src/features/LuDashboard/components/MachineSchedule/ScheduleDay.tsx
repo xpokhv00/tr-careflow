@@ -1,29 +1,23 @@
-import { Tag } from '@carbon/react';
 import type { LuDashboardDay } from '../../../../api/luDashboard';
 import { useLuDashboardTranslation } from '../../../../i18n/hooks';
-import styles from './MachineSchedule.module.scss';
+import styles from './MachineSchedule.module.css';
 
 type ScheduleDayProps = {
-  day: LuDashboardDay;
-  isSelected: boolean;
+  day: LuDashboardDay | undefined;
 };
 
-export const ScheduleDay: React.FC<ScheduleDayProps> = ({
-  day: { patientCount, firstScheduledTime, lastScheduledTime },
-  isSelected,
-}) => {
+export const ScheduleDay: React.FC<ScheduleDayProps> = ({ day }) => {
   const { t } = useLuDashboardTranslation();
 
+  if (!day) {
+    return t('NoValue');
+  }
+  const { patientCount, firstScheduledTime, lastScheduledTime } = day;
+
   return (
-    <div className={styles.day}>
-      {isSelected ? (
-        <Tag type="blue" size="sm">
-          {patientCount}
-        </Tag>
-      ) : (
-        <strong>{patientCount}</strong>
-      )}{' '}
-      <span className={styles.times}>
+    <span className={styles.stack}>
+      <strong>{patientCount}</strong>{' '}
+      <span className={styles.note}>
         {firstScheduledTime && lastScheduledTime
           ? t('ScheduleTimes', {
               first: firstScheduledTime,
@@ -31,6 +25,6 @@ export const ScheduleDay: React.FC<ScheduleDayProps> = ({
             })
           : t('NoValue')}
       </span>
-    </div>
+    </span>
   );
 };

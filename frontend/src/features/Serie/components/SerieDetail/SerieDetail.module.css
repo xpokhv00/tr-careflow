@@ -1,0 +1,24 @@
+.frame {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+}
+
+.closeBar {
+  padding: calc(var(--sapContent_Space_Tiny) / 2) var(--sapContent_Space_S);
+  border-block-end: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
+}
+
+.body {
+  flex: 1;
+  overflow: auto;
+  min-block-size: 0;
+}
+
+.message {
+  padding: var(--sapContent_Space_S);
+}
+
+.note {
+  white-space: pre-wrap;
+}

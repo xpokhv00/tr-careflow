@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { UzivatelRole } from '../../../../api/session';
@@ -15,6 +15,8 @@ import {
 } from '../../../../test/mocks/serie';
 import { mockAuthSession, mockAuthUser } from '../../../../test/mocks/session';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { getText } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { WorkflowStepperContainer } from './WorkflowStepperContainer';
 
 type ContainerOptions = Parameters<typeof renderWithProviders>[1] & {
@@ -27,34 +29,33 @@ type ContainerOptions = Parameters<typeof renderWithProviders>[1] & {
 
 describe('WorkflowStepperContainer', () => {
   describe('actions offered to the signed-in user', () => {
-    it('should offer the download, the planning and the treatment start to a physicist', () => {
+    it('should offer the download, the planning and the treatment start to a physicist', async () => {
       renderContainer({ role: 'Fyzik' });
 
-      expect(getActions()).toEqual([
+      expect(await findActions()).toEqual([
         'Zaznamenat stažení',
         'Naplánovat',
         'Zaznamenat zahájení',
       ]);
     });
 
-    it('should offer the drawing and the treatment start to a doctor', () => {
+    it('should offer the drawing and the treatment start to a doctor', async () => {
       renderContainer({ role: 'Lekar' });
 
-      expect(getActions()).toEqual([
+      expect(await findActions()).toEqual([
         'Zaznamenat zakreslení',
         'Zaznamenat zahájení',
       ]);
     });
 
-    it('should offer nothing for an archived series', () => {
+    it('should offer nothing for an archived series', async () => {
       renderContainer({
         role: 'Fyzik',
         serie: mockSerieDetail({ archivovano: true }),
       });
+      await screen.findByRole('progressbar', { name: 'Postup workflow' });
 
-      expect(
-        screen.queryByRole('group', { name: 'Záznam kroků workflow' })
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
   });
 
@@ -77,7 +78,7 @@ describe('WorkflowStepperContainer', () => {
       });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Zaznamenat stažení' })
+        await screen.findByRole('button', { name: 'Zaznamenat stažení' })
       );
 
       await waitFor(() => expect(onRelease).toHaveBeenCalledOnce());
@@ -104,7 +105,7 @@ describe('WorkflowStepperContainer', () => {
       });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Zaznamenat zakreslení' })
+        await screen.findByRole('button', { name: 'Zaznamenat zakreslení' })
       );
 
       expect(
@@ -133,7 +134,7 @@ describe('WorkflowStepperContainer', () => {
       });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Zaznamenat stažení' })
+        await screen.findByRole('button', { name: 'Zaznamenat stažení' })
       );
 
       expect(
@@ -159,7 +160,7 @@ describe('WorkflowStepperContainer', () => {
       });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Zaznamenat stažení' })
+        await screen.findByRole('button', { name: 'Zaznamenat stažení' })
       );
 
       expect(
@@ -192,7 +193,9 @@ describe('WorkflowStepperContainer', () => {
         ],
       });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Naplánovat' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Naplánovat' })
+      );
       const dialog = within(await screen.findByRole('dialog'));
       expect(dialog.getByRole('heading', { name: 'Naplánovat' })).toBeVisible();
       expect(onRefresh).toHaveBeenCalledOnce();
@@ -229,7 +232,7 @@ describe('WorkflowStepperContainer', () => {
       });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Přeplánovat' })
+        await screen.findByRole('button', { name: 'Přeplánovat' })
       );
 
       const dialog = within(await screen.findByRole('dialog'));
@@ -249,7 +252,9 @@ describe('WorkflowStepperContainer', () => {
         mocks: [mockAcquirePacientEditLock({ pacientId: 7 })],
       });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Naplánovat' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Naplánovat' })
+      );
       await screen.findByRole('dialog');
 
       expect(
@@ -272,7 +277,9 @@ describe('WorkflowStepperContainer', () => {
         ],
       });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Naplánovat' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Naplánovat' })
+      );
 
       await waitFor(() => expect(onRelease).toHaveBeenCalledOnce());
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -288,7 +295,9 @@ describe('WorkflowStepperContainer', () => {
           mockReleasePacientEditLock({ pacientId: 7, onRequest: onRelease }),
         ],
       });
-      await userEvent.click(screen.getByRole('button', { name: 'Naplánovat' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Naplánovat' })
+      );
 
       await userEvent.click(
         await screen.findByRole('button', { name: 'Zrušit' })
@@ -312,7 +321,9 @@ describe('WorkflowStepperContainer', () => {
           }),
         ],
       });
-      await userEvent.click(screen.getByRole('button', { name: 'Naplánovat' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Naplánovat' })
+      );
       const dialog = within(await screen.findByRole('dialog'));
       await userEvent.type(
         dialog.getByLabelText('Datum plánování'),
@@ -341,7 +352,9 @@ describe('WorkflowStepperContainer', () => {
           }),
         ],
       });
-      await userEvent.click(screen.getByRole('button', { name: 'Naplánovat' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Naplánovat' })
+      );
       const dialog = within(await screen.findByRole('dialog'));
       await userEvent.type(
         dialog.getByLabelText('Datum plánování'),
@@ -375,8 +388,6 @@ function renderContainer({
   );
 }
 
-function getActions(): Array<string | null> {
-  return within(screen.getByRole('group', { name: 'Záznam kroků workflow' }))
-    .getAllByRole('button')
-    .map((button) => button.textContent);
+async function findActions(): Promise<Array<string>> {
+  return (await screen.findAllByRole('button')).map(getText);
 }

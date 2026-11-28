@@ -5,7 +5,7 @@
   "UploadSteps": "Data nejdřív zkontrolujte – kontrola nic neuloží. Teprve potom je převeďte. Migraci lze opakovat, přidá jen nové záznamy a aktualizuje změněné.",
   "UploadDropLabel": "Přetáhněte soubory sem nebo klikněte a vyberte je",
   "SelectedFiles": "Vybrané soubory",
-  "RemoveFile": "Odebrat soubor",
+  "RemoveFileNamed": "Odebrat soubor {{name}}",
   "CheckData": "Zkontrolovat",
   "Checking": "Kontroluji data…",
   "MigrateData": "Převést data",

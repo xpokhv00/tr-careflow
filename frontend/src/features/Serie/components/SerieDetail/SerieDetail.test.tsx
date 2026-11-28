@@ -1,40 +1,60 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import type { SerieDetail as SerieDetailData } from '../../../../api/serie';
 import { mockSerieDetail, mockWorkflow } from '../../../../test/mocks/serie';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { getText } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { SerieDetail } from './SerieDetail';
 
 type DetailOverrides = Partial<React.ComponentProps<typeof SerieDetail>>;
 
 describe('SerieDetail', () => {
-  it('should show the series name, the patient and a link back to the list', () => {
+  it('should show the series name, the patient and a link back to the list', async () => {
     renderDetail(
       mockSerieDetail({ name: 'C1', pacientFullName: 'Svoboda Petr' })
     );
 
-    expect(screen.getByRole('heading', { name: 'C1', level: 3 })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'C1', level: 2 })
+    ).toBeVisible();
     expect(screen.getAllByText('Svoboda Petr')[0]).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Série' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Série' })).toHaveAttribute(
       'href',
       '/serie'
     );
   });
 
-  it('should show every section of the detail', () => {
+  describe('when the user follows the link back to the list', () => {
+    it('should open the list inside the application', async () => {
+      renderDetail(mockSerieDetail({ name: 'C1' }));
+
+      await userEvent.click(await screen.findByRole('link', { name: 'Série' }));
+
+      expect(await screen.findByText('Seznam sérií')).toBeVisible();
+    });
+  });
+
+  it('should show every section of the detail and a tab to reach it', async () => {
     renderDetail(mockSerieDetail());
+    const sections = [
+      'Workflow',
+      'Základní informace',
+      'Poznámka',
+      'Kurzy',
+      'Audit',
+    ];
 
     expect(
-      screen
-        .getAllByRole('heading', { level: 4 })
-        .map((heading) => heading.textContent)
-    ).toEqual(['Workflow', 'Základní informace', 'Poznámka', 'Kurzy', 'Audit']);
+      (await screen.findAllByRole('heading', { level: 3 })).map(getText)
+    ).toEqual(sections);
+    expect(screen.getAllByRole('tab').map(getText)).toEqual(sections);
     expect(screen.getByText('Kroky workflow')).toBeVisible();
     expect(screen.getByText('Editor kurzů')).toBeVisible();
   });
 
-  it('should show the basic information with dates in the Czech format', () => {
+  it('should show the basic information with dates in the Czech format', async () => {
     renderDetail(
       mockSerieDetail({
         name: 'C1',
@@ -46,17 +66,17 @@ describe('SerieDetail', () => {
       })
     );
 
-    expect(getDefinitions('Základní informace')).toEqual([
-      'PacientSvoboda Petr',
-      'Název sérieC1',
-      'CT Sim datum02.03.2026',
-      'Datum zahájení20.03.2026',
-      'OVS18.03.2026',
-      'Zakreslení05.03.2026',
+    expect((await findDefinitions('Základní informace')).slice(0, 6)).toEqual([
+      'Pacient: Svoboda Petr',
+      'Název série: C1',
+      'CT Sim datum: 02.03.2026',
+      'Datum zahájení: 20.03.2026',
+      'OVS: 18.03.2026',
+      'Zakreslení: 05.03.2026',
     ]);
   });
 
-  it('should show who did the download, the drawing and the planning and when, as it was entered', () => {
+  it('should show who did the download, the drawing and the planning and when, as it was entered', async () => {
     renderDetail(
       mockSerieDetail({
         workflow: mockWorkflow({
@@ -83,53 +103,55 @@ describe('SerieDetail', () => {
       })
     );
 
-    expect(getDefinitions('Workflow')).toEqual([
-      'StaženíNovák Jan',
-      'Datum stažení03.03.2026 08:15',
-      'Lékař pro zakresleníDvořák Karel',
-      'PlánováníNovák Jan',
-      'Datum plánování10.03.2026 07:00',
+    expect((await findDefinitions('Základní informace')).slice(6)).toEqual([
+      'Stažení: Novák Jan',
+      'Datum stažení: 03.03.2026 08:15',
+      'Lékař pro zakreslení: Dvořák Karel',
+      'Plánování: Novák Jan',
+      'Datum plánování: 10.03.2026 07:00',
     ]);
   });
 
-  it('should show a dash for the workflow stages that nobody did yet', () => {
+  it('should show a dash for the workflow stages that nobody did yet', async () => {
     renderDetail(mockSerieDetail());
 
-    expect(getDefinitions('Workflow')).toEqual([
-      'Stažení–',
-      'Datum stažení–',
-      'Lékař pro zakreslení–',
-      'Plánování–',
-      'Datum plánování–',
+    expect((await findDefinitions('Základní informace')).slice(6)).toEqual([
+      'Stažení: –',
+      'Datum stažení: –',
+      'Lékař pro zakreslení: –',
+      'Plánování: –',
+      'Datum plánování: –',
     ]);
   });
 
-  it('should say who is editing the patient when the lock could not be taken', () => {
+  it('should say who is editing the patient when the lock could not be taken', async () => {
     renderDetail(mockSerieDetail(), {
       lockFailure: { reason: 'heldByOther', holder: 'Novák Jan' },
     });
 
     expect(
-      screen.getByText('Pacienta právě upravuje Novák Jan.')
+      await screen.findByText('Pacienta právě upravuje Novák Jan.')
     ).toBeVisible();
   });
 
-  it('should say that the series could not be refreshed', () => {
+  it('should say that the series could not be refreshed', async () => {
     renderDetail(mockSerieDetail(), { hasRefreshError: true });
 
-    expect(screen.getByText('Chyba při načítání dat')).toBeVisible();
+    expect(await screen.findByText('Chyba při načítání dat')).toBeVisible();
   });
 
-  it('should not allow editing or changing the status while it is disabled', () => {
+  it('should not allow editing or changing the status while it is disabled', async () => {
     renderDetail(mockSerieDetail({ archivovano: false }), {
       isEditDisabled: true,
     });
 
-    expect(screen.getByRole('button', { name: 'Upravit' })).toBeDisabled();
+    expect(
+      await screen.findByRole('button', { name: 'Upravit' })
+    ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Archivovat' })).toBeDisabled();
   });
 
-  it('should show the audit trail with server times converted to local time', () => {
+  it('should show the audit trail with server times converted to local time', async () => {
     renderDetail(
       mockSerieDetail({
         vytvorenoKym: 'fyzik1',
@@ -139,27 +161,27 @@ describe('SerieDetail', () => {
       })
     );
 
-    expect(getDefinitions('Audit')).toEqual([
-      'Vytvořeno kýmfyzik1',
-      'Vytvořeno kdy15.01.2026 11:30',
-      'Změněno kýmlekar2',
-      'Změněno kdy15.07.2026 12:30',
+    expect(await findDefinitions('Audit')).toEqual([
+      'Vytvořeno kým: fyzik1',
+      'Vytvořeno kdy: 15.01.2026 11:30',
+      'Změněno kým: lekar2',
+      'Změněno kdy: 15.07.2026 12:30',
     ]);
   });
 
-  it('should show a dash for a series that was never changed', () => {
+  it('should show a dash for a series that was never changed', async () => {
     renderDetail(mockSerieDetail());
 
-    expect(getDefinitions('Audit').slice(2)).toEqual([
-      'Změněno kým–',
-      'Změněno kdy–',
+    expect((await findDefinitions('Audit')).slice(2)).toEqual([
+      'Změněno kým: –',
+      'Změněno kdy: –',
     ]);
   });
 
-  it('should show the note of the series', () => {
+  it('should show the note of the series', async () => {
     renderDetail(mockSerieDetail({ note: 'Boost, kontrola za týden' }));
 
-    expect(screen.getByText('Boost, kontrola za týden')).toBeVisible();
+    expect(await screen.findByText('Boost, kontrola za týden')).toBeVisible();
   });
 
   describe('for an active series', () => {
@@ -167,7 +189,7 @@ describe('SerieDetail', () => {
       const onToggleStatus = vi.fn();
       renderDetail(mockSerieDetail({ archivovano: false }), { onToggleStatus });
 
-      expect(screen.getByText('Aktivní')).toBeVisible();
+      expect(await screen.findByText('Aktivní')).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Archivovat' }));
 
       expect(onToggleStatus).toHaveBeenCalledOnce();
@@ -179,7 +201,7 @@ describe('SerieDetail', () => {
       const onToggleStatus = vi.fn();
       renderDetail(mockSerieDetail({ archivovano: true }), { onToggleStatus });
 
-      expect(screen.getByText('Archivováno')).toBeVisible();
+      expect(await screen.findByText('Archivováno')).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Obnovit' }));
 
       expect(onToggleStatus).toHaveBeenCalledOnce();
@@ -190,7 +212,9 @@ describe('SerieDetail', () => {
     const onEdit = vi.fn();
     renderDetail(mockSerieDetail(), { onEdit });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Upravit' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Upravit' })
+    );
 
     expect(onEdit).toHaveBeenCalledOnce();
   });
@@ -200,7 +224,7 @@ describe('SerieDetail', () => {
     renderDetail(mockSerieDetail(), { onClose });
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Zavřít detail' })
+      await screen.findByRole('button', { name: 'Zavřít detail' })
     );
 
     expect(onClose).toHaveBeenCalledOnce();
@@ -212,23 +236,34 @@ function renderDetail(
   overrides: DetailOverrides = {}
 ): void {
   renderWithProviders(
-    <SerieDetail
-      serie={serie}
-      workflow={<p>Kroky workflow</p>}
-      kurzy={<p>Editor kurzů</p>}
-      lockFailure={undefined}
-      hasRefreshError={false}
-      isEditDisabled={false}
-      onClose={vi.fn()}
-      onEdit={vi.fn()}
-      onToggleStatus={vi.fn()}
-      {...overrides}
-    />
+    <Routes>
+      <Route path="/serie" element={<p>Seznam sérií</p>} />
+      <Route
+        path="/serie/:id"
+        element={
+          <SerieDetail
+            serie={serie}
+            workflow={<p>Kroky workflow</p>}
+            kurzy={<p>Editor kurzů</p>}
+            lockFailure={undefined}
+            hasRefreshError={false}
+            isEditDisabled={false}
+            onClose={vi.fn()}
+            onEdit={vi.fn()}
+            onToggleStatus={vi.fn()}
+            {...overrides}
+          />
+        }
+      />
+    </Routes>,
+    { route: '/serie/1' }
   );
 }
 
-function getDefinitions(listName: string): Array<string | null> {
-  return within(screen.getByRole('table', { name: listName }))
-    .getAllByRole('row')
-    .map((row) => row.textContent);
+async function findDefinitions(listName: string): Promise<Array<string>> {
+  const list = within(await screen.findByRole('form', { name: listName }));
+  const values = list.getAllByRole('definition').map(getText);
+  return list
+    .getAllByRole('term')
+    .map((term, index) => `${getText(term)}: ${values[index]}`);
 }

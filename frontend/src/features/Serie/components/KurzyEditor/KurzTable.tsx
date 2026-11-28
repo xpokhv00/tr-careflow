@@ -1,22 +1,18 @@
-import { Add, Checkmark, Edit } from '@carbon/icons-react';
-import {
-  Button,
-  Table,
-  TableBody,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableToolbar,
-  TableToolbarContent,
-} from '@carbon/react';
+import addIcon from '@ui5/webcomponents-icons/dist/add.js';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Table } from '@ui5/webcomponents-react/Table';
+import { Text } from '@ui5/webcomponents-react/Text';
+import { Title } from '@ui5/webcomponents-react/Title';
 import type { Technika } from '../../../../api/codebooks';
 import type { Kurz } from '../../../../api/kurz';
 import { useSerieTranslation } from '../../../../i18n/hooks';
+import { SPACE } from '../../../../shared/utils/space';
 import { requiresVerification } from '../../utils/kurzRequest';
 import type { KurzChanges } from '../../utils/kurzRequest';
 import { KurzRow } from './KurzRow';
 import type { KurzCodebookOptions } from './KurzRow';
+import { KurzTableHeader } from './KurzTableHeader';
 
 type KurzTableProps = {
   kurzy: Array<Kurz>;
@@ -53,66 +49,61 @@ export const KurzTable: React.FC<KurzTableProps> = ({
   const title = t('ActiveKurzyTitle', { count: kurzy.length });
 
   return (
-    <TableContainer title={title}>
-      <TableToolbar aria-label={t('KurzyToolbar')}>
-        <TableToolbarContent>
+    <FlexBox direction="Column" gap={SPACE.tiny}>
+      <FlexBox
+        justifyContent="SpaceBetween"
+        alignItems="Center"
+        wrap="Wrap"
+        gap={SPACE.tiny}
+      >
+        <Title level="H3" size="H6">
+          {title}
+        </Title>
+        <FlexBox
+          wrap="Wrap"
+          gap={SPACE.tiny}
+          role="group"
+          aria-label={t('KurzyToolbar')}
+        >
           {isEditing ? (
-            <Button
-              kind="secondary"
-              renderIcon={Checkmark}
-              disabled={isFinishDisabled}
-              onClick={onFinishEdit}
-            >
+            <Button disabled={isFinishDisabled} onClick={onFinishEdit}>
               {t('FinishKurzyEdit')}
             </Button>
           ) : (
-            <Button
-              kind="secondary"
-              renderIcon={Edit}
-              disabled={isStartDisabled}
-              onClick={onBeginEdit}
-            >
+            <Button disabled={isStartDisabled} onClick={onBeginEdit}>
               {t('EditKurzy')}
             </Button>
           )}
-          <Button renderIcon={Add} disabled={isStartDisabled} onClick={onAdd}>
+          <Button
+            design="Emphasized"
+            icon={addIcon}
+            disabled={isStartDisabled}
+            onClick={onAdd}
+          >
             {t('AddKurz')}
           </Button>
-        </TableToolbarContent>
-      </TableToolbar>
+        </FlexBox>
+      </FlexBox>
       {kurzy.length === 0 ? (
-        <p>{t('NoKurzy')}</p>
+        <Text>{t('NoKurzy')}</Text>
       ) : (
-        <Table size="md" aria-label={title}>
-          <TableHead>
-            <TableRow>
-              <TableHeader>{t('KurzColumnName')}</TableHeader>
-              <TableHeader>{t('KurzColumnLokalita')}</TableHeader>
-              <TableHeader>{t('KurzColumnTechnika')}</TableHeader>
-              <TableHeader>{t('KurzColumnUrychlovac')}</TableHeader>
-              <TableHeader>{t('KurzColumnNaplanovano')}</TableHeader>
-              <TableHeader>{t('KurzColumnOvereno')}</TableHeader>
-              <TableHeader>{t('KurzColumnNote')}</TableHeader>
-              <TableHeader>{t('KurzColumnActions')}</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {kurzy.map((kurz) => (
-              <KurzRow
-                key={kurz.kurzID}
-                kurz={kurz}
-                options={options}
-                canBeVerified={requiresVerification(kurz.technikaID, techniky)}
-                isEditable={isEditing}
-                isArchiveDisabled={isArchiveDisabled}
-                onChange={(changes) => onChange(kurz, changes)}
-                onEditNote={() => onEditNote(kurz)}
-                onArchive={() => onArchive(kurz)}
-              />
-            ))}
-          </TableBody>
+        <Table accessibleName={title}>
+          <KurzTableHeader />
+          {kurzy.map((kurz) => (
+            <KurzRow
+              key={kurz.kurzID}
+              kurz={kurz}
+              options={options}
+              canBeVerified={requiresVerification(kurz.technikaID, techniky)}
+              isEditable={isEditing}
+              isArchiveDisabled={isArchiveDisabled}
+              onChange={(changes) => onChange(kurz, changes)}
+              onEditNote={() => onEditNote(kurz)}
+              onArchive={() => onArchive(kurz)}
+            />
+          ))}
         </Table>
       )}
-    </TableContainer>
+    </FlexBox>
   );
 };

@@ -1,13 +1,18 @@
-import { Modal, Stack } from '@carbon/react';
+import { Bar } from '@ui5/webcomponents-react/Bar';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { Dialog } from '@ui5/webcomponents-react/Dialog';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
-import { DefinitionList } from '../../../../shared/carbon/DefinitionList/DefinitionList';
+import { DefinitionList } from '../../../../shared/components/DefinitionList/DefinitionList';
 import { formatServerDateTime } from '../../../../shared/utils/date';
+import { SPACE } from '../../../../shared/utils/space';
 import {
   localizeMigrationSource,
   localizeSourceFormat,
 } from '../../utils/localizeLegacyMigration';
 import { MigrationReport } from '../MigrationReport/MigrationReport';
+import styles from './MigrationRunModal.module.css';
 
 const FILE_SEPARATOR = ', ';
 
@@ -23,20 +28,24 @@ export const MigrationRunModal: React.FC<MigrationRunModalProps> = ({
   const { t } = useLegacyMigrationTranslation();
   const noValue = t('NoValue');
   const startedAt = formatServerDateTime(run.startedAt) ?? noValue;
-  const heading = t('RunDetailTitle', { date: startedAt });
 
   return (
-    <Modal
+    <Dialog
       open
-      passiveModal
-      size="lg"
-      hasScrollingContent
-      aria-label={heading}
-      modalHeading={heading}
-      closeButtonLabel={t('Close')}
-      onRequestClose={onClose}
+      headerText={t('RunDetailTitle', { date: startedAt })}
+      footer={
+        <Bar
+          design="Footer"
+          endContent={
+            <Button design="Emphasized" onClick={onClose}>
+              {t('Close')}
+            </Button>
+          }
+        />
+      }
+      onClose={onClose}
     >
-      <Stack gap={6}>
+      <FlexBox className={styles.content} direction="Column" gap={SPACE.small}>
         <DefinitionList
           ariaLabel={t('RunSummary')}
           definitions={[
@@ -61,7 +70,7 @@ export const MigrationRunModal: React.FC<MigrationRunModalProps> = ({
           ]}
         />
         <MigrationReport run={run} />
-      </Stack>
-    </Modal>
+      </FlexBox>
+    </Dialog>
   );
 };

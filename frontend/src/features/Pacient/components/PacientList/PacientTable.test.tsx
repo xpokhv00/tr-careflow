@@ -1,38 +1,46 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { SerieListItem } from '../../../../api/serie';
 import { mockSerieListItem, mockWorkflow } from '../../../../test/mocks/serie';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getCellTexts,
+  getTableRows,
+  isNavigatedRow,
+  sortTable,
+} from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { PacientTable } from './PacientTable';
 
 type TableOverrides = Partial<React.ComponentProps<typeof PacientTable>>;
 
 describe('PacientTable', () => {
-  it('should show the title, the total number of records and every column', () => {
+  it('should name the table and show the total number of records and every column', async () => {
     renderTable([mockSerieListItem()], { totalCount: 42 });
 
-    expect(screen.getByRole('heading', { name: 'Pacienti' })).toBeVisible();
-    expect(screen.getByText('42 záznamů')).toBeVisible();
+    const table = await findTable();
+
+    expect(screen.getByRole('heading', { name: '42 záznamů' })).toBeVisible();
     expect(
-      screen.getAllByRole('columnheader').map((header) => header.textContent)
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
     ).toEqual([
-      expect.stringContaining('RČ'),
-      expect.stringContaining('Příjmení'),
-      expect.stringContaining('Jméno'),
-      expect.stringContaining('Série'),
-      expect.stringContaining('Staženo'),
-      expect.stringContaining('Plánující lékař'),
-      expect.stringContaining('Simulace'),
-      expect.stringContaining('Zahájení'),
-      expect.stringContaining('Zakreslení'),
-      expect.stringContaining('Plánuje'),
-      expect.stringContaining('Stav'),
-      'Akce',
+      'RČ',
+      'Příjmení',
+      'Jméno',
+      'Série',
+      'Staženo',
+      'Plánující lékař',
+      'Simulace',
+      'Zahájení',
+      'Zakreslení',
+      'Plánuje',
+      'Stav',
     ]);
   });
 
-  it('should show the patient, the workers and the dates of a series in the Czech format', () => {
+  it('should show the patient, the workers, the dates in the Czech format and the status of a series', async () => {
     renderTable([
       mockSerieListItem({
         rodneCislo: '8001011234',
@@ -62,7 +70,7 @@ describe('PacientTable', () => {
       }),
     ]);
 
-    expect(getCells('Svoboda').slice(0, 11)).toEqual([
+    expect(getCellTexts(await findRow('Svoboda'))).toEqual([
       '8001011234',
       'Svoboda',
       'Petr',
@@ -77,10 +85,10 @@ describe('PacientTable', () => {
     ]);
   });
 
-  it('should show a dash for every value a series does not have yet', () => {
+  it('should show a dash for every value a series does not have yet', async () => {
     renderTable([mockSerieListItem({ pacientFullName: 'Svoboda Petr' })]);
 
-    expect(getCells('Svoboda').slice(4, 10)).toEqual([
+    expect(getCellTexts(await findRow('Svoboda')).slice(4, 10)).toEqual([
       '–',
       '–',
       '–',
@@ -90,29 +98,29 @@ describe('PacientTable', () => {
     ]);
   });
 
-  it('should say there are no patients when the list is empty', () => {
+  it('should say there are no patients when the list is empty', async () => {
     renderTable([]);
 
-    expect(screen.getByText('Žádní pacienti')).toBeVisible();
+    expect(await screen.findByText('Žádní pacienti')).toBeVisible();
   });
 
   describe('workflow warnings', () => {
-    it('should say the drawing is missing when it is overdue', () => {
+    it('should say the drawing is missing when it is overdue', async () => {
       renderTable([
         mockSerieListItem({
           workflow: mockWorkflow({ zakresleniChybi: true }),
         }),
       ]);
 
-      expect(screen.getByText('Nezakresleno')).toBeVisible();
+      expect(await screen.findByText('Nezakresleno')).toBeVisible();
     });
 
-    it('should say the series waits for planning', () => {
+    it('should say the series waits for planning', async () => {
       renderTable([
         mockSerieListItem({ workflow: mockWorkflow({ planovatChybi: true }) }),
       ]);
 
-      expect(screen.getByText('K plánování')).toBeVisible();
+      expect(await screen.findByText('K plánování')).toBeVisible();
     });
   });
 
@@ -123,15 +131,15 @@ describe('PacientTable', () => {
         mockSerieListItem({ serieID: 2, pacientFullName: 'Černá Eva' }),
         mockSerieListItem({ serieID: 3, pacientFullName: 'Novotný Adam' }),
       ]);
+      const table = await findTable();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Příjmení' }));
+      await sortTable(table, 'Příjmení', 'Vzestupné třídění');
 
-      expect(
-        screen
-          .getAllByRole('row')
-          .slice(1)
-          .map((row) => within(row).getAllByRole('cell')[1]?.textContent)
-      ).toEqual(['Černá', 'Novotný', 'Svoboda']);
+      expect(getTableRows(table).map((row) => getCellTexts(row)[1])).toEqual([
+        'Černá',
+        'Novotný',
+        'Svoboda',
+      ]);
     });
   });
 
@@ -144,23 +152,25 @@ describe('PacientTable', () => {
       });
       renderTable([serie], { onOpen });
 
-      await userEvent.click(screen.getByText('8001011234'));
+      await userEvent.click(await screen.findByText('8001011234'));
 
       expect(onOpen).toHaveBeenCalledWith(serie);
     });
   });
 
-  it('should link the surname to the detail of the patient', () => {
+  it('should link the surname to the detail of the patient', async () => {
     renderTable([
       mockSerieListItem({ pacientID: 7, pacientFullName: 'Svoboda Petr' }),
     ]);
 
     expect(
-      screen.getByRole('link', { name: 'Otevřít detail pacienta Svoboda Petr' })
+      await screen.findByRole('link', {
+        name: 'Otevřít detail pacienta Svoboda Petr',
+      })
     ).toHaveAttribute('href', '/pacienti/7');
   });
 
-  it('should highlight every series of the patient whose detail is open', () => {
+  it('should mark every series of the patient whose detail is open', async () => {
     renderTable(
       [
         mockSerieListItem({
@@ -184,14 +194,19 @@ describe('PacientTable', () => {
       { selectedPacientId: 7 }
     );
 
-    expect(
-      screen
-        .getAllByRole('row', { name: /Svoboda/ })
-        .map((row) => row.classList.contains('cds--data-table--selected'))
-    ).toEqual([true, true]);
-    expect(screen.getByRole('row', { name: /Černá/ })).not.toHaveClass(
-      'cds--data-table--selected'
-    );
+    expect(getTableRows(await findTable()).map(isNavigatedRow)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it('should mark no series while no detail is open', async () => {
+    renderTable([mockSerieListItem({ pacientID: 7 })]);
+
+    expect(getTableRows(await findTable()).map(isNavigatedRow)).toEqual([
+      false,
+    ]);
   });
 
   describe('status action', () => {
@@ -205,8 +220,8 @@ describe('PacientTable', () => {
       renderTable([serie], { onToggleStatus, onOpen });
 
       await userEvent.click(
-        screen.getByRole('button', {
-          name: 'Archivovat sérii C1, Svoboda Petr',
+        await screen.findByRole('button', {
+          name: 'Aktivní. Archivovat sérii C1, Svoboda Petr',
         })
       );
 
@@ -214,45 +229,35 @@ describe('PacientTable', () => {
       expect(onOpen).not.toHaveBeenCalled();
     });
 
-    it('should offer to restore an archived series', () => {
-      renderTable([
-        mockSerieListItem({
-          name: 'C1',
-          pacientFullName: 'Svoboda Petr',
-          archivovano: true,
-        }),
-      ]);
+    it('should offer to restore an archived series', async () => {
+      const onToggleStatus = vi.fn();
+      const serie = mockSerieListItem({
+        name: 'C1',
+        pacientFullName: 'Svoboda Petr',
+        archivovano: true,
+      });
+      renderTable([serie], { onToggleStatus });
 
-      expect(screen.getByText('Archiv')).toBeVisible();
-      expect(
-        screen.getByRole('button', { name: 'Obnovit sérii C1, Svoboda Petr' })
-      ).toBeVisible();
+      expect(getCellTexts(await findRow('Svoboda'))[10]).toBe('Archiv');
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: 'Archiv. Obnovit sérii C1, Svoboda Petr',
+        })
+      );
+
+      expect(onToggleStatus).toHaveBeenCalledWith(serie);
     });
   });
 
-  describe('toolbar', () => {
-    it('should report what the user types into the search', async () => {
-      const onSearchChange = vi.fn();
-      renderTable([mockSerieListItem()], { onSearchChange });
+  it('should ask to create a patient', async () => {
+    const onCreate = vi.fn();
+    renderTable([mockSerieListItem()], { onCreate });
 
-      await userEvent.type(
-        screen.getByRole('searchbox', { name: 'Hledat' }),
-        'S'
-      );
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Nový pacient' })
+    );
 
-      expect(onSearchChange).toHaveBeenCalledWith('S');
-    });
-
-    it('should ask to create a patient', async () => {
-      const onCreate = vi.fn();
-      renderTable([mockSerieListItem()], { onCreate });
-
-      await userEvent.click(
-        screen.getByRole('button', { name: 'Nový pacient' })
-      );
-
-      expect(onCreate).toHaveBeenCalledOnce();
-    });
+    expect(onCreate).toHaveBeenCalledOnce();
   });
 });
 
@@ -265,8 +270,7 @@ function renderTable(
       series={series}
       totalCount={series.length}
       selectedPacientId={undefined}
-      search=""
-      onSearchChange={vi.fn()}
+      pageSize={25}
       onCreate={vi.fn()}
       onOpen={vi.fn()}
       onToggleStatus={vi.fn()}
@@ -275,8 +279,12 @@ function renderTable(
   );
 }
 
-function getCells(rowName: string): Array<string | null> {
-  return within(screen.getByRole('row', { name: new RegExp(rowName) }))
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
+function findTable(): Promise<HTMLElement> {
+  return screen.findByRole('grid', { name: 'Pacienti' });
+}
+
+async function findRow(rowName: string): Promise<HTMLElement> {
+  return within(await findTable()).getByRole('row', {
+    name: new RegExp(rowName),
+  });
 }

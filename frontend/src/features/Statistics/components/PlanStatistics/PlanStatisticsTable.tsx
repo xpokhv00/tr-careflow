@@ -1,17 +1,20 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { ObjectStatus } from '@ui5/webcomponents-react/ObjectStatus';
+import { Text } from '@ui5/webcomponents-react/Text';
+import { Title } from '@ui5/webcomponents-react/Title';
+import { useMemo } from 'react';
 import type { PlanStatistics } from '../../../../api/statistics';
 import { useStatisticsTranslation } from '../../../../i18n/hooks';
-import { PlanStatisticsRow } from './PlanStatisticsRow';
+import { DataTable } from '../../../../shared/components/DataTable/DataTable';
+import type { DataTableColumn } from '../../../../shared/components/DataTable/DataTable';
+import { SPACE } from '../../../../shared/utils/space';
+import { toPlanTableRows } from '../../utils/planStatistics';
+import type { PlanTableRow } from '../../utils/planStatistics';
 
-const FIXED_COLUMN_COUNT = 3;
+const NAME_COLUMN_MIN_WIDTH_PX = 180;
+const COUNT_COLUMN_MIN_WIDTH_PX = 80;
+const UNFILLED_COLUMN_MIN_WIDTH_PX = 112;
+const NO_COUNT = 0;
 
 type PlanStatisticsTableProps = {
   title: string;
@@ -20,50 +23,90 @@ type PlanStatisticsTableProps = {
 
 export const PlanStatisticsTable: React.FC<PlanStatisticsTableProps> = ({
   title,
-  statistics: { techniky, rows, total },
+  statistics,
 }) => {
   const { t } = useStatisticsTranslation();
+  const { techniky } = statistics;
+  // DataTable needs the same `rows` and `columns` arrays on every render.
+  const rows = useMemo(() => toPlanTableRows(statistics), [statistics]);
+  const columns = useMemo<Array<DataTableColumn<PlanTableRow>>>(() => {
+    const getName = (row: PlanTableRow): string =>
+      row.isTotal ? t('PlanTotalRow') : row.jmeno;
+    const emphasizeTotal = (
+      row: PlanTableRow,
+      value: string | number
+    ): React.ReactNode => (row.isTotal ? <strong>{value}</strong> : value);
+
+    return [
+      {
+        id: 'jmeno',
+        header: t('PlanColumnJmeno'),
+        getValue: getName,
+        renderCell: (row) => emphasizeTotal(row, getName(row)),
+        minWidth: NAME_COLUMN_MIN_WIDTH_PX,
+        isSortable: false,
+      },
+      ...techniky.map((technika): DataTableColumn<PlanTableRow> => ({
+        id: `technika-${technika}`,
+        header: technika,
+        getValue: (row) => row.technikyCounts[technika] ?? NO_COUNT,
+        renderCell: (row) =>
+          emphasizeTotal(row, row.technikyCounts[technika] ?? NO_COUNT),
+        minWidth: COUNT_COLUMN_MIN_WIDTH_PX,
+        align: 'center',
+        isSortable: false,
+      })),
+      {
+        id: 'nevyplneno',
+        header: t('PlanColumnNevyplneno'),
+        getValue: (row) => row.nevyplneno,
+        renderCell: (row) =>
+          row.nevyplneno > NO_COUNT ? (
+            <ObjectStatus
+              state="Negative"
+              stateAnnouncementText={t('PlanColumnNevyplneno')}
+            >
+              {row.nevyplneno}
+            </ObjectStatus>
+          ) : (
+            row.nevyplneno
+          ),
+        minWidth: UNFILLED_COLUMN_MIN_WIDTH_PX,
+        align: 'center',
+        isSortable: false,
+      },
+      {
+        id: 'celkem',
+        header: t('Total'),
+        getValue: (row) => row.celkem,
+        renderCell: (row) => <strong>{row.celkem}</strong>,
+        minWidth: COUNT_COLUMN_MIN_WIDTH_PX,
+        align: 'center',
+        isHighlighted: true,
+        isSortable: false,
+      },
+    ];
+  }, [t, techniky]);
 
   return (
-    <TableContainer title={title} description={t('PlanDescription')}>
-      <Table size="md" aria-label={title}>
-        <TableHead>
-          <TableRow>
-            <TableHeader>{t('PlanColumnJmeno')}</TableHeader>
-            {techniky.map((technika) => (
-              <TableHeader key={technika}>{technika}</TableHeader>
-            ))}
-            <TableHeader>{t('PlanColumnNevyplneno')}</TableHeader>
-            <TableHeader>{t('Total')}</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {rows.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={techniky.length + FIXED_COLUMN_COUNT}>
-                {t('PlanNoData')}
-              </TableCell>
-            </TableRow>
-          )}
-          {rows.map((row, index) => (
-            <PlanStatisticsRow
-              key={`${index}-${row.jmeno}`}
-              name={row.jmeno}
-              row={row}
-              techniky={techniky}
-              isTotal={false}
-            />
-          ))}
-          {total && rows.length > 1 && (
-            <PlanStatisticsRow
-              name={t('PlanTotalRow')}
-              row={total}
-              techniky={techniky}
-              isTotal
-            />
-          )}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <FlexBox direction="Column" gap={SPACE.tiny}>
+      <Title level="H2" size="H5">
+        {title}
+      </Title>
+      <Text>{t('PlanDescription')}</Text>
+      <DataTable
+        ariaLabel={title}
+        columns={columns}
+        rows={rows}
+        getRowId={getPlanTableRowId}
+        emptyText={t('PlanNoData')}
+        maxVisibleRows={rows.length}
+        isCompact
+      />
+    </FlexBox>
   );
 };
+
+function getPlanTableRowId({ id }: PlanTableRow): string {
+  return id;
+}

@@ -1,18 +1,21 @@
-import { Renew } from '@carbon/icons-react';
-import {
-  Accordion,
-  AccordionItem,
-  IconButton,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  Tag,
-} from '@carbon/react';
+import navigationDownArrowIcon from '@ui5/webcomponents-icons/dist/navigation-down-arrow.js';
+import navigationRightArrowIcon from '@ui5/webcomponents-icons/dist/navigation-right-arrow.js';
+import refreshIcon from '@ui5/webcomponents-icons/dist/refresh.js';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { Table } from '@ui5/webcomponents-react/Table';
+import { TableCell } from '@ui5/webcomponents-react/TableCell';
+import { TableRow } from '@ui5/webcomponents-react/TableRow';
+import { Tag } from '@ui5/webcomponents-react/Tag';
+import { useState } from 'react';
 import type { Kurz } from '../../../../api/kurz';
 import { useSerieTranslation } from '../../../../i18n/hooks';
+import styles from './KurzyEditor.module.css';
+import { KurzTableHeader } from './KurzTableHeader';
+
+const COLOR_SCHEME = {
+  yes: '8',
+  no: '1',
+} as const;
 
 type ArchivedKurzyProps = {
   kurzy: Array<Kurz>;
@@ -30,56 +33,51 @@ export const ArchivedKurzy: React.FC<ArchivedKurzyProps> = ({
   onRestore,
 }) => {
   const { t } = useSerieTranslation();
+  const [isExpanded, setIsExpanded] = useState(false);
   const title = t('ArchivedKurzyTitle', { count: kurzy.length });
 
   return (
-    <Accordion>
-      <AccordionItem title={title}>
-        <Table size="md" aria-label={title}>
-          <TableHead>
-            <TableRow>
-              <TableHeader>{t('KurzColumnName')}</TableHeader>
-              <TableHeader>{t('KurzColumnLokalita')}</TableHeader>
-              <TableHeader>{t('KurzColumnTechnika')}</TableHeader>
-              <TableHeader>{t('KurzColumnUrychlovac')}</TableHeader>
-              <TableHeader>{t('KurzColumnNaplanovano')}</TableHeader>
-              <TableHeader>{t('KurzColumnOvereno')}</TableHeader>
-              <TableHeader>{t('KurzColumnNote')}</TableHeader>
-              <TableHeader>{t('KurzColumnActions')}</TableHeader>
+    <>
+      <Button
+        className={styles.toggle}
+        design="Transparent"
+        icon={isExpanded ? navigationDownArrowIcon : navigationRightArrowIcon}
+        accessibilityAttributes={{ expanded: isExpanded }}
+        onClick={() => setIsExpanded(!isExpanded)}
+      >
+        {title}
+      </Button>
+      {isExpanded && (
+        <Table className={styles.archived} accessibleName={title}>
+          <KurzTableHeader />
+          {kurzy.map((kurz) => (
+            <TableRow key={kurz.kurzID} rowKey={String(kurz.kurzID)}>
+              <TableCell>{kurz.name}</TableCell>
+              <TableCell>{kurz.lokalitaName ?? t('NoValue')}</TableCell>
+              <TableCell>{kurz.technikaName ?? t('NoValue')}</TableCell>
+              <TableCell>{kurz.urychlovacName ?? t('NoValue')}</TableCell>
+              <TableCell horizontalAlign="Center">
+                <YesNoTag value={kurz.naplanovano} />
+              </TableCell>
+              <TableCell horizontalAlign="Center">
+                <YesNoTag value={kurz.overeno} />
+              </TableCell>
+              <TableCell>{kurz.note ?? t('NoValue')}</TableCell>
+              <TableCell horizontalAlign="Center">
+                <Button
+                  design="Transparent"
+                  icon={refreshIcon}
+                  tooltip={t('RestoreKurz', { name: kurz.name })}
+                  accessibleName={t('RestoreKurz', { name: kurz.name })}
+                  disabled={isRestoreDisabled}
+                  onClick={() => onRestore(kurz)}
+                />
+              </TableCell>
             </TableRow>
-          </TableHead>
-          <TableBody>
-            {kurzy.map((kurz) => (
-              <TableRow key={kurz.kurzID}>
-                <TableCell>{kurz.name}</TableCell>
-                <TableCell>{kurz.lokalitaName ?? t('NoValue')}</TableCell>
-                <TableCell>{kurz.technikaName ?? t('NoValue')}</TableCell>
-                <TableCell>{kurz.urychlovacName ?? t('NoValue')}</TableCell>
-                <TableCell>
-                  <YesNoTag value={kurz.naplanovano} />
-                </TableCell>
-                <TableCell>
-                  <YesNoTag value={kurz.overeno} />
-                </TableCell>
-                <TableCell>{kurz.note ?? t('NoValue')}</TableCell>
-                <TableCell>
-                  <IconButton
-                    kind="ghost"
-                    size="sm"
-                    align="left"
-                    label={t('RestoreKurz', { name: kurz.name })}
-                    disabled={isRestoreDisabled}
-                    onClick={() => onRestore(kurz)}
-                  >
-                    <Renew />
-                  </IconButton>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
+          ))}
         </Table>
-      </AccordionItem>
-    </Accordion>
+      )}
+    </>
   );
 };
 
@@ -87,8 +85,12 @@ const YesNoTag: React.FC<YesNoTagProps> = ({ value }) => {
   const { t } = useSerieTranslation();
 
   return value ? (
-    <Tag type="green">{t('Yes')}</Tag>
+    <Tag colorScheme={COLOR_SCHEME.yes} hideStateIcon>
+      {t('Yes')}
+    </Tag>
   ) : (
-    <Tag type="gray">{t('No')}</Tag>
+    <Tag colorScheme={COLOR_SCHEME.no} hideStateIcon>
+      {t('No')}
+    </Tag>
   );
 };

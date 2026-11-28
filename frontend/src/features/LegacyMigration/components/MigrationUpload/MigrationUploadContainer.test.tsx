@@ -1,4 +1,3 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,16 +6,20 @@ import {
   mockStartLegacyMigration,
 } from '../../../../test/mocks/legacyMigration';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { getText } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { mockRunWithIssues } from '../../test/mocks/migrationRuns';
 import { MigrationUploadContainer } from './MigrationUploadContainer';
 
 const DROP_LABEL = 'Přetáhněte soubory sem nebo klikněte a vyberte je';
 
 describe('MigrationUploadContainer', () => {
-  it('should explain the two kinds of files and the two steps', () => {
+  it('should explain the two kinds of files and the two steps', async () => {
     renderUpload([]);
 
-    expect(screen.getByRole('heading', { name: 'Nová migrace' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Nová migrace' })
+    ).toBeVisible();
     expect(
       screen.getByText(
         'Nahrajte data staré aplikace Plánování radioterapie: buď jednu databázi Access (.accdb, .mdb), nebo jeden či více exportních skriptů SQL (.sql, .txt).'
@@ -29,10 +32,12 @@ describe('MigrationUploadContainer', () => {
     ).toBeVisible();
   });
 
-  it('should not allow anything until a file is chosen', () => {
+  it('should not allow anything until a file is chosen', async () => {
     renderUpload([]);
 
-    expect(screen.getByRole('button', { name: 'Zkontrolovat' })).toBeDisabled();
+    expect(
+      await screen.findByRole('button', { name: 'Zkontrolovat' })
+    ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Převést data' })).toBeDisabled();
   });
 
@@ -40,7 +45,7 @@ describe('MigrationUploadContainer', () => {
     it('should list them and allow only the check', async () => {
       renderUpload([]);
 
-      await userEvent.upload(screen.getByLabelText(DROP_LABEL), [
+      await userEvent.upload(await screen.findByLabelText(DROP_LABEL), [
         new File(['a'], '01-codebooks.sql'),
         new File(['b'], '02-patients.sql'),
       ]);
@@ -57,14 +62,14 @@ describe('MigrationUploadContainer', () => {
 
     it('should remove a file on request', async () => {
       renderUpload([]);
-      await userEvent.upload(screen.getByLabelText(DROP_LABEL), [
+      await userEvent.upload(await screen.findByLabelText(DROP_LABEL), [
         new File(['a'], '01-codebooks.sql'),
         new File(['b'], '02-patients.sql'),
       ]);
 
       await userEvent.click(
         screen.getByRole('button', {
-          name: 'Odebrat soubor - 01-codebooks.sql',
+          name: 'Odebrat soubor 01-codebooks.sql',
         })
       );
 
@@ -82,7 +87,7 @@ describe('MigrationUploadContainer', () => {
           onRequest,
         }),
       ]);
-      await userEvent.upload(screen.getByLabelText(DROP_LABEL), [
+      await userEvent.upload(await screen.findByLabelText(DROP_LABEL), [
         new File(['INSERT INTO Pacient'], 'data.sql'),
       ]);
 
@@ -98,7 +103,7 @@ describe('MigrationUploadContainer', () => {
       ).toBeVisible();
       expect(screen.getByText('Dokončeno s problémy')).toBeVisible();
       expect(
-        screen.getByRole('table', { name: 'Problémy v datech' })
+        screen.getByRole('grid', { name: 'Problémy v datech' })
       ).toBeVisible();
       expect(onRequest).toHaveBeenCalledWith({
         query: { dryRun: 'true' },
@@ -125,7 +130,7 @@ describe('MigrationUploadContainer', () => {
           },
         }),
       ]);
-      await userEvent.upload(screen.getByLabelText(DROP_LABEL), [
+      await userEvent.upload(await screen.findByLabelText(DROP_LABEL), [
         new File(['x'], 'notes.txt'),
       ]);
 
@@ -151,7 +156,7 @@ describe('MigrationUploadContainer', () => {
           }),
         }),
       ]);
-      await userEvent.upload(screen.getByLabelText(DROP_LABEL), [
+      await userEvent.upload(await screen.findByLabelText(DROP_LABEL), [
         new File(['x'], 'fake.accdb'),
       ]);
 
@@ -174,7 +179,7 @@ describe('MigrationUploadContainer', () => {
           result: mockLegacyMigrationRun({ dryRun: true }),
         }),
       ]);
-      await userEvent.upload(screen.getByLabelText(DROP_LABEL), [
+      await userEvent.upload(await screen.findByLabelText(DROP_LABEL), [
         new File(['x'], 'data.sql'),
       ]);
       await userEvent.click(
@@ -183,7 +188,7 @@ describe('MigrationUploadContainer', () => {
       await screen.findByRole('heading', { name: 'Výsledek kontroly' });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Odebrat soubor - data.sql' })
+        screen.getByRole('button', { name: 'Odebrat soubor data.sql' })
       );
 
       expect(
@@ -203,13 +208,15 @@ describe('MigrationUploadContainer', () => {
         screen.getByRole('button', { name: 'Převést data' })
       );
 
-      const dialog = screen.getByRole('dialog');
-      expect(dialog).toHaveTextContent(
+      const dialog = await findConfirmation();
+      expect(getText(dialog)).toContain(
         'Data ze souborů data.sql se uloží do RT-CareFlow. Tento krok nelze vrátit zpět.'
       );
-      expect(dialog).toHaveTextContent(
-        'Podle kontroly: nových záznamů 5, aktualizovaných 23, přeskočených 6.'
-      );
+      expect(
+        within(dialog).getByText(
+          'Podle kontroly: nových záznamů 5, aktualizovaných 23, přeskočených 6.'
+        )
+      ).toBeVisible();
     });
 
     it('should upload the same files for real and show the result', async () => {
@@ -228,7 +235,7 @@ describe('MigrationUploadContainer', () => {
       );
 
       await userEvent.click(
-        within(screen.getByRole('dialog')).getByRole('button', {
+        within(await findConfirmation()).getByRole('button', {
           name: 'Převést data',
         })
       );
@@ -262,7 +269,7 @@ describe('MigrationUploadContainer', () => {
       );
 
       await userEvent.click(
-        within(screen.getByRole('dialog')).getByRole('button', {
+        within(await findConfirmation()).getByRole('button', {
           name: 'Převést data',
         })
       );
@@ -282,7 +289,9 @@ describe('MigrationUploadContainer', () => {
         screen.getByRole('button', { name: 'Převést data' })
       );
 
-      await userEvent.click(screen.getByRole('button', { name: 'Zrušit' }));
+      await userEvent.click(
+        within(await findConfirmation()).getByRole('button', { name: 'Zrušit' })
+      );
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(
@@ -302,20 +311,26 @@ describe('MigrationUploadContainer', () => {
       );
 
       await userEvent.click(
-        within(screen.getByRole('dialog')).getByRole('button', {
+        within(await findConfirmation()).getByRole('button', {
           name: 'Převést data',
         })
       );
 
       expect(await screen.findByText('Převod se nezdařil')).toBeVisible();
       expect(screen.getByText('Migrace právě probíhá')).toBeVisible();
-      expect(screen.getByRole('dialog')).toBeVisible();
+      expect(
+        screen.getByRole('dialog', { name: 'Převést data' })
+      ).toBeVisible();
     });
   });
 });
 
 function renderUpload(mocks: Array<HttpHandler>): void {
   renderWithProviders(<MigrationUploadContainer />, { mocks });
+}
+
+function findConfirmation(): Promise<HTMLElement> {
+  return screen.findByRole('dialog', { name: 'Převést data' });
 }
 
 async function renderCheckedUpload(mocks: Array<HttpHandler>): Promise<void> {
@@ -325,7 +340,7 @@ async function renderCheckedUpload(mocks: Array<HttpHandler>): Promise<void> {
     }),
     ...mocks,
   ]);
-  await userEvent.upload(screen.getByLabelText(DROP_LABEL), [
+  await userEvent.upload(await screen.findByLabelText(DROP_LABEL), [
     new File(['INSERT INTO Pacient'], 'data.sql'),
   ]);
   await userEvent.click(screen.getByRole('button', { name: 'Zkontrolovat' }));

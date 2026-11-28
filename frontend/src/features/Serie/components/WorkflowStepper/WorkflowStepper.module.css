@@ -1,0 +1,42 @@
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--sapContent_Space_S) calc(var(--sapContent_Space_Tiny) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--sapContent_Space_Tiny) / 2);
+  text-align: center;
+}
+
+.marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 50%;
+  background: var(--sapNeutralBorderColor);
+}
+
+.done {
+  background: var(--sapPositiveColor);
+}
+
+.missing {
+  background: var(--sapCriticalColor);
+}
+
+.detail {
+  font-size: var(--sapFontSmallSize);
+}
+
+.progress {
+  inline-size: 100%;
+}

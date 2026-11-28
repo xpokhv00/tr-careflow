@@ -1,7 +1,6 @@
-import { Tile } from '@carbon/react';
 import type { LuDashboardKpis } from '../../../../api/luDashboard';
 import { useLuDashboardTranslation } from '../../../../i18n/hooks';
-import styles from './KpiTiles.module.scss';
+import styles from './KpiTiles.module.css';
 
 type KpiTilesProps = {
   kpis: LuDashboardKpis;
@@ -39,8 +38,8 @@ export const KpiTiles: React.FC<KpiTilesProps> = ({ kpis }) => {
 };
 
 const KpiTile: React.FC<KpiTileProps> = ({ label, value }) => (
-  <Tile className={styles.tile}>
+  <div className={styles.tile}>
     <dt className={styles.label}>{label}</dt>
     <dd className={styles.value}>{value}</dd>
-  </Tile>
+  </div>
 );

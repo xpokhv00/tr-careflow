@@ -3,11 +3,11 @@ import type {
   PlanStatisticsTyp,
   StatisticsParams,
 } from '../../../api/statistics';
-import type { DateRange } from '../../../shared/carbon/DateRangeField/DateRangeField';
+import type { DateRange } from '../../../shared/components/DateRangeField/DateRangeField';
 
-export const STATISTICS_VIEWS = ['plany', 'workload'] as const;
+const STATISTICS_VIEWS = ['plany', 'workload'] as const;
 
-export const PLAN_STATISTICS_TYPY = [
+const PLAN_STATISTICS_TYPY = [
   'Fyzici',
   'Lekari',
 ] as const satisfies ReadonlyArray<PlanStatisticsTyp>;
@@ -39,4 +39,16 @@ export function toPlanStatisticsParams(
 
 export function hasZahajeniFilter({ from, to }: DateRange): boolean {
   return from !== undefined || to !== undefined;
+}
+
+export function parseStatisticsView(
+  value: string | undefined
+): StatisticsView | undefined {
+  return STATISTICS_VIEWS.find((view) => view === value);
+}
+
+export function parsePlanStatisticsTyp(
+  value: string | undefined
+): PlanStatisticsTyp | undefined {
+  return PLAN_STATISTICS_TYPY.find((typ) => typ === value);
 }

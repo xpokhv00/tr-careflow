@@ -1,0 +1,36 @@
+.block {
+  inline-size: 30rem;
+  max-inline-size: 100%;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sapContent_Space_Tiny);
+  padding: var(--sapContent_Space_Tiny) var(--sapContent_Space_S)
+    var(--sapContent_Space_S);
+}
+
+/* The chart is as tall as the table under it, so every bar gets the height of
+   a table row however many items are shown. */
+.figures {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--sapContent_Space_Tiny);
+}
+
+.chart {
+  position: relative;
+  min-block-size: 8rem;
+}
+
+.plot {
+  position: absolute;
+  inset: 0;
+  block-size: auto;
+  min-block-size: 0;
+}
+
+.toggle {
+  align-self: flex-start;
+}

@@ -1,0 +1,9 @@
+.toolbar {
+  box-sizing: border-box;
+  min-block-size: calc(
+    var(--sapElement_Height) + 2 * var(--sapContent_Space_Tiny)
+  );
+  padding: var(--sapContent_Space_Tiny) var(--sapContent_Space_S);
+  border-block-end: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
+  background: var(--sapList_HeaderBackground);
+}

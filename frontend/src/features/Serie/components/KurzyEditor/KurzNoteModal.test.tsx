@@ -1,12 +1,13 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { mockKurz } from '../../../../test/mocks/kurz';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { clearInput } from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { KurzNoteModal } from './KurzNoteModal';
 
 describe('KurzNoteModal', () => {
-  it('should show the course name and its current note', () => {
+  it('should show the course name and its current note', async () => {
     renderWithProviders(
       <KurzNoteModal
         kurz={mockKurz({ name: 'C1.1', note: 'Boost' })}
@@ -18,7 +19,7 @@ describe('KurzNoteModal', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Poznámka ke kurzu' })
+      await screen.findByRole('heading', { name: 'Poznámka ke kurzu' })
     ).toBeVisible();
     expect(screen.getByText('C1.1')).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Poznámka' })).toHaveValue(
@@ -26,7 +27,7 @@ describe('KurzNoteModal', () => {
     );
   });
 
-  it('should not allow saving an unchanged note', () => {
+  it('should not allow saving an unchanged note', async () => {
     renderWithProviders(
       <KurzNoteModal
         kurz={mockKurz({ note: 'Boost' })}
@@ -37,7 +38,9 @@ describe('KurzNoteModal', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: 'Uložit' })).toBeDisabled();
+    expect(
+      await screen.findByRole('button', { name: 'Uložit' })
+    ).toBeDisabled();
   });
 
   describe('when the user changes the note and saves', () => {
@@ -54,7 +57,7 @@ describe('KurzNoteModal', () => {
       );
 
       await userEvent.type(
-        screen.getByRole('textbox', { name: 'Poznámka' }),
+        await screen.findByRole('textbox', { name: 'Poznámka' }),
         ' 2x'
       );
       await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
@@ -76,7 +79,9 @@ describe('KurzNoteModal', () => {
         />
       );
 
-      await userEvent.clear(screen.getByRole('textbox', { name: 'Poznámka' }));
+      await clearInput(
+        await screen.findByRole('textbox', { name: 'Poznámka' })
+      );
       await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
 
       expect(onSave).toHaveBeenCalledWith('');
@@ -95,12 +100,14 @@ describe('KurzNoteModal', () => {
       />
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Zrušit' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Zrušit' })
+    );
 
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('should lock the note and show progress while it is being saved', () => {
+  it('should lock the note and show progress while it is being saved', async () => {
     renderWithProviders(
       <KurzNoteModal
         kurz={mockKurz({ note: 'Boost' })}
@@ -111,13 +118,13 @@ describe('KurzNoteModal', () => {
       />
     );
 
-    expect(screen.getByRole('textbox', { name: 'Poznámka' })).toHaveAttribute(
-      'readonly'
-    );
-    expect(screen.getByText('Ukládání…')).toBeVisible();
+    expect(
+      await screen.findByRole('textbox', { name: 'Poznámka' })
+    ).toHaveAttribute('readonly');
+    expect(screen.getByRole('button', { name: 'Ukládání…' })).toBeDisabled();
   });
 
-  it('should explain that the note could not be saved', () => {
+  it('should explain that the note could not be saved', async () => {
     renderWithProviders(
       <KurzNoteModal
         kurz={mockKurz()}
@@ -128,6 +135,8 @@ describe('KurzNoteModal', () => {
       />
     );
 
-    expect(screen.getByText('Poznámku se nepodařilo uložit')).toBeVisible();
+    expect(
+      await screen.findByText('Poznámku se nepodařilo uložit')
+    ).toBeVisible();
   });
 });

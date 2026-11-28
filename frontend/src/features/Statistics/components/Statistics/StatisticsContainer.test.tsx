@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import {
   mockStatistics,
 } from '../../../../test/mocks/statistics';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { screen, within } from '../../../../test/ui5/screen';
 import { StatisticsContainer } from './StatisticsContainer';
 
 describe('StatisticsContainer', () => {
@@ -30,10 +31,11 @@ describe('StatisticsContainer', () => {
       }),
     ]);
 
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
     expect(
-      await screen.findByRole('table', { name: 'Plány fyziků podle techniky' })
+      await screen.findByRole('grid', { name: 'Plány fyziků podle techniky' })
     ).toBeVisible();
-    expect(screen.getByRole('cell', { name: 'Novák Jan' })).toBeVisible();
+    expect(screen.getByText('Novák Jan')).toBeVisible();
     expect(onRequest).toHaveBeenCalledWith({
       query: { typ: 'Fyzici' },
       body: undefined,
@@ -67,15 +69,13 @@ describe('StatisticsContainer', () => {
           onRequest,
         }),
       ]);
-      await screen.findByRole('cell', { name: 'Novák Jan' });
+      await screen.findByText('Novák Jan');
 
-      await userEvent.click(screen.getByRole('tab', { name: 'Lékaři' }));
+      await userEvent.click(screen.getByRole('option', { name: 'Lékaři' }));
 
+      expect(await screen.findByText('Dvořák Karel')).toBeVisible();
       expect(
-        await screen.findByRole('cell', { name: 'Dvořák Karel' })
-      ).toBeVisible();
-      expect(
-        screen.getByRole('table', { name: 'Plány lékařů podle techniky' })
+        screen.getByRole('grid', { name: 'Plány lékařů podle techniky' })
       ).toBeVisible();
       expect(onRequest).toHaveBeenCalledWith({
         query: { typ: 'Lekari' },
@@ -96,28 +96,28 @@ describe('StatisticsContainer', () => {
           onRequest,
         }),
       ]);
-      await screen.findByRole('cell', { name: 'Novák Jan' });
+      await screen.findByText('Novák Jan');
 
       await userEvent.click(
-        screen.getByRole('tab', { name: 'Vytížení pracoviště' })
+        screen.getByRole('option', { name: 'Vytížení pracoviště' })
       );
 
       expect(
         within(
-          await screen.findByRole('table', { name: 'Přístroje (dle kurzů)' })
-        ).getByRole('cell', { name: 'TrueBeam 1' })
+          await screen.findByRole('grid', { name: 'Přístroje (dle kurzů)' })
+        ).getByText('TrueBeam 1')
       ).toBeVisible();
       expect(
-        screen.getByRole('table', { name: 'Lokality (dle kurzů)' })
+        screen.getByRole('grid', { name: 'Lokality (dle kurzů)' })
       ).toBeVisible();
       expect(
-        screen.getByRole('table', { name: 'Fyzici (dle sérií)' })
+        screen.getByRole('grid', { name: 'Fyzici (dle sérií)' })
       ).toBeVisible();
       expect(
-        screen.getByRole('table', { name: 'Lékaři (dle sérií)' })
+        screen.getByRole('grid', { name: 'Lékaři (dle sérií)' })
       ).toBeVisible();
       expect(
-        screen.queryByRole('tab', { name: 'Fyzici' })
+        screen.queryByRole('option', { name: 'Fyzici' })
       ).not.toBeInTheDocument();
       expect(onRequest).toHaveBeenCalledWith({ query: {}, body: undefined });
     });
@@ -127,10 +127,10 @@ describe('StatisticsContainer', () => {
         mockGetPlanStatistics(),
         mockGetStatistics({ status: 500 }),
       ]);
-      await screen.findByRole('cell', { name: 'Novák Jan' });
+      await screen.findByText('Novák Jan');
 
       await userEvent.click(
-        screen.getByRole('tab', { name: 'Vytížení pracoviště' })
+        screen.getByRole('option', { name: 'Vytížení pracoviště' })
       );
 
       expect(
@@ -146,14 +146,13 @@ describe('StatisticsContainer', () => {
         mockGetPlanStatistics(),
         mockGetPlanStatistics({ onRequest }),
       ]);
-      await screen.findByRole('cell', { name: 'Novák Jan' });
+      await screen.findByText('Novák Jan');
 
-      await userEvent.type(screen.getByLabelText('Zahájení od'), '02.03.2026');
-      await userEvent.click(screen.getByLabelText('Zahájení do'));
+      await typePeriod('02.03.2026 – 09.03.2026');
 
       await waitFor(() =>
         expect(onRequest).toHaveBeenCalledWith({
-          query: { od: '2026-03-02', typ: 'Fyzici' },
+          query: { od: '2026-03-02', doDate: '2026-03-09', typ: 'Fyzici' },
           body: undefined,
         })
       );
@@ -165,17 +164,16 @@ describe('StatisticsContainer', () => {
         mockGetPlanStatistics({ maxUsageCount: 2 }),
         mockGetStatistics({ onRequest }),
       ]);
-      await screen.findByRole('cell', { name: 'Novák Jan' });
-      await userEvent.type(screen.getByLabelText('Zahájení od'), '02.03.2026');
-      await userEvent.click(screen.getByLabelText('Zahájení do'));
+      await screen.findByText('Novák Jan');
+      await typePeriod('02.03.2026 – 09.03.2026');
 
       await userEvent.click(
-        screen.getByRole('tab', { name: 'Vytížení pracoviště' })
+        screen.getByRole('option', { name: 'Vytížení pracoviště' })
       );
 
-      await screen.findByRole('table', { name: 'Přístroje (dle kurzů)' });
+      await screen.findByRole('grid', { name: 'Přístroje (dle kurzů)' });
       expect(onRequest).toHaveBeenCalledWith({
-        query: { zahajeniOd: '2026-03-02' },
+        query: { zahajeniOd: '2026-03-02', zahajeniDo: '2026-03-09' },
         body: undefined,
       });
     });
@@ -186,9 +184,8 @@ describe('StatisticsContainer', () => {
         mockGetPlanStatistics({ maxUsageCount: 2 }),
         mockGetPlanStatistics({ onRequest }),
       ]);
-      await screen.findByRole('cell', { name: 'Novák Jan' });
-      await userEvent.type(screen.getByLabelText('Zahájení od'), '02.03.2026');
-      await userEvent.click(screen.getByLabelText('Zahájení do'));
+      await screen.findByText('Novák Jan');
+      await typePeriod('02.03.2026 – 09.03.2026');
 
       await userEvent.click(
         await screen.findByRole('button', { name: 'Zrušit filtr' })
@@ -200,7 +197,7 @@ describe('StatisticsContainer', () => {
           body: undefined,
         })
       );
-      expect(screen.getByLabelText('Zahájení od')).toHaveValue('');
+      expect(screen.getByLabelText('Zahájení (od – do)')).toHaveValue('');
       expect(
         screen.queryByRole('button', { name: 'Zrušit filtr' })
       ).not.toBeInTheDocument();
@@ -210,4 +207,9 @@ describe('StatisticsContainer', () => {
 
 function renderStatistics(mocks: Array<HttpHandler>): void {
   renderWithProviders(<StatisticsContainer />, { mocks });
+}
+
+async function typePeriod(period: string): Promise<void> {
+  await userEvent.type(screen.getByLabelText('Zahájení (od – do)'), period);
+  await userEvent.tab();
 }

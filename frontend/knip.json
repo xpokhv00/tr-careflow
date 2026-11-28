@@ -1,7 +1,4 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreDependencies": [
-    "@ui5/webcomponents-react-base",
-    "@ui5/webcomponents-react-charts"
-  ]
+  "ignoreDependencies": []
 }

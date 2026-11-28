@@ -4,6 +4,8 @@ import { screen, within } from './screen';
 
 const SELECTION_CELL_SELECTOR = '[data-selection-cell="true"]';
 const SELECTION_COLUMN_NAME = 'Sloupec výběru';
+const NAVIGATED_CELL_SELECTOR =
+  '[data-component-name="AnalyticalTableNavigatedCell"]';
 
 type SortDirection = 'Vzestupné třídění' | 'Sestupné třídění';
 
@@ -44,6 +46,10 @@ export function getCellTexts(row: HTMLElement): Array<string> {
     .getAllByRole('gridcell')
     .filter((cell) => !cell.matches(SELECTION_CELL_SELECTOR))
     .map(getText);
+}
+
+export function isNavigatedRow(row: HTMLElement): boolean {
+  return row.querySelector(NAVIGATED_CELL_SELECTOR) !== null;
 }
 
 export async function toggleRowSelection(row: HTMLElement): Promise<void> {

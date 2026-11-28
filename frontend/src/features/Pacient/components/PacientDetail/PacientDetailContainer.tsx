@@ -1,4 +1,3 @@
-import { SkeletonText } from '@carbon/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useKurzList } from '../../../../api/kurz';
@@ -6,13 +5,14 @@ import { usePacientDetail } from '../../../../api/pacient';
 import { usePacientEditLock } from '../../../../api/pacientEditLock';
 import { usePacientTranslation } from '../../../../i18n/hooks';
 import { getSerieDetailPath } from '../../../../routes';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
+import { SerieDetailFrame } from '../../../Serie/components/SerieDetail/SerieDetailFrame';
 import { getNextSerieName } from '../../../Serie/utils/suggestedNames';
 import { PacientSerieCreateModalContainer } from '../PacientSerieCreateModal/PacientSerieCreateModalContainer';
 import { PacientDetail } from './PacientDetail';
-import styles from './PacientDetail.module.scss';
+import styles from './PacientDetail.module.css';
 
-const SKELETON_LINE_COUNT = 6;
 const NO_SERIE_ID = 0;
 
 type NewSerieDraft = {
@@ -39,18 +39,19 @@ export const PacientDetailContainer: React.FC<PacientDetailContainerProps> = ({
 
   if (pacientDetail.isLoading) {
     return (
-      <div className={styles.detail} aria-label={t('Loading')}>
-        <SkeletonText heading />
-        <SkeletonText paragraph lineCount={SKELETON_LINE_COUNT} />
-      </div>
+      <SerieDetailFrame onClose={onClose}>
+        <LoadingIndicator />
+      </SerieDetailFrame>
     );
   }
 
   if (!pacient) {
     return (
-      <div className={styles.detail}>
-        <ErrorNotification title={t('PacientNotFound')} />
-      </div>
+      <SerieDetailFrame onClose={onClose}>
+        <div className={styles.message}>
+          <ErrorNotification title={t('PacientNotFound')} />
+        </div>
+      </SerieDetailFrame>
     );
   }
 

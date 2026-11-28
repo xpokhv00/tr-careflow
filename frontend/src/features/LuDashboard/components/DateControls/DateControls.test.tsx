@@ -1,14 +1,15 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { clearInput } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { DateControls } from './DateControls';
 
 describe('DateControls', () => {
-  it('should show the selected day between the steps to the neighbouring days', () => {
+  it('should show the selected day between the steps to the neighbouring days', async () => {
     renderDateControls('2026-11-10');
 
-    const controls = screen.getByRole('group', { name: 'Výběr data' });
+    const controls = await screen.findByRole('group', { name: 'Výběr data' });
     expect(within(controls).getByLabelText('Datum přehledu')).toHaveValue(
       '10.11.2026'
     );
@@ -27,7 +28,7 @@ describe('DateControls', () => {
     const onChange = vi.fn();
     renderDateControls('2026-11-10', onChange);
 
-    await userEvent.click(screen.getByRole('button', { name }));
+    await userEvent.click(await screen.findByRole('button', { name }));
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(expected);
   });
@@ -37,10 +38,10 @@ describe('DateControls', () => {
     ['9999-12-28', 'Následující den'],
   ])(
     'should not offer a day the API rejects: on %s "%s" is disabled',
-    (date, name) => {
+    async (date, name) => {
       renderDateControls(date);
 
-      expect(screen.getByRole('button', { name })).toBeDisabled();
+      expect(await screen.findByRole('button', { name })).toBeDisabled();
     }
   );
 
@@ -49,7 +50,7 @@ describe('DateControls', () => {
       const onChange = vi.fn();
       renderDateControls('2026-11-10', onChange);
 
-      await userEvent.clear(screen.getByLabelText('Datum přehledu'));
+      await clearInput(await screen.findByLabelText('Datum přehledu'));
       await userEvent.type(
         screen.getByLabelText('Datum přehledu'),
         '13.11.2026'
@@ -65,8 +66,8 @@ describe('DateControls', () => {
       const onChange = vi.fn();
       renderDateControls('2026-11-10', onChange);
 
-      await userEvent.clear(screen.getByLabelText('Datum přehledu'));
-      await userEvent.click(document.body);
+      await clearInput(await screen.findByLabelText('Datum přehledu'));
+      await userEvent.tab();
 
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -77,7 +78,7 @@ describe('DateControls', () => {
       const onChange = vi.fn();
       renderDateControls('2026-11-10', onChange);
 
-      await userEvent.clear(screen.getByLabelText('Datum přehledu'));
+      await clearInput(await screen.findByLabelText('Datum přehledu'));
       await userEvent.type(
         screen.getByLabelText('Datum přehledu'),
         '31.12.9999'

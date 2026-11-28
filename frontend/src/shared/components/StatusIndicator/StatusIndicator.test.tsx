@@ -21,6 +21,17 @@ describe('StatusIndicator', () => {
     }
   );
 
+  it('should keep the colour and the announcement of a status whose icon is hidden', async () => {
+    renderWithProviders(
+      <StatusIndicator kind="failed" label="Nezakresleno" hideIcon />
+    );
+
+    expect(await screen.findByRole('group')).toHaveTextContent(
+      'Status objektuNezakreslenoChyba'
+    );
+    expect(document.querySelector('ui5-icon')).not.toBeInTheDocument();
+  });
+
   it('should show a neutral status as a plain label without an icon', async () => {
     renderWithProviders(<StatusIndicator kind="neutral" label="Zamítnuto" />);
 

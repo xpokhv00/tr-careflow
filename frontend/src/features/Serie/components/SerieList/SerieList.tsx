@@ -1,19 +1,19 @@
-import { DataTableSkeleton, Stack } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import type { Uzivatel } from '../../../../api/codebooks';
 import type { SerieExportFormat } from '../../../../api/exports';
 import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { SerieListItem } from '../../../../api/serie';
 import type { PagedResult } from '../../../../api/types';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
-import { TablePagination } from '../../../../shared/carbon/TablePagination/TablePagination';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
+import { TablePagination } from '../../../../shared/components/TablePagination/TablePagination';
+import { SPACE } from '../../../../shared/utils/space';
 import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import type { SerieFilterValues, SeriePaging } from '../../utils/serieFilters';
 import { SerieFilters } from './SerieFilters';
-import styles from './SerieList.module.scss';
+import styles from './SerieList.module.css';
 import { SerieTable } from './SerieTable';
-
-const SKELETON_COLUMN_COUNT = 8;
 
 type SerieListProps = {
   filters: SerieFilterValues;
@@ -55,49 +55,55 @@ export const SerieList: React.FC<SerieListProps> = ({
   onToggleStatus,
 }) => {
   const { t } = useSerieTranslation();
+  const hasNotification =
+    lockFailure !== undefined || hasLoadError || hasExportError;
 
   return (
-    <Stack gap={5} className={styles.list}>
+    <div className={styles.list}>
       <SerieFilters
         values={filters}
         fyzici={fyzici}
         onChange={onFiltersChange}
         onClear={onFiltersClear}
       />
-      {lockFailure && <PacientEditLockNotification failure={lockFailure} />}
-      {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
-      {hasExportError && <ErrorNotification title={t('ExportFailed')} />}
-      {!result && !hasLoadError && (
-        <DataTableSkeleton
-          aria-label={t('Loading')}
-          columnCount={SKELETON_COLUMN_COUNT}
-          showHeader={false}
-          showToolbar={false}
-        />
-      )}
-      {result && (
-        <>
-          <SerieTable
-            series={result.items}
-            totalCount={result.totalCount}
-            selectedSerieId={selectedSerieId}
-            today={today}
-            search={filters.search}
-            isExporting={isExporting}
-            onSearchChange={(search) => onFiltersChange({ ...filters, search })}
-            onExport={onExport}
-            onCreate={onCreate}
-            onOpen={onOpen}
-            onToggleStatus={onToggleStatus}
-          />
-          <TablePagination
-            page={paging.page}
-            pageSize={paging.pageSize}
-            totalItems={result.totalCount}
-            onChange={onPagingChange}
-          />
-        </>
-      )}
-    </Stack>
+      <div className={styles.content}>
+        {hasNotification && (
+          <FlexBox
+            className={styles.notifications}
+            direction="Column"
+            gap={SPACE.tiny}
+          >
+            {lockFailure && (
+              <PacientEditLockNotification failure={lockFailure} />
+            )}
+            {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
+            {hasExportError && <ErrorNotification title={t('ExportFailed')} />}
+          </FlexBox>
+        )}
+        {!result && !hasLoadError && <LoadingIndicator />}
+        {result && (
+          <>
+            <SerieTable
+              series={result.items}
+              totalCount={result.totalCount}
+              selectedSerieId={selectedSerieId}
+              today={today}
+              pageSize={paging.pageSize}
+              isExporting={isExporting}
+              onExport={onExport}
+              onCreate={onCreate}
+              onOpen={onOpen}
+              onToggleStatus={onToggleStatus}
+            />
+            <TablePagination
+              page={paging.page}
+              pageSize={paging.pageSize}
+              totalItems={result.totalCount}
+              onChange={onPagingChange}
+            />
+          </>
+        )}
+      </div>
+    </div>
   );
 };

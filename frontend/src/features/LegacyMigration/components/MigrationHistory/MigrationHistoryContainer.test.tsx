@@ -1,4 +1,3 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -7,6 +6,12 @@ import {
   mockLegacyMigrationRun,
 } from '../../../../test/mocks/legacyMigration';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getCellTexts,
+  getTableRows,
+  getText,
+} from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { mockRunWithIssues } from '../../test/mocks/migrationRuns';
 import { MigrationHistoryContainer } from './MigrationHistoryContainer';
 
@@ -27,12 +32,11 @@ describe('MigrationHistoryContainer', () => {
       }),
     ]);
 
-    expect(await screen.findByText('fyzik1')).toBeVisible();
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
     expect(
-      screen
-        .getAllByRole('row')
-        .slice(1)
-        .map((row) => within(row).getAllByRole('cell')[1]?.textContent)
+      getTableRows(
+        await screen.findByRole('grid', { name: 'Historie migrací' })
+      ).map((row) => getCellTexts(row)[1])
     ).toEqual(['fyzik1', 'SYSTEM']);
   });
 
@@ -63,17 +67,30 @@ describe('MigrationHistoryContainer', () => {
         })
       );
 
-      const dialog = screen.getByRole('dialog');
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Migrace z 15.01.2026 11:30',
+      });
+      const summary = within(dialog).getByRole('form', {
+        name: 'Údaje o migraci',
+      });
+      expect(within(summary).getAllByRole('term').map(getText)).toEqual([
+        'Spuštěno',
+        'Dokončeno',
+        'Spustil',
+        'Zdroj',
+        'Formát',
+        'Soubory',
+      ]);
+      expect(within(summary).getAllByRole('definition').map(getText)).toEqual([
+        '15.01.2026 11:30',
+        '15.01.2026 11:31',
+        'fyzik1',
+        'Nahrání souborů',
+        'Databáze Access',
+        'radioterapie.accdb',
+      ]);
       expect(
-        within(dialog).getByRole('heading', {
-          name: 'Migrace z 15.01.2026 11:30',
-        })
-      ).toBeVisible();
-      expect(
-        within(dialog).getByRole('table', { name: 'Údaje o migraci' })
-      ).toHaveTextContent('Dokončeno15.01.2026 11:31');
-      expect(
-        within(dialog).getByRole('table', { name: 'Převedené záznamy' })
+        await within(dialog).findByRole('grid', { name: 'Převedené záznamy' })
       ).toBeVisible();
       expect(within(dialog).getByText('Rozdílné jméno pacienta')).toBeVisible();
     });
@@ -85,8 +102,26 @@ describe('MigrationHistoryContainer', () => {
           name: 'Zobrazit výsledek migrace z 15.01.2026 11:30',
         })
       );
+      await screen.findByRole('dialog', { name: 'Migrace z 15.01.2026 11:30' });
 
       await userEvent.click(screen.getByRole('button', { name: 'Zavřít' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('grid', { name: 'Historie migrací' })
+      ).toBeVisible();
+    });
+
+    it('should return to the history when the user presses Escape', async () => {
+      renderHistory([mockGetLegacyMigrationRuns()]);
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: 'Zobrazit výsledek migrace z 15.01.2026 11:30',
+        })
+      );
+      await screen.findByRole('dialog', { name: 'Migrace z 15.01.2026 11:30' });
+
+      await userEvent.keyboard('{Escape}');
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });

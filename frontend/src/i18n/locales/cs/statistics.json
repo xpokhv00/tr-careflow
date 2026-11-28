@@ -22,7 +22,6 @@
   "StatTotal": "Celkem: {{total}}",
   "StatColumnName": "Název",
   "StatColumnCount": "Počet",
-  "StatChartGroup": "Přehled",
   "StatNoData": "Žádná data",
   "StatShowAll": "Zobrazit vše ({{count}})",
   "StatShowLess": "Zobrazit méně"

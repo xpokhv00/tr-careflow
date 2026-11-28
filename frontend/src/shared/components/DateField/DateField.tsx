@@ -9,6 +9,7 @@ type DateFieldProps = {
   labelText: string;
   value: string | undefined;
   onChange: (value: string | undefined) => void;
+  hideLabel?: boolean;
   disabled?: boolean;
 };
 
@@ -17,15 +18,17 @@ export const DateField: React.FC<DateFieldProps> = ({
   labelText,
   value,
   onChange,
+  hideLabel,
   disabled,
 }) => {
   const { t } = useCommonTranslation();
 
   return (
     <FlexBox direction="Column">
-      <Label for={id}>{labelText}</Label>
+      {!hideLabel && <Label for={id}>{labelText}</Label>}
       <DatePicker
         id={id}
+        accessibleName={hideLabel ? labelText : undefined}
         value={value ?? ''}
         valueFormat={ISO_DATE_FORMAT}
         displayFormat={DISPLAY_DATE_FORMAT}

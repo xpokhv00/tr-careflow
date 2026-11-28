@@ -1,7 +1,13 @@
-import { InlineNotification, Modal, Stack, TextInput } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Input } from '@ui5/webcomponents-react/Input';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 import { useState } from 'react';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { FormDialog } from '../../../../shared/components/FormDialog/FormDialog';
+
+const NAME_ID = 'kurz-create-name';
 
 type KurzCreateModalProps = {
   serieName: string;
@@ -25,45 +31,39 @@ export const KurzCreateModal: React.FC<KurzCreateModalProps> = ({
   const trimmedName = name.trim();
 
   return (
-    <Modal
-      open
-      size="sm"
-      modalLabel={serieName}
-      modalHeading={t('NewKurz')}
-      primaryButtonText={t('Save')}
-      primaryButtonDisabled={trimmedName === ''}
-      secondaryButtonText={t('Cancel')}
-      closeButtonLabel={t('Close')}
-      loadingStatus={isSaving ? 'active' : 'inactive'}
-      loadingDescription={t('Saving')}
-      onRequestSubmit={() => trimmedName !== '' && onSubmit(trimmedName)}
-      onRequestClose={onClose}
+    <FormDialog
+      title={t('NewKurz')}
+      subtitle={serieName}
+      submitText={t('Save')}
+      size="small"
+      isSubmitDisabled={trimmedName === ''}
+      isSubmitting={isSaving}
+      onSubmit={() => onSubmit(trimmedName)}
+      onClose={onClose}
     >
-      <Stack gap={6}>
-        <TextInput
-          id="kurz-create-name"
-          labelText={t('FieldKurzName')}
+      <FlexBox direction="Column">
+        <Label for={NAME_ID} required>
+          {t('FieldKurzName')}
+        </Label>
+        <Input
+          id={NAME_ID}
           value={name}
-          onChange={(event) => setName(event.target.value)}
-          data-modal-primary-focus
+          onInput={(event) => setName(event.target.value)}
         />
-        {suggestedName === undefined && (
-          <InlineNotification
-            kind="info"
-            role="status"
-            lowContrast
-            hideCloseButton
-            title={t('NameSuggestionFailed')}
-            statusIconDescription={t('InformationIconDescription')}
-          />
-        )}
-        {errorMessages && (
-          <ErrorNotification
-            title={t('KurzCreateFailed')}
-            messages={errorMessages}
-          />
-        )}
-      </Stack>
-    </Modal>
+      </FlexBox>
+      {suggestedName === undefined && (
+        <div role="status">
+          <MessageStrip design="Information" hideCloseButton>
+            {t('NameSuggestionFailed')}
+          </MessageStrip>
+        </div>
+      )}
+      {errorMessages && (
+        <ErrorNotification
+          title={t('KurzCreateFailed')}
+          messages={errorMessages}
+        />
+      )}
+    </FormDialog>
   );
 };

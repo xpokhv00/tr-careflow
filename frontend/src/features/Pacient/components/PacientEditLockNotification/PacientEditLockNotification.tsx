@@ -1,4 +1,4 @@
-import { InlineNotification } from '@carbon/react';
+import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import { usePacientTranslation } from '../../../../i18n/hooks';
 
@@ -25,13 +25,10 @@ export const PacientEditLockNotification: React.FC<
   };
 
   return (
-    <InlineNotification
-      kind="warning"
-      role="alert"
-      lowContrast
-      hideCloseButton
-      title={localizeFailure()}
-      statusIconDescription={t('WarningIconDescription')}
-    />
+    <div role="alert">
+      <MessageStrip design="Critical" hideCloseButton>
+        {localizeFailure()}
+      </MessageStrip>
+    </div>
   );
 };

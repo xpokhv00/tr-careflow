@@ -1,15 +1,16 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { SerieDetail } from '../../../../api/serie';
 import { mockSerieDetail } from '../../../../test/mocks/serie';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { clearInput } from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { SerieEditModal } from './SerieEditModal';
 
 type ModalOverrides = Partial<React.ComponentProps<typeof SerieEditModal>>;
 
 describe('SerieEditModal', () => {
-  it('should prefill the form with the name, the CT simulation and the note of the series', () => {
+  it('should prefill the form with the name, the CT simulation and the note of the series', async () => {
     renderModal(
       mockSerieDetail({
         name: 'C1',
@@ -19,7 +20,7 @@ describe('SerieEditModal', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Upravit sérii' })
+      await screen.findByRole('heading', { name: 'Upravit sérii' })
     ).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Název' })).toHaveValue('C1');
     expect(screen.getByLabelText('CT Sim datum')).toHaveValue('02.03.2026');
@@ -28,12 +29,15 @@ describe('SerieEditModal', () => {
     );
   });
 
-  it('should not offer to change the workflow stages, which are recorded by their own actions', () => {
+  it('should not offer to change the workflow stages, which are recorded by their own actions', async () => {
     renderModal(mockSerieDetail());
+    await screen.findByRole('dialog', { name: 'Upravit sérii' });
 
     expect(
-      screen.getAllByRole('textbox').map((field) => field.getAttribute('id'))
-    ).toEqual(['serie-edit-name', 'serie-edit-ct-sim', 'serie-edit-note']);
+      screen
+        .getAllByRole('textbox')
+        .map((field) => field.getAttribute('aria-label'))
+    ).toEqual(['Název', 'CT Sim datum', 'Poznámka']);
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
@@ -44,7 +48,10 @@ describe('SerieEditModal', () => {
         onSubmit,
       });
 
-      await userEvent.type(screen.getByRole('textbox', { name: 'Název' }), 'b');
+      await userEvent.type(
+        await screen.findByRole('textbox', { name: 'Název' }),
+        'b'
+      );
       await userEvent.type(
         screen.getByRole('textbox', { name: 'Poznámka' }),
         'Boost'
@@ -66,7 +73,7 @@ describe('SerieEditModal', () => {
     it('should not allow saving', async () => {
       renderModal(mockSerieDetail({ name: 'C1' }));
 
-      await userEvent.clear(screen.getByRole('textbox', { name: 'Název' }));
+      await clearInput(await screen.findByRole('textbox', { name: 'Název' }));
 
       expect(screen.getByRole('button', { name: 'Uložit' })).toBeDisabled();
     });
@@ -76,23 +83,25 @@ describe('SerieEditModal', () => {
     const onClose = vi.fn();
     renderModal(mockSerieDetail(), { onClose });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Zrušit' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Zrušit' }));
 
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('should show progress while the series is being saved', () => {
+  it('should show progress while the series is being saved', async () => {
     renderModal(mockSerieDetail(), { isSaving: true });
 
-    expect(screen.getByText('Ukládání…')).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: 'Ukládání…' })
+    ).toBeDisabled();
   });
 
-  it('should explain why saving failed', () => {
+  it('should explain why saving failed', async () => {
     renderModal(mockSerieDetail(), {
       errorMessages: ['Název je povinný'],
     });
 
-    expect(screen.getByText('Uložení se nezdařilo')).toBeVisible();
+    expect(await screen.findByText('Uložení se nezdařilo')).toBeVisible();
     expect(screen.getByText('Název je povinný')).toBeVisible();
   });
 });

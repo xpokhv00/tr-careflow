@@ -1,15 +1,30 @@
-import { Heading, Section, Stack } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { ObjectPage } from '@ui5/webcomponents-react/ObjectPage';
+import { ObjectPageSection } from '@ui5/webcomponents-react/ObjectPageSection';
+import { ObjectPageTitle } from '@ui5/webcomponents-react/ObjectPageTitle';
+import { Text } from '@ui5/webcomponents-react/Text';
+import { Title } from '@ui5/webcomponents-react/Title';
 import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { SerieDetail as SerieDetailData } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { SPACE } from '../../../../shared/utils/space';
 import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import { SerieAudit } from './SerieAudit';
-import styles from './SerieDetail.module.scss';
-import { SerieDetailHeader } from './SerieDetailHeader';
+import styles from './SerieDetail.module.css';
+import { SerieDetailActions } from './SerieDetailActions';
+import { SerieDetailBreadcrumbs } from './SerieDetailBreadcrumbs';
+import { SerieDetailFrame } from './SerieDetailFrame';
 import { SerieOverview } from './SerieOverview';
 
-const DETAIL_HEADING_LEVEL = 3;
+const SECTION_ID = {
+  workflow: 'serie-workflow',
+  basicInfo: 'serie-basic-info',
+  note: 'serie-note',
+  kurzy: 'serie-kurzy',
+  audit: 'serie-audit',
+} as const;
 
 type SerieDetailProps = {
   serie: SerieDetailData;
@@ -22,10 +37,6 @@ type SerieDetailProps = {
   onEdit: () => void;
   onToggleStatus: () => void;
 };
-
-type DetailSectionProps = React.PropsWithChildren<{
-  title: string;
-}>;
 
 export const SerieDetail: React.FC<SerieDetailProps> = ({
   serie,
@@ -41,44 +52,58 @@ export const SerieDetail: React.FC<SerieDetailProps> = ({
   const { t } = useSerieTranslation();
 
   return (
-    <Section
-      as="article"
-      level={DETAIL_HEADING_LEVEL}
-      className={styles.detail}
-    >
-      <Stack gap={8}>
-        <Stack gap={5}>
-          <SerieDetailHeader
-            serie={serie}
-            isEditDisabled={isEditDisabled}
-            onClose={onClose}
-            onEdit={onEdit}
-            onToggleStatus={onToggleStatus}
+    <SerieDetailFrame onClose={onClose}>
+      <ObjectPage
+        titleArea={
+          <ObjectPageTitle
+            breadcrumbs={<SerieDetailBreadcrumbs serieName={serie.name} />}
+            header={
+              <Title level="H2" size="H4">
+                {serie.name}
+              </Title>
+            }
+            subHeader={<Label>{serie.pacientFullName}</Label>}
+            actionsBar={
+              <SerieDetailActions
+                serie={serie}
+                isEditDisabled={isEditDisabled}
+                onEdit={onEdit}
+                onToggleStatus={onToggleStatus}
+              />
+            }
           />
-          {lockFailure && <PacientEditLockNotification failure={lockFailure} />}
-          {hasRefreshError && <ErrorNotification title={t('LoadingFailed')} />}
-        </Stack>
-        <DetailSection title={t('SectionWorkflow')}>{workflow}</DetailSection>
-        <DetailSection title={t('SectionBasicInfo')}>
+        }
+      >
+        <ObjectPageSection
+          id={SECTION_ID.workflow}
+          titleText={t('SectionWorkflow')}
+        >
+          <FlexBox direction="Column" gap={SPACE.tiny}>
+            {lockFailure && (
+              <PacientEditLockNotification failure={lockFailure} />
+            )}
+            {hasRefreshError && (
+              <ErrorNotification title={t('LoadingFailed')} />
+            )}
+            {workflow}
+          </FlexBox>
+        </ObjectPageSection>
+        <ObjectPageSection
+          id={SECTION_ID.basicInfo}
+          titleText={t('SectionBasicInfo')}
+        >
           <SerieOverview serie={serie} />
-        </DetailSection>
-        <DetailSection title={t('SectionNote')}>
-          <p className={styles.note}>{serie.note ?? t('NoValue')}</p>
-        </DetailSection>
-        <DetailSection title={t('SectionKurzy')}>{kurzy}</DetailSection>
-        <DetailSection title={t('SectionAudit')}>
+        </ObjectPageSection>
+        <ObjectPageSection id={SECTION_ID.note} titleText={t('SectionNote')}>
+          <Text className={styles.note}>{serie.note ?? t('NoValue')}</Text>
+        </ObjectPageSection>
+        <ObjectPageSection id={SECTION_ID.kurzy} titleText={t('SectionKurzy')}>
+          {kurzy}
+        </ObjectPageSection>
+        <ObjectPageSection id={SECTION_ID.audit} titleText={t('SectionAudit')}>
           <SerieAudit serie={serie} />
-        </DetailSection>
-      </Stack>
-    </Section>
+        </ObjectPageSection>
+      </ObjectPage>
+    </SerieDetailFrame>
   );
 };
-
-const DetailSection: React.FC<DetailSectionProps> = ({ title, children }) => (
-  <Section as="section">
-    <Stack gap={5}>
-      <Heading>{title}</Heading>
-      {children}
-    </Stack>
-  </Section>
-);

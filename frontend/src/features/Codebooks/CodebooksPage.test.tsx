@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import {
@@ -12,27 +11,31 @@ import {
   mockUzivatel,
 } from '../../test/mocks/codebooks';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { getText } from '../../test/ui5/interactions';
+import { screen, within } from '../../test/ui5/screen';
 import { CodebooksPage } from './CodebooksPage';
 
 describe('CodebooksPage', () => {
-  it('should show the title, a tab for every codebook and the accelerators first', async () => {
+  it('should show the title, a choice for every codebook and the accelerators first', async () => {
     renderWithProviders(<CodebooksPage />, {
       mocks: [
         mockGetUrychlovace({ result: [mockUrychlovac({ name: 'LU1' })] }),
       ],
     });
 
-    expect(screen.getByRole('heading', { name: 'Číselníky' })).toBeVisible();
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+    expect(
+      await screen.findByRole('heading', { name: 'Číselníky', level: 1 })
+    ).toBeVisible();
+    const codebooks = screen.getByRole('listbox', { name: 'Typ číselníku' });
+    expect(within(codebooks).getAllByRole('option').map(getText)).toEqual([
       'Urychlovače',
       'Techniky',
       'Lokality',
       'Uživatelé',
     ]);
-    expect(screen.getByRole('tab', { name: 'Urychlovače' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    expect(
+      within(codebooks).getByRole('option', { name: 'Urychlovače' })
+    ).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText('LU1')).toBeVisible();
   });
 
@@ -45,9 +48,15 @@ describe('CodebooksPage', () => {
         ],
       });
 
-      await userEvent.click(screen.getByRole('tab', { name: 'Techniky' }));
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'Techniky' })
+      );
 
       expect(await screen.findByText('VMAT')).toBeVisible();
+      expect(screen.getByRole('option', { name: 'Techniky' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
       expect(
         screen.getByRole('button', { name: 'Nová technika' })
       ).toBeVisible();
@@ -61,7 +70,9 @@ describe('CodebooksPage', () => {
         ],
       });
 
-      await userEvent.click(screen.getByRole('tab', { name: 'Lokality' }));
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'Lokality' })
+      );
 
       expect(await screen.findByText('Prostata')).toBeVisible();
       expect(
@@ -79,7 +90,9 @@ describe('CodebooksPage', () => {
         ],
       });
 
-      await userEvent.click(screen.getByRole('tab', { name: 'Uživatelé' }));
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'Uživatelé' })
+      );
 
       expect(await screen.findByText('Novák Jan')).toBeVisible();
       expect(

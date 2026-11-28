@@ -1,4 +1,3 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import {
@@ -7,6 +6,7 @@ import {
   mockStartLegacyMigration,
 } from '../../test/mocks/legacyMigration';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { screen, within } from '../../test/ui5/screen';
 import { LegacyMigrationPage } from './LegacyMigrationPage';
 
 describe('LegacyMigrationPage', () => {
@@ -16,11 +16,13 @@ describe('LegacyMigrationPage', () => {
     });
 
     expect(
-      screen.getByRole('heading', { name: 'Migrace dat ze starého systému' })
+      await screen.findByRole('heading', {
+        name: 'Migrace dat ze starého systému',
+      })
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Nová migrace' })).toBeVisible();
     expect(
-      await screen.findByRole('table', { name: 'Historie migrací' })
+      await screen.findByRole('grid', { name: 'Historie migrací' })
     ).toBeVisible();
   });
 
@@ -57,14 +59,14 @@ describe('LegacyMigrationPage', () => {
       );
 
       await userEvent.click(
-        within(screen.getByRole('dialog')).getByRole('button', {
-          name: 'Převést data',
-        })
+        within(
+          await screen.findByRole('dialog', { name: 'Převést data' })
+        ).getByRole('button', { name: 'Převést data' })
       );
 
       expect(
         await within(
-          screen.getByRole('table', { name: 'Historie migrací' })
+          await screen.findByRole('grid', { name: 'Historie migrací' })
         ).findByText('fyzik2')
       ).toBeVisible();
     });

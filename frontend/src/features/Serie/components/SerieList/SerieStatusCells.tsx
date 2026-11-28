@@ -1,9 +1,15 @@
-import { Tag } from '@carbon/react';
+import { Tag } from '@ui5/webcomponents-react/Tag';
 import type { SerieListItem, Workflow } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { StatusIndicator } from '../../../../shared/carbon/StatusIndicator/StatusIndicator';
+import { StatusIndicator } from '../../../../shared/components/StatusIndicator/StatusIndicator';
 import { formatDate } from '../../../../shared/utils/date';
 import { getOvsUrgency } from '../../utils/getOvsUrgency';
+
+const WORKFLOW_COLOR_SCHEME = {
+  finished: '8',
+  blocked: '2',
+  open: '1',
+} as const;
 
 type SerieCellProps = {
   serie: SerieListItem;
@@ -43,7 +49,7 @@ export const ZakresleniStatus: React.FC<SerieCellProps> = ({ serie }) => {
     return date;
   }
   return serie.workflow.zakresleniChybi ? (
-    <StatusIndicator kind="failed" label={t('ZakresleniMissing')} />
+    <StatusIndicator kind="failed" label={t('ZakresleniMissing')} hideIcon />
   ) : (
     t('NoValue')
   );
@@ -54,12 +60,15 @@ export const PlanovaniStatus: React.FC<SerieCellProps> = ({ serie }) => {
   const { planovatChybi, step5Planovani } = serie.workflow;
 
   if (planovatChybi) {
-    return <StatusIndicator kind="informative" label={t('KPlanovani')} />;
+    return (
+      <StatusIndicator kind="informative" label={t('KPlanovani')} hideIcon />
+    );
   }
   return step5Planovani.done ? (
     <StatusIndicator
       kind="succeeded"
       label={step5Planovani.uzivatel?.fullName ?? t('Naplanovano')}
+      hideIcon
     />
   ) : (
     t('NoValue')
@@ -71,7 +80,7 @@ export const WorkflowTag: React.FC<WorkflowTagProps> = ({ workflow }) => {
   const { completedSteps, totalSteps } = workflow;
 
   return (
-    <Tag type={getWorkflowTagType(workflow)}>
+    <Tag colorScheme={getWorkflowColorScheme(workflow)} hideStateIcon>
       {t('WorkflowStepsRatio', {
         completed: completedSteps,
         total: totalSteps,
@@ -80,14 +89,16 @@ export const WorkflowTag: React.FC<WorkflowTagProps> = ({ workflow }) => {
   );
 };
 
-function getWorkflowTagType({
+function getWorkflowColorScheme({
   completedSteps,
   totalSteps,
   zakresleniChybi,
   planovatChybi,
-}: Workflow): 'green' | 'red' | 'gray' {
+}: Workflow): string {
   if (completedSteps === totalSteps) {
-    return 'green';
+    return WORKFLOW_COLOR_SCHEME.finished;
   }
-  return zakresleniChybi || planovatChybi ? 'red' : 'gray';
+  return zakresleniChybi || planovatChybi
+    ? WORKFLOW_COLOR_SCHEME.blocked
+    : WORKFLOW_COLOR_SCHEME.open;
 }

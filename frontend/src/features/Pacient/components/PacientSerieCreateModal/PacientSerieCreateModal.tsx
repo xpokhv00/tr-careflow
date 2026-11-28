@@ -1,10 +1,17 @@
-import { InlineNotification, Modal, Stack, TextInput } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Input } from '@ui5/webcomponents-react/Input';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 import { useState } from 'react';
 import type { PacientDetail } from '../../../../api/pacient';
 import type { CreateSerieRequest } from '../../../../api/serie';
 import { usePacientTranslation } from '../../../../i18n/hooks';
-import { DateField } from '../../../../shared/carbon/DateField/DateField';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { DateField } from '../../../../shared/components/DateField/DateField';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { FormDialog } from '../../../../shared/components/FormDialog/FormDialog';
+import styles from './PacientSerieCreateModal.module.css';
+
+const NAME_ID = 'pacient-serie-create-name';
 
 type PacientSerieCreateModalProps = {
   pacient: Pick<PacientDetail, 'pacientID' | 'fullName'>;
@@ -41,51 +48,44 @@ export const PacientSerieCreateModal: React.FC<
   };
 
   return (
-    <Modal
-      open
-      size="sm"
-      modalLabel={pacient.fullName}
-      modalHeading={t('NewSerie')}
-      primaryButtonText={t('Save')}
-      primaryButtonDisabled={trimmedName === ''}
-      secondaryButtonText={t('Cancel')}
-      closeButtonLabel={t('Close')}
-      loadingStatus={isSaving ? 'active' : 'inactive'}
-      loadingDescription={t('Saving')}
-      onRequestSubmit={handleSubmit}
-      onRequestClose={onClose}
+    <FormDialog
+      title={t('NewSerie')}
+      subtitle={pacient.fullName}
+      submitText={t('Save')}
+      isSubmitDisabled={trimmedName === ''}
+      isSubmitting={isSaving}
+      onSubmit={handleSubmit}
+      onClose={onClose}
     >
-      <Stack gap={6}>
-        <TextInput
-          id="pacient-serie-create-name"
-          labelText={t('FieldSerieName')}
+      {errorMessages && (
+        <ErrorNotification title={t('SavingFailed')} messages={errorMessages} />
+      )}
+      {suggestedName === undefined && (
+        <div role="status">
+          <MessageStrip design="Information" hideCloseButton>
+            {t('NameSuggestionFailed')}
+          </MessageStrip>
+        </div>
+      )}
+      <FlexBox direction="Column">
+        <Label for={NAME_ID} required>
+          {t('FieldSerieName')}
+        </Label>
+        <Input
+          id={NAME_ID}
+          className={styles.field}
+          required
           placeholder={t('FieldSerieNamePlaceholder')}
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onInput={(event) => setName(event.target.value)}
         />
-        {suggestedName === undefined && (
-          <InlineNotification
-            kind="info"
-            role="status"
-            lowContrast
-            hideCloseButton
-            title={t('NameSuggestionFailed')}
-            statusIconDescription={t('InformationIconDescription')}
-          />
-        )}
-        <DateField
-          id="pacient-serie-create-ct-sim"
-          labelText={t('FieldCtSimDatum')}
-          value={ctSimDatum}
-          onChange={setCtSimDatum}
-        />
-        {errorMessages && (
-          <ErrorNotification
-            title={t('SavingFailed')}
-            messages={errorMessages}
-          />
-        )}
-      </Stack>
-    </Modal>
+      </FlexBox>
+      <DateField
+        id="pacient-serie-create-ct-sim"
+        labelText={t('FieldCtSimDatum')}
+        value={ctSimDatum}
+        onChange={setCtSimDatum}
+      />
+    </FormDialog>
   );
 };

@@ -1,0 +1,21 @@
+.name {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.field [ui5-select] {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.noteText {
+  max-inline-size: 12rem;
+}
+
+.archived {
+  opacity: 0.75;
+}
+
+.toggle {
+  align-self: flex-start;
+}

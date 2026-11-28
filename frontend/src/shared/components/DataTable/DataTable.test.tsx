@@ -5,6 +5,8 @@ import { renderWithProviders } from '../../../test/renderWithProviders';
 import {
   getCellTexts,
   getTableRows,
+  getText,
+  isNavigatedRow,
   sortTable,
   toggleAllRowsSelection,
   toggleRowSelection,
@@ -104,6 +106,51 @@ describe('DataTable', () => {
     expect(
       getTableRows(await screen.findByRole('grid', { name: 'Pacienti' }))
     ).toHaveLength(25);
+  });
+
+  it('should show the header above the table', async () => {
+    renderTable({ header: <h2>Pacienti (3)</h2> });
+
+    expect(
+      await screen.findByRole('heading', { name: 'Pacienti (3)' })
+    ).toBeVisible();
+    expect(screen.getByRole('grid', { name: 'Pacienti' })).toBeVisible();
+  });
+
+  it('should mark the row the user navigated to', async () => {
+    renderTable({ navigatedRowId: '2' });
+
+    const table = await screen.findByRole('grid', { name: 'Pacienti' });
+
+    expect(getTableRows(table).map(isNavigatedRow)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it('should mark every row of the record the user navigated to when it has several rows', async () => {
+    renderTable({ navigatedRowIds: ['1', '3'] });
+
+    const table = await screen.findByRole('grid', { name: 'Pacienti' });
+
+    expect(getTableRows(table).map(isNavigatedRow)).toEqual([
+      true,
+      false,
+      true,
+    ]);
+  });
+
+  it('should mark no row while the user navigated to none', async () => {
+    renderTable();
+
+    const table = await screen.findByRole('grid', { name: 'Pacienti' });
+
+    expect(getTableRows(table).map(isNavigatedRow)).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 
   describe('when the user sorts by a column', () => {
@@ -213,6 +260,98 @@ describe('DataTable', () => {
       );
 
       expect(screen.getByText('Vybráno: 1')).toBeVisible();
+    });
+  });
+
+  describe('when a column renders its own header', () => {
+    it('should show the rendered header and keep the header text as the name of the column', async () => {
+      renderTable({
+        columns: [
+          {
+            id: 'name',
+            header: 'Pacient',
+            getValue: (pacient) => pacient.name,
+            renderHeader: () => <em>Příjmení a jméno</em>,
+          },
+        ],
+      });
+      const table = await screen.findByRole('grid', { name: 'Pacienti' });
+
+      expect(
+        getText(within(table).getByRole('columnheader', { name: 'Pacient' }))
+      ).toBe('Příjmení a jméno');
+    });
+  });
+
+  describe('when a column is aligned', () => {
+    it('should align its cells and leave the other columns alone', async () => {
+      renderTable({
+        columns: [
+          {
+            id: 'name',
+            header: 'Pacient',
+            getValue: (pacient) => pacient.name,
+          },
+          {
+            id: 'born',
+            header: 'Narozen',
+            getValue: (pacient) => pacient.born,
+            align: 'end',
+          },
+        ],
+      });
+      const table = await screen.findByRole('grid', { name: 'Pacienti' });
+      const [nameCell, bornCell] = within(
+        within(table).getByRole('row', { name: /Černá Eva/ })
+      ).getAllByRole('gridcell');
+
+      expect(bornCell).toHaveStyle({ textAlign: 'end' });
+      expect(nameCell).not.toHaveStyle({ textAlign: 'end' });
+    });
+  });
+
+  describe('when a column is highlighted', () => {
+    it('should mark its header and its cells and no other column', async () => {
+      renderTable({
+        columns: [
+          {
+            id: 'name',
+            header: 'Pacient',
+            getValue: (pacient) => pacient.name,
+          },
+          {
+            id: 'born',
+            header: 'Narozen',
+            getValue: (pacient) => pacient.born,
+            isHighlighted: true,
+          },
+        ],
+      });
+      const table = await screen.findByRole('grid', { name: 'Pacienti' });
+      const [nameCell, bornCell] = within(
+        within(table).getByRole('row', { name: /Černá Eva/ })
+      ).getAllByRole('gridcell');
+
+      expect(
+        within(table).getByRole('columnheader', { name: 'Narozen' })
+      ).toHaveClass(/highlighted/);
+      expect(bornCell).toHaveClass(/highlighted/);
+      expect(
+        within(table).getByRole('columnheader', { name: 'Pacient' })
+      ).not.toHaveClass(/highlighted/);
+      expect(nameCell).not.toHaveClass(/highlighted/);
+    });
+  });
+
+  describe('when the table is compact', () => {
+    it('should make its rows lower', async () => {
+      renderTable({ isCompact: true });
+
+      const table = await screen.findByRole('grid', { name: 'Pacienti' });
+
+      expect(within(table).getAllByRole('gridcell')[0]).toHaveStyle({
+        height: '32px',
+      });
     });
   });
 

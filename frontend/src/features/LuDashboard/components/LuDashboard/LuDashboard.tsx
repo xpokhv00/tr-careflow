@@ -1,12 +1,13 @@
-import { Button, DataTableSkeleton, SkeletonText, Stack } from '@carbon/react';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import type { LuDashboard as LuDashboardData } from '../../../../api/luDashboard';
 import { useLuDashboardTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
+import { PageLayout } from '../../../../shared/components/PageLayout/PageLayout';
+import { SPACE } from '../../../../shared/utils/space';
 import { DateControls } from '../DateControls/DateControls';
 import { LuDashboardDetail } from './LuDashboardDetail';
-
-const SKELETON_COLUMN_COUNT = 6;
-const SKELETON_ROW_COUNT = 5;
 
 type LuDashboardProps = {
   date: string;
@@ -26,49 +27,37 @@ export const LuDashboard: React.FC<LuDashboardProps> = ({
   isReloading,
   onDateChange,
   onReload,
-}) => (
-  <Stack gap={6}>
-    <DateControls date={date} onChange={onDateChange} />
-    {hasLoadError && (
-      <LoadError isReloading={isReloading} onReload={onReload} />
-    )}
-    {!dashboard && !hasLoadError && <LoadingSkeleton />}
-    {dashboard && <LuDashboardDetail dashboard={dashboard} />}
-  </Stack>
-);
+}) => {
+  const { t } = useLuDashboardTranslation();
+
+  return (
+    <PageLayout
+      title={t('LuDashboardTitle')}
+      actions={<DateControls date={date} onChange={onDateChange} />}
+      isPadded
+    >
+      <FlexBox direction="Column" gap={SPACE.small}>
+        {hasLoadError && (
+          <LoadError isReloading={isReloading} onReload={onReload} />
+        )}
+        {!dashboard && !hasLoadError && (
+          <LoadingIndicator label={t('DashboardLoading')} />
+        )}
+        {dashboard && <LuDashboardDetail dashboard={dashboard} />}
+      </FlexBox>
+    </PageLayout>
+  );
+};
 
 const LoadError: React.FC<LoadErrorProps> = ({ isReloading, onReload }) => {
   const { t } = useLuDashboardTranslation();
 
   return (
-    <Stack gap={4}>
+    <FlexBox alignItems="Center" wrap="Wrap" gap={SPACE.tiny}>
       <ErrorNotification title={t('DashboardLoadingFailed')} />
-      <div>
-        <Button
-          kind="tertiary"
-          size="sm"
-          disabled={isReloading}
-          onClick={onReload}
-        >
-          {t('Retry')}
-        </Button>
-      </div>
-    </Stack>
-  );
-};
-
-const LoadingSkeleton: React.FC = () => {
-  const { t } = useLuDashboardTranslation();
-
-  return (
-    <div aria-label={t('DashboardLoading')}>
-      <SkeletonText heading />
-      <DataTableSkeleton
-        columnCount={SKELETON_COLUMN_COUNT}
-        rowCount={SKELETON_ROW_COUNT}
-        showHeader={false}
-        showToolbar={false}
-      />
-    </div>
+      <Button disabled={isReloading} onClick={onReload}>
+        {t('Retry')}
+      </Button>
+    </FlexBox>
   );
 };

@@ -1,0 +1,15 @@
+/* DynamicPage leaves its content no room at the sides while it is narrower
+   than the M breakpoint of UI5, and none under the content at any width. */
+.page {
+  container-type: inline-size;
+}
+
+.content {
+  padding-block-end: var(--sapContent_Space_S);
+}
+
+@container (max-width: 599px) {
+  .content {
+    padding-inline: var(--sapContent_Space_S);
+  }
+}

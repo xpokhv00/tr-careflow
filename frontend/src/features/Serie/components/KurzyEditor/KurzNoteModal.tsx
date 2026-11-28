@@ -1,8 +1,11 @@
-import { Modal, Stack, TextArea } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { TextArea } from '@ui5/webcomponents-react/TextArea';
 import { useState } from 'react';
 import type { Kurz } from '../../../../api/kurz';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { FormDialog } from '../../../../shared/components/FormDialog/FormDialog';
 
 const NOTE_ROWS = 8;
 
@@ -24,34 +27,30 @@ export const KurzNoteModal: React.FC<KurzNoteModalProps> = ({
   const { t } = useSerieTranslation();
   const savedNote = kurz.note ?? '';
   const [note, setNote] = useState(savedNote);
+  const noteId = `kurz-${kurz.kurzID}-note`;
 
   return (
-    <Modal
-      open
-      size="sm"
-      modalLabel={kurz.name}
-      modalHeading={t('KurzNoteTitle')}
-      primaryButtonText={t('Save')}
-      primaryButtonDisabled={note === savedNote}
-      secondaryButtonText={t('Cancel')}
-      closeButtonLabel={t('Close')}
-      loadingStatus={isSaving ? 'active' : 'inactive'}
-      loadingDescription={t('Saving')}
-      onRequestSubmit={() => onSave(note)}
-      onRequestClose={onClose}
+    <FormDialog
+      title={t('KurzNoteTitle')}
+      subtitle={kurz.name}
+      submitText={t('Save')}
+      size="large"
+      isSubmitDisabled={note === savedNote}
+      isSubmitting={isSaving}
+      onSubmit={() => onSave(note)}
+      onClose={onClose}
     >
-      <Stack gap={5}>
+      <FlexBox direction="Column">
+        <Label for={noteId}>{t('FieldNote')}</Label>
         <TextArea
-          id={`kurz-${kurz.kurzID}-note`}
-          labelText={t('FieldNote')}
+          id={noteId}
           rows={NOTE_ROWS}
-          readOnly={isSaving}
+          readonly={isSaving}
           value={note}
-          onChange={(event) => setNote(event.target.value)}
-          data-modal-primary-focus
+          onInput={(event) => setNote(event.target.value)}
         />
-        {hasError && <ErrorNotification title={t('KurzNoteSaveFailed')} />}
-      </Stack>
-    </Modal>
+      </FlexBox>
+      {hasError && <ErrorNotification title={t('KurzNoteSaveFailed')} />}
+    </FormDialog>
   );
 };

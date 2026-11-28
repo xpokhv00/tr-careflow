@@ -1,5 +1,5 @@
 import { useStatistics } from '../../../../api/statistics';
-import type { DateRange } from '../../../../shared/carbon/DateRangeField/DateRangeField';
+import type { DateRange } from '../../../../shared/components/DateRangeField/DateRangeField';
 import { toStatisticsParams } from '../../utils/statisticsFilters';
 import { WorkloadStatistics } from './WorkloadStatistics';
 

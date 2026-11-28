@@ -1,4 +1,7 @@
-import { Select, SelectItem } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { Option } from '@ui5/webcomponents-react/Option';
+import { Select } from '@ui5/webcomponents-react/Select';
 import { useSerieTranslation } from '../../../../i18n/hooks';
 import type { SerieStavFilter } from '../../utils/serieFilters';
 
@@ -21,24 +24,25 @@ export const SerieStavSelect: React.FC<SerieStavSelectProps> = ({
   ];
 
   return (
-    <Select
-      id={STAV_SELECT_ID}
-      labelText={t('FilterStav')}
-      value={value}
-      onChange={(event) =>
-        onChange(
-          options.find((option) => option.value === event.target.value)
-            ?.value ?? value
-        )
-      }
-    >
-      {options.map((option) => (
-        <SelectItem
-          key={option.value}
-          value={option.value}
-          text={option.text}
-        />
-      ))}
-    </Select>
+    <FlexBox direction="Column">
+      <Label for={STAV_SELECT_ID}>{t('FilterStav')}</Label>
+      <Select
+        id={STAV_SELECT_ID}
+        value={value}
+        onChange={({ detail }) =>
+          onChange(
+            options.find(
+              (option) => option.value === detail.selectedOption.value
+            )?.value ?? value
+          )
+        }
+      >
+        {options.map((option) => (
+          <Option key={option.value} value={option.value}>
+            {option.text}
+          </Option>
+        ))}
+      </Select>
+    </FlexBox>
   );
 };

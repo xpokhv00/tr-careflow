@@ -1,10 +1,13 @@
-import { Stack, Tag } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
+import { Tag } from '@ui5/webcomponents-react/Tag';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { SPACE } from '../../../../shared/utils/space';
 import { MigrationEntitiesTable } from './MigrationEntitiesTable';
 import { MigrationIssues } from './MigrationIssues';
-import { MigrationStatusTag } from './MigrationStatusTag';
+import { MigrationStatus } from './MigrationStatus';
 
 type MigrationReportProps = {
   run: LegacyMigrationRun;
@@ -15,11 +18,21 @@ export const MigrationReport: React.FC<MigrationReportProps> = ({ run }) => {
   const isFailed = run.status === 'Failed';
 
   return (
-    <Stack gap={6}>
-      <div role="group" aria-label={t('RunStatus')}>
-        <MigrationStatusTag status={run.status} />
-        {run.dryRun && <Tag type="outline">{t('DryRunTag')}</Tag>}
-      </div>
+    <FlexBox direction="Column" gap={SPACE.small}>
+      <FlexBox
+        alignItems="Center"
+        wrap="Wrap"
+        gap={SPACE.tiny}
+        role="group"
+        aria-label={t('RunStatus')}
+      >
+        <MigrationStatus status={run.status} />
+        {run.dryRun && (
+          <Tag design="Information" hideStateIcon>
+            {t('DryRunTag')}
+          </Tag>
+        )}
+      </FlexBox>
       {run.errorMessage && (
         <ErrorNotification
           title={t('RunFailed')}
@@ -30,7 +43,11 @@ export const MigrationReport: React.FC<MigrationReportProps> = ({ run }) => {
         <MigrationEntitiesTable entities={run.entities} />
       )}
       {run.issues.length > 0 && <MigrationIssues issues={run.issues} />}
-      {run.issues.length === 0 && !isFailed && <p>{t('NoIssues')}</p>}
-    </Stack>
+      {run.issues.length === 0 && !isFailed && (
+        <MessageStrip design="Positive" hideCloseButton>
+          {t('NoIssues')}
+        </MessageStrip>
+      )}
+    </FlexBox>
   );
 };

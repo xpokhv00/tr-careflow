@@ -1,0 +1,11 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100%;
+}
+
+.header {
+  padding: var(--sapContent_Space_Tiny) var(--sapContent_Space_S);
+  border-block-end: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
+  background: var(--sapObjectHeader_Background);
+}

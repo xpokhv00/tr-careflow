@@ -1,3 +1,4 @@
+import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 import type { LuDashboard } from '../../../../api/luDashboard';
 import { useLuDashboardTranslation } from '../../../../i18n/hooks';
 import { formatDate } from '../../../../shared/utils/date';
@@ -5,7 +6,7 @@ import { hasScheduledPatients } from '../../utils/machineLoad';
 import { KpiTiles } from '../KpiTiles/KpiTiles';
 import { MachineSchedule } from '../MachineSchedule/MachineSchedule';
 import { TreatmentProgress } from '../TreatmentProgress/TreatmentProgress';
-import styles from './LuDashboard.module.scss';
+import styles from './LuDashboardDetail.module.css';
 
 type LuDashboardDetailProps = {
   dashboard: LuDashboard;
@@ -29,12 +30,12 @@ export const LuDashboardDetail: React.FC<LuDashboardDetailProps> = ({
           />
         </div>
       ) : (
-        <p>
+        <MessageStrip design="Information" hideCloseButton>
           {t('NoTreatmentsInDays', {
             from: formatDate(dates[0]),
             to: formatDate(dates.at(-1)),
           })}
-        </p>
+        </MessageStrip>
       )}
     </>
   );

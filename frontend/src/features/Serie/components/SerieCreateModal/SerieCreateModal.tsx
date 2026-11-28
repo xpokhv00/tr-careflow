@@ -1,21 +1,21 @@
-import {
-  Button,
-  ComboBox,
-  InlineNotification,
-  Modal,
-  Stack,
-  TextInput,
-} from '@carbon/react';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Input } from '@ui5/webcomponents-react/Input';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { MessageStrip } from '@ui5/webcomponents-react/MessageStrip';
 import { useState } from 'react';
 import type { Pacient } from '../../../../api/pacient';
 import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { CreateSerieRequest } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { DateField } from '../../../../shared/carbon/DateField/DateField';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
-import { translateListBox } from '../../../../shared/utils/carbonTranslations';
-import { matchesSearch } from '../../../../shared/utils/matchesSearch';
+import { DateField } from '../../../../shared/components/DateField/DateField';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { FormDialog } from '../../../../shared/components/FormDialog/FormDialog';
+import { SPACE } from '../../../../shared/utils/space';
 import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
+import { PacientComboBox } from './PacientComboBox';
+
+const NAME_ID = 'serie-create-name';
 
 type SerieCreateModalProps = {
   pacienti: Array<Pacient>;
@@ -69,55 +69,43 @@ export const SerieCreateModal: React.FC<SerieCreateModalProps> = ({
   };
 
   return (
-    <Modal
-      open
-      size="sm"
-      modalHeading={t('NewSerie')}
-      primaryButtonText={t('Save')}
-      primaryButtonDisabled={!canSubmit}
-      secondaryButtonText={t('Cancel')}
-      closeButtonLabel={t('Close')}
-      loadingStatus={isSaving ? 'active' : 'inactive'}
-      loadingDescription={t('Saving')}
-      onRequestSubmit={handleSubmit}
-      onRequestClose={onClose}
+    <FormDialog
+      title={t('NewSerie')}
+      submitText={t('Save')}
+      isSubmitDisabled={!canSubmit}
+      isSubmitting={isSaving}
+      onSubmit={handleSubmit}
+      onClose={onClose}
     >
-      <Stack gap={6}>
-        <ComboBox
-          id="serie-create-pacient"
-          titleText={t('FieldPacient')}
-          placeholder={t('FieldPacientPlaceholder')}
-          items={pacienti}
-          itemToString={(item) => item?.fullName ?? ''}
-          shouldFilterItem={({ item, inputValue }) =>
-            matchesSearch(item.fullName, inputValue ?? '')
-          }
-          selectedItem={selectedPacient ?? null}
-          disabled={isPreparing || isSaving}
-          translateWithId={translateListBox}
-          onChange={({ selectedItem }) => {
-            setTypedName(undefined);
-            onPacientChange(selectedItem ?? undefined);
-          }}
-        />
-        {lockFailure && (
-          <Stack gap={3}>
-            <PacientEditLockNotification failure={lockFailure} />
-            <div>
-              <Button
-                kind="ghost"
-                size="sm"
-                disabled={isPreparing}
-                onClick={onRetryLock}
-              >
-                {t('Retry')}
-              </Button>
-            </div>
-          </Stack>
-        )}
-        <TextInput
-          id="serie-create-name"
-          labelText={t('FieldSerieName')}
+      <PacientComboBox
+        pacienti={pacienti}
+        selectedPacient={selectedPacient}
+        isDisabled={isPreparing || isSaving}
+        onChange={(pacient) => {
+          setTypedName(undefined);
+          onPacientChange(pacient);
+        }}
+      />
+      {lockFailure && (
+        <FlexBox direction="Column" gap={SPACE.tiny}>
+          <PacientEditLockNotification failure={lockFailure} />
+          <FlexBox>
+            <Button
+              design="Transparent"
+              disabled={isPreparing}
+              onClick={onRetryLock}
+            >
+              {t('Retry')}
+            </Button>
+          </FlexBox>
+        </FlexBox>
+      )}
+      <FlexBox direction="Column">
+        <Label for={NAME_ID} required>
+          {t('FieldSerieName')}
+        </Label>
+        <Input
+          id={NAME_ID}
           placeholder={
             isPreparing
               ? t('NameSuggestionLoading')
@@ -125,32 +113,26 @@ export const SerieCreateModal: React.FC<SerieCreateModalProps> = ({
           }
           disabled={!isPacientLocked}
           value={typedName ?? suggestedName ?? ''}
-          onChange={(event) => setTypedName(event.target.value)}
+          onInput={(event) => setTypedName(event.target.value)}
         />
-        {hasSuggestionError && (
-          <InlineNotification
-            kind="info"
-            role="status"
-            lowContrast
-            hideCloseButton
-            title={t('NameSuggestionFailed')}
-            statusIconDescription={t('InformationIconDescription')}
-          />
-        )}
-        <DateField
-          id="serie-create-ct-sim"
-          labelText={t('FieldCtSimDatum')}
-          value={ctSimDatum}
-          disabled={!isPacientLocked}
-          onChange={setCtSimDatum}
-        />
-        {errorMessages && (
-          <ErrorNotification
-            title={t('SavingFailed')}
-            messages={errorMessages}
-          />
-        )}
-      </Stack>
-    </Modal>
+      </FlexBox>
+      {hasSuggestionError && (
+        <div role="status">
+          <MessageStrip design="Information" hideCloseButton>
+            {t('NameSuggestionFailed')}
+          </MessageStrip>
+        </div>
+      )}
+      <DateField
+        id="serie-create-ct-sim"
+        labelText={t('FieldCtSimDatum')}
+        value={ctSimDatum}
+        disabled={!isPacientLocked}
+        onChange={setCtSimDatum}
+      />
+      {errorMessages && (
+        <ErrorNotification title={t('SavingFailed')} messages={errorMessages} />
+      )}
+    </FormDialog>
   );
 };

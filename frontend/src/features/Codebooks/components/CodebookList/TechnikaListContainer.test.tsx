@@ -1,4 +1,3 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -8,6 +7,8 @@ import {
   mockUpdateTechnika,
 } from '../../../../test/mocks/codebooks';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { getCellTexts } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { TechnikaListContainer } from './TechnikaListContainer';
 
 describe('TechnikaListContainer', () => {
@@ -29,15 +30,11 @@ describe('TechnikaListContainer', () => {
       ],
     });
 
+    const table = await screen.findByRole('grid', { name: 'Techniky' });
+
     expect(
-      await screen.findByRole('heading', { name: 'Techniky' })
-    ).toBeVisible();
-    expect(
-      within(screen.getByRole('row', { name: /VMAT/ }))
-        .getAllByRole('cell')
-        .slice(0, 5)
-        .map((cell) => cell.textContent)
-    ).toEqual(['VMAT', '–', '5', 'Ano', 'Aktivní']);
+      getCellTexts(within(table).getByRole('row', { name: /VMAT/ }))
+    ).toEqual(['VMAT', '–', '5', 'Ano', 'Aktivní', 'Upravit']);
     expect(onRequest).toHaveBeenCalledWith({ query: {}, body: undefined });
   });
 
@@ -67,7 +64,7 @@ describe('TechnikaListContainer', () => {
         await screen.findByRole('button', { name: 'Nová technika' })
       );
       expect(
-        screen.getByRole('heading', { name: 'Nová technika' })
+        screen.getByRole('dialog', { name: 'Nová technika' })
       ).toBeVisible();
       await userEvent.type(
         screen.getByRole('textbox', { name: 'Název' }),
@@ -153,7 +150,7 @@ describe('TechnikaListContainer', () => {
         await screen.findByRole('button', { name: 'Upravit IMRT' })
       );
       expect(
-        screen.getByRole('heading', { name: 'Upravit techniku' })
+        screen.getByRole('dialog', { name: 'Upravit techniku' })
       ).toBeVisible();
       await userEvent.click(
         screen.getByRole('checkbox', { name: 'Vyžaduje ověření' })

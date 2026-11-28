@@ -1,0 +1,3 @@
+.content {
+  inline-size: min(32rem, 80vw);
+}

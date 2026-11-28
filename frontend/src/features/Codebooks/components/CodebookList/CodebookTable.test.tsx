@@ -1,49 +1,58 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getCellTexts,
+  getTableRows,
+  sortTable,
+} from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import type { CodebookEntry } from '../../utils/codebookEntry';
 import { CodebookTable } from './CodebookTable';
 
 type TableOverrides = Partial<React.ComponentProps<typeof CodebookTable>>;
 
 describe('CodebookTable', () => {
-  it('should show the title, the number of records and the common columns', () => {
+  it('should name the table and show the number of records and the common columns', async () => {
     renderTable([
       { id: 1, name: 'LU1', note: 'TrueBeam', aktivni: true },
       { id: 2, name: 'LU2', note: undefined, aktivni: false },
     ]);
 
-    expect(screen.getByRole('heading', { name: 'Urychlovače' })).toBeVisible();
-    expect(screen.getByText('2 záznamy')).toBeVisible();
-    expect(
-      screen.getAllByRole('columnheader').map((header) => header.textContent)
-    ).toEqual([
-      expect.stringContaining('Název'),
-      expect.stringContaining('Poznámka'),
-      expect.stringContaining('Stav'),
+    const table = await screen.findByRole('grid', { name: 'Urychlovače' });
+
+    expect(screen.getByRole('heading', { name: '2 záznamy' })).toBeVisible();
+    expect(getColumnNames(table)).toEqual([
+      'Název',
+      'Poznámka',
+      'Stav',
       'Akce',
     ]);
   });
 
-  it('should show the name, the note and the status of every entry', () => {
+  it('should show the name, the note and the status of every entry', async () => {
     renderTable([
       { id: 1, name: 'LU1', note: 'TrueBeam', aktivni: true },
       { id: 2, name: 'LU2', note: undefined, aktivni: false },
     ]);
 
-    expect(getCells('LU1').slice(0, 3)).toEqual(['LU1', 'TrueBeam', 'Aktivní']);
-    expect(getCells('LU2').slice(0, 3)).toEqual(['LU2', '–', 'Neaktivní']);
+    const table = await screen.findByRole('grid', { name: 'Urychlovače' });
+
+    expect(getTableRows(table).map(getCellTexts)).toEqual([
+      ['LU1', 'TrueBeam', 'Aktivní', 'Upravit'],
+      ['LU2', '–', 'Neaktivní', 'Upravit'],
+    ]);
   });
 
-  it('should say the codebook is empty', () => {
+  it('should say the codebook is empty', async () => {
     renderTable([]);
 
-    expect(screen.getByText('Žádné záznamy')).toBeVisible();
+    expect(await screen.findByText('Žádné záznamy')).toBeVisible();
+    expect(screen.getByRole('heading', { name: '0 záznamů' })).toBeVisible();
   });
 
   describe('for accelerators', () => {
-    it('should also show the identifier of the accelerator in the external system', () => {
+    it('should also show the identifier of the accelerator in the external system', async () => {
       renderTable(
         [
           {
@@ -58,26 +67,18 @@ describe('CodebookTable', () => {
         { hasExternalId: true }
       );
 
-      expect(
-        screen.getAllByRole('columnheader').map((header) => header.textContent)
-      ).toEqual([
-        expect.stringContaining('Název'),
-        expect.stringContaining('Externí ID'),
-        expect.stringContaining('Poznámka'),
-        expect.stringContaining('Stav'),
+      const table = await screen.findByRole('grid', { name: 'Urychlovače' });
+
+      expect(getColumnNames(table)).toEqual([
+        'Název',
+        'Externí ID',
+        'Poznámka',
+        'Stav',
         'Akce',
       ]);
-      expect(getCells('LU1').slice(0, 4)).toEqual([
-        'LU1',
-        'TrueBeam_LU1',
-        'TrueBeam',
-        'Aktivní',
-      ]);
-      expect(getCells('LU6').slice(0, 4)).toEqual([
-        'LU6',
-        '–',
-        '–',
-        'Neaktivní',
+      expect(getTableRows(table).map(getCellTexts)).toEqual([
+        ['LU1', 'TrueBeam_LU1', 'TrueBeam', 'Aktivní', 'Upravit'],
+        ['LU6', '–', '–', 'Neaktivní', 'Upravit'],
       ]);
     });
 
@@ -93,7 +94,7 @@ describe('CodebookTable', () => {
       renderTable([entry], { hasExternalId: true, onEdit });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Upravit TrueBeam_LU9' })
+        await screen.findByRole('button', { name: 'Upravit TrueBeam_LU9' })
       );
 
       expect(onEdit).toHaveBeenCalledWith(entry);
@@ -101,7 +102,7 @@ describe('CodebookTable', () => {
   });
 
   describe('for techniques', () => {
-    it('should also show the planning days and whether a verification is required', () => {
+    it('should also show the planning days and whether a verification is required', async () => {
       renderTable(
         [
           {
@@ -123,29 +124,19 @@ describe('CodebookTable', () => {
         { title: 'Techniky', hasTechnikaFields: true }
       );
 
-      expect(
-        screen.getAllByRole('columnheader').map((header) => header.textContent)
-      ).toEqual([
-        expect.stringContaining('Název'),
-        expect.stringContaining('Poznámka'),
-        expect.stringContaining('Dny plánování'),
-        expect.stringContaining('Ověření'),
-        expect.stringContaining('Stav'),
+      const table = await screen.findByRole('grid', { name: 'Techniky' });
+
+      expect(getColumnNames(table)).toEqual([
+        'Název',
+        'Poznámka',
+        'Dny plánování',
+        'Ověření',
+        'Stav',
         'Akce',
       ]);
-      expect(getCells('VMAT').slice(0, 5)).toEqual([
-        'VMAT',
-        'RapidArc',
-        '5',
-        'Ano',
-        'Aktivní',
-      ]);
-      expect(getCells('3DCRT').slice(0, 5)).toEqual([
-        '3DCRT',
-        '–',
-        '–',
-        'Ne',
-        'Aktivní',
+      expect(getTableRows(table).map(getCellTexts)).toEqual([
+        ['VMAT', 'RapidArc', '5', 'Ano', 'Aktivní', 'Upravit'],
+        ['3DCRT', '–', '–', 'Ne', 'Aktivní', 'Upravit'],
       ]);
     });
   });
@@ -157,15 +148,45 @@ describe('CodebookTable', () => {
         { id: 2, name: 'LU1', note: undefined, aktivni: true },
         { id: 3, name: 'LU2', note: undefined, aktivni: true },
       ]);
+      const table = await screen.findByRole('grid', { name: 'Urychlovače' });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Název' }));
+      await sortTable(table, 'Název', 'Vzestupné třídění');
 
-      expect(
-        screen
-          .getAllByRole('row')
-          .slice(1)
-          .map((row) => within(row).getAllByRole('cell')[0]?.textContent)
-      ).toEqual(['LU1', 'LU2', 'LU3']);
+      expect(getTableRows(table).map((row) => getCellTexts(row)[0])).toEqual([
+        'LU1',
+        'LU2',
+        'LU3',
+      ]);
+    });
+
+    it('should order the planning days of techniques as numbers', async () => {
+      renderTable(
+        [
+          {
+            id: 1,
+            name: 'VMAT',
+            note: undefined,
+            aktivni: true,
+            planningDays: 10,
+          },
+          {
+            id: 2,
+            name: 'IMRT',
+            note: undefined,
+            aktivni: true,
+            planningDays: 5,
+          },
+        ],
+        { title: 'Techniky', hasTechnikaFields: true }
+      );
+      const table = await screen.findByRole('grid', { name: 'Techniky' });
+
+      await sortTable(table, 'Dny plánování', 'Vzestupné třídění');
+
+      expect(getTableRows(table).map((row) => getCellTexts(row)[0])).toEqual([
+        'IMRT',
+        'VMAT',
+      ]);
     });
   });
 
@@ -174,7 +195,7 @@ describe('CodebookTable', () => {
     renderTable([], { createLabel: 'Nový urychlovač', onCreate });
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Nový urychlovač' })
+      await screen.findByRole('button', { name: 'Nový urychlovač' })
     );
 
     expect(onCreate).toHaveBeenCalledOnce();
@@ -188,7 +209,9 @@ describe('CodebookTable', () => {
       { onEdit }
     );
 
-    await userEvent.click(screen.getByRole('button', { name: 'Upravit LU2' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Upravit LU2' })
+    );
 
     expect(onEdit).toHaveBeenCalledWith(entry);
   });
@@ -212,8 +235,8 @@ function renderTable(
   );
 }
 
-function getCells(rowName: string): Array<string | null> {
-  return within(screen.getByRole('row', { name: new RegExp(rowName) }))
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
+function getColumnNames(table: HTMLElement): Array<string | null> {
+  return within(table)
+    .getAllByRole('columnheader')
+    .map((header) => header.textContent);
 }

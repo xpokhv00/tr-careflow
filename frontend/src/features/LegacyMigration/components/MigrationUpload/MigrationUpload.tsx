@@ -1,10 +1,14 @@
-import { Button, Heading, InlineLoading, Section, Stack } from '@carbon/react';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Text } from '@ui5/webcomponents-react/Text';
+import { Title } from '@ui5/webcomponents-react/Title';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { SPACE } from '../../../../shared/utils/space';
 import { MigrationReport } from '../MigrationReport/MigrationReport';
 import { MigrationFiles } from './MigrationFiles';
-import styles from './MigrationUpload.module.scss';
+import styles from './MigrationUpload.module.css';
 
 type MigrationUploadProps = {
   files: Array<File>;
@@ -32,59 +36,53 @@ export const MigrationUpload: React.FC<MigrationUploadProps> = ({
   const { t } = useLegacyMigrationTranslation();
 
   return (
-    <Section as="section">
-      <Stack gap={5}>
-        <Heading className={styles.title}>{t('UploadTitle')}</Heading>
-        <div className={styles.intro}>
-          <p>{t('UploadIntro')}</p>
-          <p>{t('UploadSteps')}</p>
-        </div>
-        <MigrationFiles
-          files={files}
-          isDisabled={isChecking}
-          onAddFiles={onAddFiles}
-          onRemoveFile={onRemoveFile}
+    <FlexBox direction="Column" gap={SPACE.small}>
+      <FlexBox className={styles.intro} direction="Column" gap={SPACE.tiny}>
+        <Title level="H2" size="H5">
+          {t('UploadTitle')}
+        </Title>
+        <Text>{t('UploadIntro')}</Text>
+        <Text>{t('UploadSteps')}</Text>
+      </FlexBox>
+      <MigrationFiles
+        files={files}
+        isDisabled={isChecking}
+        onAddFiles={onAddFiles}
+        onRemoveFile={onRemoveFile}
+      />
+      <FlexBox alignItems="Center" wrap="Wrap" gap={SPACE.tiny}>
+        <Button
+          design={canMigrate ? 'Default' : 'Emphasized'}
+          disabled={files.length === 0 || isChecking}
+          onClick={onCheck}
+        >
+          {isChecking ? t('Checking') : t('CheckData')}
+        </Button>
+        <Button
+          design={canMigrate ? 'Emphasized' : 'Default'}
+          disabled={!canMigrate || isChecking}
+          onClick={onMigrate}
+        >
+          {t('MigrateData')}
+        </Button>
+      </FlexBox>
+      {checkErrorMessages && (
+        <ErrorNotification
+          title={t('CheckFailed')}
+          messages={checkErrorMessages}
         />
-        <div className={styles.actions}>
-          <Button
-            kind={canMigrate ? 'tertiary' : 'primary'}
-            disabled={files.length === 0 || isChecking}
-            onClick={onCheck}
-          >
-            {t('CheckData')}
-          </Button>
-          <Button disabled={!canMigrate || isChecking} onClick={onMigrate}>
-            {t('MigrateData')}
-          </Button>
-          {isChecking && (
-            <InlineLoading
-              description={t('Checking')}
-              iconDescription={t('Checking')}
-            />
-          )}
-        </div>
-        {checkErrorMessages && (
-          <ErrorNotification
-            title={t('CheckFailed')}
-            messages={checkErrorMessages}
-          />
-        )}
-        {report && (
-          <Section as="section">
-            <Stack gap={5}>
-              <div>
-                <Heading className={styles.reportTitle}>
-                  {report.dryRun ? t('DryRunReportTitle') : t('RunReportTitle')}
-                </Heading>
-                <p className={styles.note}>
-                  {report.dryRun ? t('DryRunReportNote') : t('RunReportNote')}
-                </p>
-              </div>
-              <MigrationReport key={String(report.dryRun)} run={report} />
-            </Stack>
-          </Section>
-        )}
-      </Stack>
-    </Section>
+      )}
+      {report && (
+        <FlexBox direction="Column" gap={SPACE.tiny}>
+          <Title level="H3" size="H5">
+            {report.dryRun ? t('DryRunReportTitle') : t('RunReportTitle')}
+          </Title>
+          <Text>
+            {report.dryRun ? t('DryRunReportNote') : t('RunReportNote')}
+          </Text>
+          <MigrationReport key={String(report.dryRun)} run={report} />
+        </FlexBox>
+      )}
+    </FlexBox>
   );
 };

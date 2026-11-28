@@ -1,19 +1,14 @@
-import {
-  Button,
-  ProgressBar,
-  ProgressIndicator,
-  ProgressStep,
-  Stack,
-} from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { ProgressIndicator } from '@ui5/webcomponents-react/ProgressIndicator';
+import type { ProgressIndicatorPropTypes } from '@ui5/webcomponents-react/ProgressIndicator';
 import type { SerieWorkflowStage, Workflow } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { translateProgressStep } from '../../../../shared/utils/carbonTranslations';
-import { formatDate, formatLocalDateTime } from '../../../../shared/utils/date';
+import { SPACE } from '../../../../shared/utils/space';
 import { getWorkflowSteps } from '../../utils/workflowSteps';
-import type { WorkflowStep } from '../../utils/workflowSteps';
-import styles from './WorkflowStepper.module.scss';
+import { WorkflowStep } from './WorkflowStep';
+import styles from './WorkflowStepper.module.css';
 
-const DETAIL_SEPARATOR = ' · ';
+const FULL_PERCENTAGE = 100;
 
 type WorkflowStepperProps = {
   workflow: Workflow;
@@ -30,8 +25,6 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
 }) => {
   const { t } = useSerieTranslation();
   const { completedSteps, totalSteps } = workflow;
-  const steps = getWorkflowSteps(workflow);
-  const firstOpenStepIndex = steps.findIndex((step) => !step.isDone);
 
   const localizeStage = (stage: SerieWorkflowStage): string => {
     switch (stage) {
@@ -62,65 +55,47 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
   };
 
   return (
-    <Stack gap={6}>
-      <ProgressIndicator
-        vertical
-        currentIndex={
-          firstOpenStepIndex === -1 ? steps.length : firstOpenStepIndex
-        }
-      >
-        {steps.map((step) => (
-          <ProgressStep
+    <FlexBox direction="Column" gap={SPACE.small}>
+      <ol className={styles.steps} aria-label={t('SectionWorkflow')}>
+        {getWorkflowSteps(workflow).map((step) => (
+          <WorkflowStep
             key={step.stage}
-            label={localizeStage(step.stage)}
-            secondaryLabel={getStepDetail(step)}
-            complete={step.isDone}
-            invalid={!step.isDone && step.isMissing}
-            translateWithId={translateProgressStep}
+            step={step}
+            title={localizeStage(step.stage)}
+            action={
+              recordableStages.includes(step.stage)
+                ? {
+                    text: localizeRecordAction(step.stage),
+                    isDisabled: isRecordingDisabled,
+                    onRecord: () => onRecord(step.stage),
+                  }
+                : undefined
+            }
           />
         ))}
-      </ProgressIndicator>
-      {recordableStages.length > 0 && (
-        <div
-          role="group"
-          aria-label={t('WorkflowActions')}
-          className={styles.actions}
-        >
-          {recordableStages.map((stage) => (
-            <Button
-              key={stage}
-              kind="tertiary"
-              size="sm"
-              disabled={isRecordingDisabled}
-              onClick={() => onRecord(stage)}
-            >
-              {localizeRecordAction(stage)}
-            </Button>
-          ))}
-        </div>
-      )}
-      <ProgressBar
-        label={t('WorkflowProgressLabel')}
-        helperText={t('WorkflowProgress', {
+      </ol>
+      <ProgressIndicator
+        className={styles.progress}
+        accessibleName={t('WorkflowProgressLabel')}
+        value={Math.round((completedSteps / totalSteps) * FULL_PERCENTAGE)}
+        displayValue={t('WorkflowProgress', {
           completed: completedSteps,
           count: totalSteps,
         })}
-        value={completedSteps}
-        max={totalSteps}
-        status={completedSteps === totalSteps ? 'finished' : 'active'}
+        valueState={getProgressState(workflow)}
       />
-    </Stack>
+    </FlexBox>
   );
 };
 
-function getStepDetail({
-  uzivatelFullName,
-  dateTime,
-  date,
-}: WorkflowStep): string | undefined {
-  const when = formatLocalDateTime(dateTime) ?? formatDate(date);
-  const details = [uzivatelFullName, when].filter(
-    (detail) => detail !== undefined
-  );
-  return details.length > 0 ? details.join(DETAIL_SEPARATOR) : undefined;
+function getProgressState({
+  completedSteps,
+  totalSteps,
+  zakresleniChybi,
+  planovatChybi,
+}: Workflow): ProgressIndicatorPropTypes['valueState'] {
+  if (completedSteps === totalSteps) {
+    return 'Positive';
+  }
+  return zakresleniChybi || planovatChybi ? 'Critical' : 'None';
 }

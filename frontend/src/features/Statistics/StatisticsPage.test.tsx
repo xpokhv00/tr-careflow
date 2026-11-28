@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockGetPlanStatistics } from '../../test/mocks/statistics';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { screen } from '../../test/ui5/screen';
 import { StatisticsPage } from './StatisticsPage';
 
 describe('StatisticsPage', () => {
@@ -10,13 +10,15 @@ describe('StatisticsPage', () => {
       mocks: [mockGetPlanStatistics()],
     });
 
-    expect(screen.getByRole('heading', { name: 'Statistika' })).toBeVisible();
-    expect(screen.getByLabelText('Zahájení od')).toBeVisible();
     expect(
-      screen.getByRole('tab', { name: 'Plány – statistika' })
+      await screen.findByRole('heading', { name: 'Statistika' })
+    ).toBeVisible();
+    expect(screen.getByLabelText('Zahájení (od – do)')).toBeVisible();
+    expect(
+      screen.getByRole('option', { name: 'Plány – statistika' })
     ).toHaveAttribute('aria-selected', 'true');
     expect(
-      await screen.findByRole('table', { name: 'Plány fyziků podle techniky' })
+      await screen.findByRole('grid', { name: 'Plány fyziků podle techniky' })
     ).toBeVisible();
   });
 });

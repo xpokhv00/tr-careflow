@@ -1,28 +1,15 @@
-import { Add } from '@carbon/icons-react';
-import {
-  Button,
-  DataTable,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableToolbar,
-  TableToolbarContent,
-} from '@carbon/react';
+import addIcon from '@ui5/webcomponents-icons/dist/add.js';
+import editIcon from '@ui5/webcomponents-icons/dist/edit.js';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { useMemo } from 'react';
 import { useCodebooksTranslation } from '../../../../i18n/hooks';
-import { translateSortDescription } from '../../../../shared/utils/carbonTranslations';
+import { DataTable } from '../../../../shared/components/DataTable/DataTable';
+import type { DataTableColumn } from '../../../../shared/components/DataTable/DataTable';
+import { TableToolbar } from '../../../../shared/components/TableToolbar/TableToolbar';
+import { useStableCallback } from '../../../../shared/hooks/useStableCallback';
+import { getEntryLabel } from '../../utils/codebookEntry';
 import type { CodebookEntry } from '../../utils/codebookEntry';
-import { CodebookTableRow } from './CodebookTableRow';
-
-const SORT_VALUE_WITHOUT_PLANNING_DAYS = -1;
-
-type SortableRow = {
-  id: string;
-  [column: string]: string | number;
-};
+import { EntryStatus } from '../EntryStatus/EntryStatus';
 
 type CodebookTableProps = {
   title: string;
@@ -34,6 +21,8 @@ type CodebookTableProps = {
   onEdit: (entry: CodebookEntry) => void;
 };
 
+type EntryColumn = DataTableColumn<CodebookEntry>;
+
 export const CodebookTable: React.FC<CodebookTableProps> = ({
   title,
   createLabel,
@@ -43,100 +32,98 @@ export const CodebookTable: React.FC<CodebookTableProps> = ({
   onCreate,
   onEdit,
 }) => {
-  const { t, i18n } = useCodebooksTranslation();
-  const entriesById = new Map(
-    entries.map((entry) => [String(entry.id), entry])
-  );
-  const technikaHeaders = [
-    { key: 'planningDays', header: t('ColumnPlanningDays') },
-    { key: 'requiresVerification', header: t('ColumnVerification') },
-  ];
-  const externalIdHeaders = [
-    { key: 'externalId', header: t('ColumnExternalId') },
-  ];
-  const headers = [
-    { key: 'name', header: t('ColumnName') },
-    ...(hasExternalId ? externalIdHeaders : []),
-    { key: 'note', header: t('ColumnNote') },
-    ...(hasTechnikaFields ? technikaHeaders : []),
-    { key: 'aktivni', header: t('ColumnStav') },
-    { key: 'actions', header: t('ColumnActions'), isSortable: false },
-  ];
+  const { t } = useCodebooksTranslation();
+  // DataTable needs the same `columns` array on every render, while the
+  // container passes a new handler on each of them.
+  const edit = useStableCallback(onEdit);
+  const columns = useMemo<Array<EntryColumn>>(() => {
+    const externalIdColumns: Array<EntryColumn> = [
+      {
+        id: 'externalId',
+        header: t('ColumnExternalId'),
+        getValue: (entry) => entry.externalID,
+        renderCell: (entry) => entry.externalID ?? t('NoValue'),
+        minWidth: 150,
+      },
+    ];
+    const technikaColumns: Array<EntryColumn> = [
+      {
+        id: 'planningDays',
+        header: t('ColumnPlanningDays'),
+        getValue: (entry) => entry.planningDays,
+        renderCell: (entry) => entry.planningDays ?? t('NoValue'),
+        width: 130,
+      },
+      {
+        id: 'requiresVerification',
+        header: t('ColumnVerification'),
+        getValue: (entry) => (entry.requiresVerification ? t('Yes') : t('No')),
+        width: 110,
+      },
+    ];
+
+    return [
+      {
+        id: 'name',
+        header: t('ColumnName'),
+        getValue: (entry) => entry.name,
+        minWidth: 150,
+      },
+      ...(hasExternalId ? externalIdColumns : []),
+      {
+        id: 'note',
+        header: t('ColumnNote'),
+        getValue: (entry) => entry.note,
+        renderCell: (entry) => entry.note ?? t('NoValue'),
+        minWidth: 160,
+      },
+      ...(hasTechnikaFields ? technikaColumns : []),
+      {
+        id: 'aktivni',
+        header: t('ColumnStav'),
+        getValue: (entry) =>
+          entry.aktivni ? t('EntryActive') : t('EntryInactive'),
+        renderCell: (entry) => <EntryStatus isActive={entry.aktivni} />,
+        width: 110,
+      },
+      {
+        id: 'actions',
+        header: t('ColumnActions'),
+        getValue: () => undefined,
+        renderCell: (entry) => (
+          <Button
+            design="Transparent"
+            icon={editIcon}
+            accessibleName={t('EditEntryNamed', { name: getEntryLabel(entry) })}
+            onClick={() => edit(entry)}
+          >
+            {t('Edit')}
+          </Button>
+        ),
+        width: 110,
+        isSortable: false,
+      },
+    ];
+  }, [t, hasExternalId, hasTechnikaFields, edit]);
 
   return (
-    <DataTable
-      rows={entries.map(toSortableRow)}
-      headers={headers}
-      locale={i18n.language}
-      isSortable
-    >
-      {({ rows, headers: tableHeaders, getHeaderProps, getTableProps }) => (
-        <TableContainer
-          title={title}
-          description={t('RecordsWithCount', { count: entries.length })}
-        >
-          <TableToolbar aria-label={t('CodebookToolbar')}>
-            <TableToolbarContent>
-              <Button renderIcon={Add} onClick={onCreate}>
-                {createLabel}
-              </Button>
-            </TableToolbarContent>
-          </TableToolbar>
-          <Table {...getTableProps()} aria-label={title}>
-            <TableHead>
-              <TableRow>
-                {tableHeaders.map((header) => {
-                  const { key, ...headerProps } = getHeaderProps({ header });
-                  return (
-                    <TableHeader
-                      key={key}
-                      {...headerProps}
-                      translateWithId={translateSortDescription}
-                    >
-                      {header.header}
-                    </TableHeader>
-                  );
-                })}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={headers.length}>
-                    {t('NoEntries')}
-                  </TableCell>
-                </TableRow>
-              )}
-              {rows.map(({ id }) => {
-                const entry = entriesById.get(id);
-                return (
-                  entry && (
-                    <CodebookTableRow
-                      key={id}
-                      entry={entry}
-                      hasExternalId={hasExternalId}
-                      hasTechnikaFields={hasTechnikaFields}
-                      onEdit={onEdit}
-                    />
-                  )
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
-    </DataTable>
+    <>
+      <TableToolbar title={t('RecordsWithCount', { count: entries.length })}>
+        <Button design="Emphasized" icon={addIcon} onClick={onCreate}>
+          {createLabel}
+        </Button>
+      </TableToolbar>
+      <DataTable
+        ariaLabel={title}
+        columns={columns}
+        rows={entries}
+        getRowId={getEntryId}
+        emptyText={t('NoEntries')}
+      />
+    </>
   );
 };
 
-function toSortableRow(entry: CodebookEntry): SortableRow {
-  return {
-    id: String(entry.id),
-    name: entry.name,
-    externalId: entry.externalID ?? '',
-    note: entry.note ?? '',
-    planningDays: entry.planningDays ?? SORT_VALUE_WITHOUT_PLANNING_DAYS,
-    requiresVerification: Number(entry.requiresVerification ?? false),
-    aktivni: Number(entry.aktivni),
-  };
+function getEntryId({ id }: CodebookEntry): string {
+  return String(id);
 }

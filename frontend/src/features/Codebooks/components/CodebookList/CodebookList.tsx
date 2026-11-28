@@ -1,15 +1,14 @@
-import { DataTableSkeleton } from '@carbon/react';
 import { useCodebooksTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
 import type { CodebookEditor } from '../../hooks/useCodebookEditor';
 import type {
   CodebookEntry,
   CodebookFormValues,
 } from '../../utils/codebookEntry';
 import { CodebookEntryModal } from '../CodebookEntryModal/CodebookEntryModal';
+import styles from './CodebookList.module.css';
 import { CodebookTable } from './CodebookTable';
-
-const SKELETON_COLUMN_COUNT = 4;
 
 type CodebookListProps = {
   title: string;
@@ -41,17 +40,14 @@ export const CodebookList: React.FC<CodebookListProps> = ({
   const { t } = useCodebooksTranslation();
 
   if (hasLoadError) {
-    return <ErrorNotification title={t('CodebookLoadingFailed')} />;
+    return (
+      <div className={styles.message}>
+        <ErrorNotification title={t('CodebookLoadingFailed')} />
+      </div>
+    );
   }
   if (!entries) {
-    return (
-      <DataTableSkeleton
-        aria-label={t('Loading')}
-        columnCount={SKELETON_COLUMN_COUNT}
-        showHeader={false}
-        showToolbar={false}
-      />
-    );
+    return <LoadingIndicator />;
   }
 
   return (

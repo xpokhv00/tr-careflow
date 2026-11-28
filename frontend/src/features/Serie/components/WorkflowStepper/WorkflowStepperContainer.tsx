@@ -1,11 +1,12 @@
-import { Stack } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import { useState } from 'react';
 import { getApiErrorMessages } from '../../../../api/apiError';
 import { usePacientEditLock } from '../../../../api/pacientEditLock';
 import { useRecordSerieStage } from '../../../../api/serie';
 import type { SerieDetail, SerieWorkflowStage } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { SPACE } from '../../../../shared/utils/space';
 import { useAuth } from '../../../Auth/AuthProvider';
 import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import { getRecordableStages } from '../../utils/workflowSteps';
@@ -62,7 +63,7 @@ export const WorkflowStepperContainer: React.FC<
   };
 
   return (
-    <Stack gap={5}>
+    <FlexBox direction="Column" gap={SPACE.tiny}>
       {editLock.failure && (
         <PacientEditLockNotification failure={editLock.failure} />
       )}
@@ -107,6 +108,6 @@ export const WorkflowStepperContainer: React.FC<
           }}
         />
       )}
-    </Stack>
+    </FlexBox>
   );
 };

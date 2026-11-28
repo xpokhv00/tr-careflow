@@ -1,0 +1,7 @@
+.panel {
+  min-inline-size: 0;
+}
+
+.content {
+  padding: 0 var(--sapContent_Space_S) var(--sapContent_Space_S);
+}

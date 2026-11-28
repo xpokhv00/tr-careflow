@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockLuDashboardKpis } from '../../../../test/mocks/luDashboard';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { screen } from '../../../../test/ui5/screen';
 import { KpiTiles } from './KpiTiles';
 
 describe('KpiTiles', () => {

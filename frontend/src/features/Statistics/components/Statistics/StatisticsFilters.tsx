@@ -1,19 +1,27 @@
-import { Button, ContentSwitcher, Stack, Switch } from '@carbon/react';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { SegmentedButton } from '@ui5/webcomponents-react/SegmentedButton';
+import type { SegmentedButtonPropTypes } from '@ui5/webcomponents-react/SegmentedButton';
+import { SegmentedButtonItem } from '@ui5/webcomponents-react/SegmentedButtonItem';
 import { useStatisticsTranslation } from '../../../../i18n/hooks';
-import { DateRangeField } from '../../../../shared/carbon/DateRangeField/DateRangeField';
+import { DateRangeField } from '../../../../shared/components/DateRangeField/DateRangeField';
+import { SPACE } from '../../../../shared/utils/space';
 import {
   DEFAULT_STATISTICS_FILTERS,
   hasZahajeniFilter,
-  PLAN_STATISTICS_TYPY,
-  STATISTICS_VIEWS,
+  parsePlanStatisticsTyp,
+  parseStatisticsView,
 } from '../../utils/statisticsFilters';
 import type { StatisticsFilterValues } from '../../utils/statisticsFilters';
-import styles from './StatisticsFilters.module.scss';
 
 type StatisticsFiltersProps = {
   values: StatisticsFilterValues;
   onChange: (values: StatisticsFilterValues) => void;
 };
+
+type SelectionChangeEvent = Parameters<
+  NonNullable<SegmentedButtonPropTypes['onSelectionChange']>
+>[0];
 
 export const StatisticsFilters: React.FC<StatisticsFiltersProps> = ({
   values,
@@ -22,18 +30,17 @@ export const StatisticsFilters: React.FC<StatisticsFiltersProps> = ({
   const { t } = useStatisticsTranslation();
 
   return (
-    <Stack gap={5}>
-      <div className={styles.row}>
+    <FlexBox direction="Column" gap={SPACE.small}>
+      <FlexBox alignItems="End" wrap="Wrap" gap={SPACE.small}>
         <DateRangeField
           id="statistics-filter-zahajeni"
-          fromLabelText={t('FilterZahajeniFrom')}
-          toLabelText={t('FilterZahajeniTo')}
+          labelText={t('FilterZahajeni')}
           value={values.zahajeni}
           onChange={(zahajeni) => onChange({ ...values, zahajeni })}
         />
         {hasZahajeniFilter(values.zahajeni) && (
           <Button
-            kind="ghost"
+            design="Transparent"
             onClick={() =>
               onChange({
                 ...values,
@@ -44,52 +51,62 @@ export const StatisticsFilters: React.FC<StatisticsFiltersProps> = ({
             {t('ClearFilter')}
           </Button>
         )}
-      </div>
-      <div className={styles.row}>
-        <div className={styles.viewSwitcher}>
-          <ContentSwitcher
-            aria-label={t('ViewSwitcher')}
-            selectedIndex={STATISTICS_VIEWS.indexOf(values.view)}
-            onChange={({ index }) =>
+      </FlexBox>
+      <FlexBox alignItems="Center" wrap="Wrap" gap={SPACE.small}>
+        <SegmentedButton
+          accessibleName={t('ViewSwitcher')}
+          onSelectionChange={(event) =>
+            onChange({
+              ...values,
+              view: parseStatisticsView(getSelectedValue(event)) ?? values.view,
+            })
+          }
+        >
+          <SegmentedButtonItem
+            data-value="plany"
+            selected={values.view === 'plany'}
+          >
+            {t('ViewPlany')}
+          </SegmentedButtonItem>
+          <SegmentedButtonItem
+            data-value="workload"
+            selected={values.view === 'workload'}
+          >
+            {t('ViewWorkload')}
+          </SegmentedButtonItem>
+        </SegmentedButton>
+        {values.view === 'plany' && (
+          <SegmentedButton
+            accessibleName={t('TypSwitcher')}
+            onSelectionChange={(event) =>
               onChange({
                 ...values,
-                view: pickOption(STATISTICS_VIEWS, index, values.view),
+                typ:
+                  parsePlanStatisticsTyp(getSelectedValue(event)) ?? values.typ,
               })
             }
           >
-            <Switch name="plany" text={t('ViewPlany')} />
-            <Switch name="workload" text={t('ViewWorkload')} />
-          </ContentSwitcher>
-        </div>
-        {values.view === 'plany' && (
-          <div className={styles.typSwitcher}>
-            <ContentSwitcher
-              aria-label={t('TypSwitcher')}
-              selectedIndex={PLAN_STATISTICS_TYPY.indexOf(values.typ)}
-              onChange={({ index }) =>
-                onChange({
-                  ...values,
-                  typ: pickOption(PLAN_STATISTICS_TYPY, index, values.typ),
-                })
-              }
+            <SegmentedButtonItem
+              data-value="Fyzici"
+              selected={values.typ === 'Fyzici'}
             >
-              <Switch name="Fyzici" text={t('TypFyzici')} />
-              <Switch name="Lekari" text={t('TypLekari')} />
-            </ContentSwitcher>
-          </div>
+              {t('TypFyzici')}
+            </SegmentedButtonItem>
+            <SegmentedButtonItem
+              data-value="Lekari"
+              selected={values.typ === 'Lekari'}
+            >
+              {t('TypLekari')}
+            </SegmentedButtonItem>
+          </SegmentedButton>
         )}
-      </div>
-    </Stack>
+      </FlexBox>
+    </FlexBox>
   );
 };
 
-function pickOption<Option>(
-  options: ReadonlyArray<Option>,
-  index: number | undefined,
-  fallback: Option
-): Option {
-  if (index === undefined) {
-    return fallback;
-  }
-  return options[index] ?? fallback;
+function getSelectedValue({
+  detail,
+}: SelectionChangeEvent): string | undefined {
+  return detail.selectedItems[0]?.dataset.value;
 }

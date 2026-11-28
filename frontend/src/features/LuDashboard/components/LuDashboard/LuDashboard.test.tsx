@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -7,41 +6,55 @@ import {
   mockLuDashboardMachine,
 } from '../../../../test/mocks/luDashboard';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { screen } from '../../../../test/ui5/screen';
 import { LuDashboard } from './LuDashboard';
 
 type LuDashboardOverrides = Partial<React.ComponentProps<typeof LuDashboard>>;
 
 describe('LuDashboard', () => {
-  it('should show a skeleton while the dashboard loads', () => {
+  it('should title the page and offer the choice of the day next to the title', async () => {
+    renderDashboard();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Dashboard', level: 1 })
+    ).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Výběr data' })).toBeVisible();
+  });
+
+  it('should say that the dashboard is loading', async () => {
     renderDashboard({ dashboard: undefined });
 
-    expect(screen.getByLabelText('Načítání přehledu…')).toBeVisible();
-    expect(screen.getByLabelText('Datum přehledu')).toHaveValue('10.11.2026');
+    expect(
+      screen.getByRole('status', { name: 'Načítání přehledu…' })
+    ).toBeVisible();
+    expect(await screen.findByLabelText('Datum přehledu')).toHaveValue(
+      '10.11.2026'
+    );
     expect(
       screen.queryByText('Přehled se nepodařilo načíst.')
     ).not.toBeInTheDocument();
   });
 
-  it('should show the numbers of the day, the progress and the five days of every machine', () => {
+  it('should show the numbers of the day, the progress and the five days of every machine', async () => {
     renderDashboard({
       dashboard: mockLuDashboard({
         kpis: mockLuDashboardKpis({ treatmentPatients: 221 }),
       }),
     });
 
+    expect(
+      await screen.findByRole('grid', { name: 'Provoz ozařovacích přístrojů' })
+    ).toBeVisible();
     expect(screen.getByText('Počet ozařovaných pacientů')).toBeVisible();
     expect(screen.getByText('221')).toBeVisible();
-    expect(screen.getByRole('progressbar', { name: 'LU1' })).toBeVisible();
+    expect(screen.getByRole('img', { name: 'Průběh ozařování' })).toBeVisible();
     expect(
-      screen.getByRole('table', { name: 'Provoz ozařovacích přístrojů' })
-    ).toBeVisible();
-    expect(
-      screen.queryByLabelText('Načítání přehledu…')
+      screen.queryByRole('status', { name: 'Načítání přehledu…' })
     ).not.toBeInTheDocument();
   });
 
   describe('when no machine has a patient in the five days', () => {
-    it('should say so instead of the progress and the table, and keep the numbers of the day', () => {
+    it('should say so instead of the progress and the table, and keep the numbers of the day', async () => {
       renderDashboard({
         dashboard: mockLuDashboard({
           kpis: mockLuDashboardKpis({
@@ -65,12 +78,12 @@ describe('LuDashboard', () => {
       });
 
       expect(
-        screen.getByText(
+        await screen.findByText(
           'Od 08.11.2026 do 12.11.2026 není naplánováno žádné ozařování.'
         )
       ).toBeVisible();
-      expect(screen.queryByRole('table')).not.toBeInTheDocument();
-      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+      expect(screen.queryByRole('img')).not.toBeInTheDocument();
       expect(screen.getByText('Počet přerušených pacientů')).toBeVisible();
     });
   });
@@ -80,9 +93,11 @@ describe('LuDashboard', () => {
       const onReload = vi.fn();
       renderDashboard({ dashboard: undefined, hasLoadError: true, onReload });
 
-      expect(screen.getByText('Přehled se nepodařilo načíst.')).toBeVisible();
       expect(
-        screen.queryByLabelText('Načítání přehledu…')
+        await screen.findByText('Přehled se nepodařilo načíst.')
+      ).toBeVisible();
+      expect(
+        screen.queryByRole('status', { name: 'Načítání přehledu…' })
       ).not.toBeInTheDocument();
 
       await userEvent.click(
@@ -92,20 +107,22 @@ describe('LuDashboard', () => {
       expect(onReload).toHaveBeenCalledOnce();
     });
 
-    it('should keep showing the dashboard that was loaded before', () => {
+    it('should keep showing the dashboard that was loaded before', async () => {
       renderDashboard({ hasLoadError: true });
 
-      expect(screen.getByText('Přehled se nepodařilo načíst.')).toBeVisible();
       expect(
-        screen.getByRole('table', { name: 'Provoz ozařovacích přístrojů' })
+        await screen.findByRole('grid', {
+          name: 'Provoz ozařovacích přístrojů',
+        })
       ).toBeVisible();
+      expect(screen.getByText('Přehled se nepodařilo načíst.')).toBeVisible();
     });
 
-    it('should not offer another try while it loads again', () => {
+    it('should not offer another try while it loads again', async () => {
       renderDashboard({ hasLoadError: true, isReloading: true });
 
       expect(
-        screen.getByRole('button', { name: 'Zkusit znovu' })
+        await screen.findByRole('button', { name: 'Zkusit znovu' })
       ).toBeDisabled();
     });
   });
@@ -116,7 +133,7 @@ describe('LuDashboard', () => {
       renderDashboard({ onDateChange });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Následující den' })
+        await screen.findByRole('button', { name: 'Následující den' })
       );
 
       expect(onDateChange).toHaveBeenCalledExactlyOnceWith('2026-11-11');

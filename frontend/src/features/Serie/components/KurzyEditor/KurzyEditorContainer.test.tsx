@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -17,6 +17,8 @@ import {
   mockReleasePacientEditLock,
 } from '../../../../test/mocks/pacientEditLock';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { selectOption } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { mockKurzyEditorRequests } from '../../test/mocks/serieDetailPage';
 import { KurzyEditorContainer } from './KurzyEditorContainer';
 
@@ -34,9 +36,11 @@ describe('KurzyEditorContainer', () => {
     expect(
       await screen.findByRole('textbox', { name: 'Název kurzu C1.1' })
     ).toHaveAttribute('readonly');
-    expect(
-      await screen.findByRole('option', { name: 'VMAT', selected: true })
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Technika kurzu C1.1' })
+      ).toHaveTextContent('VMAT')
+    );
     expect(screen.getByRole('button', { name: 'Upravit kurzy' })).toBeEnabled();
   });
 
@@ -204,7 +208,7 @@ describe('KurzyEditorContainer', () => {
       ]);
       await beginEdit();
 
-      await userEvent.selectOptions(
+      await selectOption(
         screen.getByRole('combobox', { name: 'Technika kurzu C1.1' }),
         '3D-CRT'
       );
@@ -212,7 +216,7 @@ describe('KurzyEditorContainer', () => {
       await waitFor(() =>
         expect(
           screen.getByRole('checkbox', { name: 'Kurz C1.1 je ověřen' })
-        ).toBeDisabled()
+        ).toHaveAttribute('aria-disabled', 'true')
       );
       expect(
         screen.getByRole('checkbox', { name: 'Kurz C1.1 je ověřen' })
@@ -251,6 +255,37 @@ describe('KurzyEditorContainer', () => {
       expect(
         screen.getByRole('button', { name: 'Ukončit úpravy' })
       ).toBeVisible();
+    });
+
+    it('should go back to the saved choice when a changed choice cannot be saved', async () => {
+      const kurz = mockKurz({
+        kurzID: 2,
+        serieID: 5,
+        name: 'C1.1',
+        technikaID: 2,
+      });
+      renderEditor([
+        ...mockKurzyEditorRequests({ serieId: 5, activeKurzy: [kurz] }),
+        ...mockBeginEditRequests([kurz]),
+        mockUpdateKurz({ serieId: 5, result: kurz, status: 500 }),
+        mockGetKurzy({ serieId: 5, archived: false, result: [kurz] }),
+        mockGetKurzy({ serieId: 5, archived: true, result: [] }),
+      ]);
+      await beginEdit();
+
+      await selectOption(
+        screen.getByRole('combobox', { name: 'Technika kurzu C1.1' }),
+        '3D-CRT'
+      );
+
+      expect(
+        await screen.findByText('Změnu kurzu se nepodařilo uložit')
+      ).toBeVisible();
+      await waitFor(() =>
+        expect(
+          screen.getByRole('combobox', { name: 'Technika kurzu C1.1' })
+        ).toHaveTextContent('VMAT')
+      );
     });
 
     it('should stop the edit and say who is editing the patient when the lock is lost', async () => {

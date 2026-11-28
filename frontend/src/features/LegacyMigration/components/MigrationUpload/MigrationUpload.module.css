@@ -1,0 +1,28 @@
+.intro {
+  max-inline-size: 48rem;
+}
+
+.uploader {
+  inline-size: 32rem;
+  max-inline-size: 100%;
+}
+
+.files {
+  display: flex;
+  flex-direction: column;
+  inline-size: 32rem;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sapContent_Space_Tiny);
+  padding-inline-start: var(--sapContent_Space_Tiny);
+  border-block-end: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
+  background: var(--sapList_Background);
+}

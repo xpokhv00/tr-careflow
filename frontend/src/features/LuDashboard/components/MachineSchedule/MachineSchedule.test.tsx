@@ -1,4 +1,3 @@
-import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { LuDashboardMachine } from '../../../../api/luDashboard';
 import {
@@ -6,14 +5,20 @@ import {
   mockLuDashboardMachine,
 } from '../../../../test/mocks/luDashboard';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getCellTexts,
+  getTableRows,
+  getText,
+} from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { MachineSchedule } from './MachineSchedule';
 
 describe('MachineSchedule', () => {
-  it('should explain what the numbers of the table mean', () => {
+  it('should explain what the numbers of the table mean', async () => {
     renderSchedule([mockLuDashboardMachine()]);
 
-    const panel = screen.getByRole('region', {
-      name: 'Provoz ozařovacích přístrojů',
+    const panel = await screen.findByRole('region', {
+      name: 'Karta Provoz ozařovacích přístrojů',
     });
     expect(
       within(panel).getByRole('heading', {
@@ -27,11 +32,13 @@ describe('MachineSchedule', () => {
     ).toBeVisible();
   });
 
-  it('should have a column for the machine and for each of the five days', () => {
+  it('should have a column for the machine and for each of the five days', async () => {
     renderSchedule([mockLuDashboardMachine()]);
 
     expect(
-      screen.getAllByRole('columnheader').map((header) => header.textContent)
+      within(await findTable())
+        .getAllByRole('columnheader')
+        .map(getText)
     ).toEqual([
       'Přístroj',
       'neděle 08.11.2026',
@@ -42,18 +49,21 @@ describe('MachineSchedule', () => {
     ]);
   });
 
-  it('should mark the column of the selected day only', () => {
+  it('should name the column of the selected day as the selected one, and no other', async () => {
     renderSchedule([mockLuDashboardMachine()]);
+    const table = await findTable();
 
     expect(
-      screen.getByRole('columnheader', { name: 'úterý 10.11.2026' })
-    ).toHaveAttribute('aria-current', 'date');
+      within(table).getByRole('columnheader', {
+        name: 'úterý 10.11.2026 (vybraný den)',
+      })
+    ).toBeVisible();
     expect(
-      screen.getByRole('columnheader', { name: 'středa 11.11.2026' })
-    ).not.toHaveAttribute('aria-current');
+      within(table).getByRole('columnheader', { name: 'středa 11.11.2026' })
+    ).toBeVisible();
   });
 
-  it('should show the patients and the scheduled times of a machine on every day', () => {
+  it('should show the patients and the scheduled times of a machine on every day', async () => {
     renderSchedule([
       mockLuDashboardMachine({
         machineId: 'LU1',
@@ -82,7 +92,7 @@ describe('MachineSchedule', () => {
       }),
     ]);
 
-    expect(getTableRows()).toEqual([
+    expect(await getRows()).toEqual([
       [
         'LU1',
         '3 07:00–16:10',
@@ -94,7 +104,7 @@ describe('MachineSchedule', () => {
     ]);
   });
 
-  it('should show a zero and no times for a day without treatments', () => {
+  it('should show a zero and no times for a day without treatments', async () => {
     renderSchedule([
       mockLuDashboardMachine({
         days: [
@@ -107,21 +117,35 @@ describe('MachineSchedule', () => {
       }),
     ]);
 
-    expect(getTableRows()).toEqual([
+    expect(await getRows()).toEqual([
       ['LU1', '0 –', '0 –', '0 –', '0 –', '0 –'],
     ]);
   });
 
-  it('should list the machines in the order of the dashboard', () => {
+  it('should show no value for a day the machine has no record of', async () => {
+    renderSchedule([
+      mockLuDashboardMachine({
+        days: [mockLuDashboardDay({ date: '2026-11-10', patientCount: 30 })],
+      }),
+    ]);
+
+    expect(await getRows()).toEqual([
+      ['LU1', '–', '–', '30 07:00–16:10', '–', '–'],
+    ]);
+  });
+
+  it('should list the machines in the order of the dashboard', async () => {
     renderSchedule([
       mockLuDashboardMachine({ machineId: 'LU1' }),
       mockLuDashboardMachine({ machineId: 'LU2' }),
       mockLuDashboardMachine({ machineId: 'Halcyon' }),
     ]);
 
-    expect(
-      screen.getAllByRole('rowheader').map((header) => header.textContent)
-    ).toEqual(['LU1', 'LU2', 'Halcyon']);
+    expect((await getRows()).map(([machineId]) => machineId)).toEqual([
+      'LU1',
+      'LU2',
+      'Halcyon',
+    ]);
   });
 });
 
@@ -141,16 +165,10 @@ function renderSchedule(machines: Array<LuDashboardMachine>): void {
   );
 }
 
-function getTableRows(): Array<Array<string | null>> {
-  return within(
-    screen.getByRole('table', { name: 'Provoz ozařovacích přístrojů' })
-  )
-    .getAllByRole('row')
-    .slice(1)
-    .map((row) =>
-      [
-        ...within(row).getAllByRole('rowheader'),
-        ...within(row).getAllByRole('cell'),
-      ].map((cell) => cell.textContent)
-    );
+function findTable(): Promise<HTMLElement> {
+  return screen.findByRole('grid', { name: 'Provoz ozařovacích přístrojů' });
+}
+
+async function getRows(): Promise<Array<Array<string>>> {
+  return getTableRows(await findTable()).map(getCellTexts);
 }

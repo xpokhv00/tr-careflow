@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { clearInput } from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { CodebookEntryModal } from './CodebookEntryModal';
 
 type ModalOverrides = Partial<React.ComponentProps<typeof CodebookEntryModal>>;
@@ -12,7 +13,7 @@ describe('CodebookEntryModal', () => {
       renderModal({ heading: 'Nový urychlovač' });
 
       expect(
-        screen.getByRole('heading', { name: 'Nový urychlovač' })
+        await screen.findByRole('dialog', { name: 'Nový urychlovač' })
       ).toBeVisible();
       expect(screen.getByRole('textbox', { name: 'Název' })).toHaveValue('');
       expect(screen.getByRole('textbox', { name: 'Poznámka' })).toHaveValue('');
@@ -29,7 +30,7 @@ describe('CodebookEntryModal', () => {
       renderModal({ onSubmit });
 
       await userEvent.type(
-        screen.getByRole('textbox', { name: 'Název' }),
+        await screen.findByRole('textbox', { name: 'Název' }),
         'LU6'
       );
       await userEvent.type(
@@ -50,14 +51,14 @@ describe('CodebookEntryModal', () => {
   });
 
   describe('for an edited entry', () => {
-    it('should start with the values of the entry', () => {
+    it('should start with the values of the entry', async () => {
       renderModal({
         heading: 'Upravit urychlovač',
         entry: { id: 4, name: 'LU4', note: 'TrueBeam', aktivni: false },
       });
 
       expect(
-        screen.getByRole('heading', { name: 'Upravit urychlovač' })
+        await screen.findByRole('dialog', { name: 'Upravit urychlovač' })
       ).toBeVisible();
       expect(screen.getByRole('textbox', { name: 'Název' })).toHaveValue('LU4');
       expect(screen.getByRole('textbox', { name: 'Poznámka' })).toHaveValue(
@@ -70,8 +71,9 @@ describe('CodebookEntryModal', () => {
   });
 
   describe('for an accelerator or a location', () => {
-    it('should not offer the fields of a technique', () => {
+    it('should not offer the fields of a technique', async () => {
       renderModal({ hasTechnikaFields: false });
+      await screen.findByRole('dialog', { name: 'Nový urychlovač' });
 
       expect(
         screen.queryByRole('spinbutton', { name: 'Počet dnů pro plánování' })
@@ -83,7 +85,7 @@ describe('CodebookEntryModal', () => {
   });
 
   describe('for a technique', () => {
-    it('should start with its planning days and verification flag', () => {
+    it('should start with its planning days and verification flag', async () => {
       renderModal({
         hasTechnikaFields: true,
         entry: {
@@ -97,7 +99,9 @@ describe('CodebookEntryModal', () => {
       });
 
       expect(
-        screen.getByRole('spinbutton', { name: 'Počet dnů pro plánování' })
+        await screen.findByRole('spinbutton', {
+          name: 'Počet dnů pro plánování',
+        })
       ).toHaveValue(5);
       expect(
         screen.getByRole('checkbox', { name: 'Vyžaduje ověření' })
@@ -109,7 +113,7 @@ describe('CodebookEntryModal', () => {
       renderModal({ hasTechnikaFields: true, onSubmit });
 
       await userEvent.type(
-        screen.getByRole('textbox', { name: 'Název' }),
+        await screen.findByRole('textbox', { name: 'Název' }),
         'SBRT'
       );
       await userEvent.type(
@@ -130,7 +134,7 @@ describe('CodebookEntryModal', () => {
       });
     });
 
-    it('should let the user change the planning days with the stepper', async () => {
+    it('should submit the planning days the user typed over the old ones', async () => {
       const onSubmit = vi.fn();
       renderModal({
         hasTechnikaFields: true,
@@ -144,15 +148,40 @@ describe('CodebookEntryModal', () => {
         },
         onSubmit,
       });
+      const planningDays = await screen.findByRole('spinbutton', {
+        name: 'Počet dnů pro plánování',
+      });
 
-      await userEvent.click(
-        screen.getByRole('button', { name: 'Zvýšit hodnotu' })
-      );
+      await clearInput(planningDays);
+      await userEvent.type(planningDays, '6');
       await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
 
       expect(onSubmit).toHaveBeenCalledWith(
         expect.objectContaining({ planningDays: '6' })
       );
+    });
+
+    it('should ask for a whole non-negative number and not allow saving other planning days', async () => {
+      renderModal({
+        hasTechnikaFields: true,
+        entry: {
+          id: 2,
+          name: 'VMAT',
+          note: undefined,
+          aktivni: true,
+          requiresVerification: false,
+        },
+      });
+
+      await userEvent.type(
+        await screen.findByRole('spinbutton', {
+          name: 'Počet dnů pro plánování',
+        }),
+        '-3'
+      );
+
+      expect(screen.getByText('Zadejte celé nezáporné číslo')).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Uložit' })).toBeDisabled();
     });
   });
 
@@ -160,22 +189,30 @@ describe('CodebookEntryModal', () => {
     const onClose = vi.fn();
     renderModal({ onClose });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Zrušit' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Zrušit' })
+    );
 
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('should show progress while the entry is being saved', () => {
-    renderModal({ isSaving: true });
+  describe('while the entry is being saved', () => {
+    it('should show the progress and allow neither saving again nor cancelling', async () => {
+      renderModal({ isSaving: true });
 
-    expect(screen.getByText('Ukládání…')).toBeVisible();
+      expect(
+        await screen.findByRole('button', { name: 'Ukládání…' })
+      ).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Zrušit' })).toBeDisabled();
+    });
   });
 
-  it('should explain why saving failed', () => {
+  it('should explain why saving failed', async () => {
     renderModal({ errorMessages: ['Název už existuje'] });
 
-    expect(screen.getByText('Uložení se nezdařilo')).toBeVisible();
-    expect(screen.getByText('Název už existuje')).toBeVisible();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Uložení se nezdařilo Název už existuje'
+    );
   });
 });
 

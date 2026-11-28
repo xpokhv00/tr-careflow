@@ -1,8 +1,12 @@
-import { Modal, Stack, TextInput } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Input } from '@ui5/webcomponents-react/Input';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { Text } from '@ui5/webcomponents-react/Text';
 import { useState } from 'react';
 import type { CreatePacientRequest } from '../../../../api/pacient';
 import { usePacientTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { FormDialog } from '../../../../shared/components/FormDialog/FormDialog';
 import {
   EMPTY_PACIENT_FORM,
   isPacientFormValid,
@@ -10,7 +14,11 @@ import {
   toCreatePacientRequest,
 } from '../../utils/pacientForm';
 import type { PacientFormValues } from '../../utils/pacientForm';
+import styles from './PacientCreateModal.module.css';
 
+const RODNE_CISLO_ID = 'pacient-create-rodne-cislo';
+const LAST_NAME_ID = 'pacient-create-last-name';
+const FIRST_NAME_ID = 'pacient-create-first-name';
 const NAME_MAX_LENGTH = 100;
 
 type PacientCreateModalProps = {
@@ -38,56 +46,64 @@ export const PacientCreateModal: React.FC<PacientCreateModalProps> = ({
   };
 
   return (
-    <Modal
-      open
-      size="sm"
-      modalHeading={t('NewPacient')}
-      primaryButtonText={t('Save')}
-      primaryButtonDisabled={!isPacientFormValid(values)}
-      secondaryButtonText={t('Cancel')}
-      closeButtonLabel={t('Close')}
-      loadingStatus={isSaving ? 'active' : 'inactive'}
-      loadingDescription={t('Saving')}
-      onRequestSubmit={handleSubmit}
-      onRequestClose={onClose}
+    <FormDialog
+      title={t('NewPacient')}
+      submitText={t('Save')}
+      isSubmitDisabled={!isPacientFormValid(values)}
+      isSubmitting={isSaving}
+      onSubmit={handleSubmit}
+      onClose={onClose}
     >
-      <Stack gap={6}>
-        <TextInput
-          id="pacient-create-rodne-cislo"
-          labelText={t('FieldRodneCislo')}
-          helperText={t('FieldRodneCisloHelper')}
+      {errorMessages && (
+        <ErrorNotification title={t('SavingFailed')} messages={errorMessages} />
+      )}
+      <FlexBox direction="Column">
+        <Label for={RODNE_CISLO_ID} required>
+          {t('FieldRodneCislo')}
+        </Label>
+        <Input
+          id={RODNE_CISLO_ID}
+          className={styles.field}
+          required
           value={values.rodneCislo}
-          invalid={isRodneCisloInvalid}
-          invalidText={t('RodneCisloInvalid')}
-          onChange={(event) =>
+          valueState={isRodneCisloInvalid ? 'Negative' : 'None'}
+          valueStateMessage={<span>{t('RodneCisloInvalid')}</span>}
+          onInput={(event) =>
             setValues({ ...values, rodneCislo: event.target.value })
           }
         />
-        <TextInput
-          id="pacient-create-last-name"
-          labelText={t('FieldLastName')}
-          maxLength={NAME_MAX_LENGTH}
+        <Text>{t('FieldRodneCisloHelper')}</Text>
+      </FlexBox>
+      <FlexBox direction="Column">
+        <Label for={LAST_NAME_ID} required>
+          {t('FieldLastName')}
+        </Label>
+        <Input
+          id={LAST_NAME_ID}
+          className={styles.field}
+          required
+          maxlength={NAME_MAX_LENGTH}
           value={values.lastName}
-          onChange={(event) =>
+          onInput={(event) =>
             setValues({ ...values, lastName: event.target.value })
           }
         />
-        <TextInput
-          id="pacient-create-first-name"
-          labelText={t('FieldFirstName')}
-          maxLength={NAME_MAX_LENGTH}
+      </FlexBox>
+      <FlexBox direction="Column">
+        <Label for={FIRST_NAME_ID} required>
+          {t('FieldFirstName')}
+        </Label>
+        <Input
+          id={FIRST_NAME_ID}
+          className={styles.field}
+          required
+          maxlength={NAME_MAX_LENGTH}
           value={values.firstName}
-          onChange={(event) =>
+          onInput={(event) =>
             setValues({ ...values, firstName: event.target.value })
           }
         />
-        {errorMessages && (
-          <ErrorNotification
-            title={t('SavingFailed')}
-            messages={errorMessages}
-          />
-        )}
-      </Stack>
-    </Modal>
+      </FlexBox>
+    </FormDialog>
   );
 };

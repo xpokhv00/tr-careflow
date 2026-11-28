@@ -14,11 +14,14 @@
   "NoTreatmentsInDays": "Od {{from}} do {{to}} není naplánováno žádné ozařování.",
   "ProgressTitle": "Průběh ozařování",
   "ProgressDescription": "Ozáření a zbývající pacienti dne {{date}}",
+  "ProgressCompleted": "Ozářeno pacientů",
+  "ProgressRemaining": "Zbývá pacientů",
   "ProgressMachine": "Ozářeno pacientů: {{completed}} z {{total}}, zbývá: {{remaining}}",
   "ProgressMachineIdle": "Žádní pacienti k ozáření",
   "ProgressNoTreatments": "Na tento den není naplánováno žádné ozařování.",
   "ScheduleTitle": "Provoz ozařovacích přístrojů",
   "ScheduleDescription": "Počet pacientů a plánované časy prvního a posledního ozařování",
   "ScheduleColumnMachine": "Přístroj",
+  "ScheduleSelectedDay": "{{day}} (vybraný den)",
   "ScheduleTimes": "{{first}}–{{last}}"
 }

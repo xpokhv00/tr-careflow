@@ -1,0 +1,33 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  gap: var(--sapContent_Space_S);
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sapContent_Space_S);
+  min-inline-size: 0;
+  padding: var(--sapContent_Space_S);
+  border: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
+  border-block-start: calc(var(--sapList_BorderWidth) * 3) solid
+    var(--sapHighlightColor);
+  border-radius: var(--sapElement_BorderCornerRadius);
+  background: var(--sapGroup_ContentBackground);
+}
+
+.label {
+  color: var(--sapContent_LabelColor);
+  overflow-wrap: anywhere;
+}
+
+.value {
+  margin: 0;
+  font-family: var(--sapFontBoldFamily);
+  font-size: var(--sapFontHeader1Size);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}

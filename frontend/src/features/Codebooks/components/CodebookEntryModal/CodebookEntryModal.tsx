@@ -1,15 +1,12 @@
-import {
-  Checkbox,
-  Modal,
-  NumberInput,
-  Stack,
-  TextArea,
-  TextInput,
-} from '@carbon/react';
+import { CheckBox } from '@ui5/webcomponents-react/CheckBox';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Input } from '@ui5/webcomponents-react/Input';
+import { Label } from '@ui5/webcomponents-react/Label';
+import { TextArea } from '@ui5/webcomponents-react/TextArea';
 import { useState } from 'react';
 import { useCodebooksTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
-import { translateNumberInput } from '../../../../shared/utils/carbonTranslations';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { FormDialog } from '../../../../shared/components/FormDialog/FormDialog';
 import {
   isCodebookFormValid,
   isPlanningDaysValid,
@@ -19,9 +16,12 @@ import type {
   CodebookEntry,
   CodebookFormValues,
 } from '../../utils/codebookEntry';
+import styles from './CodebookEntryModal.module.css';
 
+const NAME_ID = 'codebook-entry-name';
+const NOTE_ID = 'codebook-entry-note';
+const PLANNING_DAYS_ID = 'codebook-entry-planning-days';
 const NOTE_ROWS = 3;
-const MIN_PLANNING_DAYS = 0;
 
 type CodebookEntryModalProps = {
   heading: string;
@@ -52,77 +52,81 @@ export const CodebookEntryModal: React.FC<CodebookEntryModalProps> = ({
   };
 
   return (
-    <Modal
-      open
-      size="sm"
-      modalHeading={heading}
-      primaryButtonText={t('Save')}
-      primaryButtonDisabled={!isCodebookFormValid(values)}
-      secondaryButtonText={t('Cancel')}
-      closeButtonLabel={t('Close')}
-      loadingStatus={isSaving ? 'active' : 'inactive'}
-      loadingDescription={t('Saving')}
-      onRequestSubmit={handleSubmit}
-      onRequestClose={onClose}
+    <FormDialog
+      title={heading}
+      submitText={t('Save')}
+      isSubmitDisabled={!isCodebookFormValid(values)}
+      isSubmitting={isSaving}
+      onSubmit={handleSubmit}
+      onClose={onClose}
     >
-      <Stack gap={6}>
-        <TextInput
-          id="codebook-entry-name"
-          labelText={t('FieldName')}
+      {errorMessages && (
+        <ErrorNotification title={t('SavingFailed')} messages={errorMessages} />
+      )}
+      <FlexBox direction="Column">
+        <Label for={NAME_ID} required>
+          {t('FieldName')}
+        </Label>
+        <Input
+          id={NAME_ID}
+          className={styles.field}
+          required
           value={values.name}
-          onChange={(event) =>
+          onInput={(event) =>
             setValues({ ...values, name: event.target.value })
           }
         />
+      </FlexBox>
+      <FlexBox direction="Column">
+        <Label for={NOTE_ID}>{t('FieldNote')}</Label>
         <TextArea
-          id="codebook-entry-note"
-          labelText={t('FieldNote')}
+          id={NOTE_ID}
           rows={NOTE_ROWS}
           value={values.note}
-          onChange={(event) =>
+          onInput={(event) =>
             setValues({ ...values, note: event.target.value })
           }
         />
-        {hasTechnikaFields && (
-          <NumberInput
-            id="codebook-entry-planning-days"
-            label={t('FieldPlanningDays')}
-            allowEmpty
-            min={MIN_PLANNING_DAYS}
+      </FlexBox>
+      {hasTechnikaFields && (
+        <FlexBox direction="Column">
+          <Label for={PLANNING_DAYS_ID}>{t('FieldPlanningDays')}</Label>
+          <Input
+            id={PLANNING_DAYS_ID}
+            className={styles.field}
+            type="Number"
             value={values.planningDays}
-            invalid={!isPlanningDaysValid(values.planningDays)}
-            invalidText={t('PlanningDaysInvalid')}
-            translateWithId={translateNumberInput}
-            onChange={(_event, { value }) =>
-              setValues({ ...values, planningDays: String(value) })
+            valueState={
+              isPlanningDaysValid(values.planningDays) ? 'None' : 'Negative'
+            }
+            valueStateMessage={<span>{t('PlanningDaysInvalid')}</span>}
+            onInput={(event) =>
+              setValues({ ...values, planningDays: event.target.value })
             }
           />
-        )}
-        <Checkbox
-          id="codebook-entry-aktivni"
-          labelText={t('FieldAktivni')}
+        </FlexBox>
+      )}
+      <FlexBox direction="Column">
+        <CheckBox
+          text={t('FieldAktivni')}
           checked={values.aktivni}
-          onChange={(_event, { checked }) =>
-            setValues({ ...values, aktivni: checked })
+          onChange={(event) =>
+            setValues({ ...values, aktivni: event.target.checked })
           }
         />
         {hasTechnikaFields && (
-          <Checkbox
-            id="codebook-entry-requires-verification"
-            labelText={t('FieldRequiresVerification')}
+          <CheckBox
+            text={t('FieldRequiresVerification')}
             checked={values.requiresVerification}
-            onChange={(_event, { checked }) =>
-              setValues({ ...values, requiresVerification: checked })
+            onChange={(event) =>
+              setValues({
+                ...values,
+                requiresVerification: event.target.checked,
+              })
             }
           />
         )}
-        {errorMessages && (
-          <ErrorNotification
-            title={t('SavingFailed')}
-            messages={errorMessages}
-          />
-        )}
-      </Stack>
-    </Modal>
+      </FlexBox>
+    </FormDialog>
   );
 };

@@ -1,10 +1,11 @@
-import { Stack } from '@carbon/react';
+import { Text } from '@ui5/webcomponents-react/Text';
 import type { LuDashboardMachine } from '../../../../api/luDashboard';
 import { useLuDashboardTranslation } from '../../../../i18n/hooks';
 import { formatDate } from '../../../../shared/utils/date';
 import { hasSelectedDayPatients } from '../../utils/machineLoad';
 import { DashboardPanel } from '../DashboardPanel/DashboardPanel';
-import { MachineProgress } from './MachineProgress';
+import { ProgressChart } from './ProgressChart';
+import { ProgressSummary } from './ProgressSummary';
 
 type TreatmentProgressProps = {
   date: string;
@@ -28,13 +29,12 @@ export const TreatmentProgress: React.FC<TreatmentProgressProps> = ({
       description={t('ProgressDescription', { date: formatDate(date) })}
     >
       {hasSelectedDayPatients(machines) ? (
-        <Stack gap={5}>
-          {machines.map((machine) => (
-            <MachineProgress key={machine.machineId} machine={machine} />
-          ))}
-        </Stack>
+        <>
+          <ProgressChart machines={machines} />
+          <ProgressSummary machines={machines} />
+        </>
       ) : (
-        <p>{t('ProgressNoTreatments')}</p>
+        <Text>{t('ProgressNoTreatments')}</Text>
       )}
     </DashboardPanel>
   );

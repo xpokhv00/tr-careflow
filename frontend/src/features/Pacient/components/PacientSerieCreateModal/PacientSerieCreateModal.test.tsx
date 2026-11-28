@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { clearInput } from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { PacientSerieCreateModal } from './PacientSerieCreateModal';
 
 type ModalOverrides = Partial<
@@ -9,11 +10,12 @@ type ModalOverrides = Partial<
 >;
 
 describe('PacientSerieCreateModal', () => {
-  it('should name the patient and offer the suggested name of the series', () => {
+  it('should name the patient and offer the suggested name of the series', async () => {
     renderModal({ suggestedName: 'C3' });
 
-    expect(screen.getByRole('heading', { name: 'Nová série' })).toBeVisible();
-    expect(screen.getByText('Svoboda Petr')).toBeVisible();
+    const dialog = await screen.findByRole('dialog', { name: 'Nová série' });
+
+    expect(within(dialog).getByText('Svoboda Petr')).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Název série' })).toHaveValue(
       'C3'
     );
@@ -22,25 +24,21 @@ describe('PacientSerieCreateModal', () => {
 
   it('should not allow saving a series without a name', async () => {
     renderModal({ suggestedName: 'C3' });
+    const name = await screen.findByRole('textbox', { name: 'Název série' });
 
-    await userEvent.clear(screen.getByRole('textbox', { name: 'Název série' }));
-    await userEvent.type(
-      screen.getByRole('textbox', { name: 'Název série' }),
-      '  '
-    );
+    await clearInput(name);
+    await userEvent.type(name, '  ');
 
     expect(screen.getByRole('button', { name: 'Uložit' })).toBeDisabled();
   });
 
   describe('when the name could not be suggested', () => {
-    it('should say so and wait for a name typed by the user', () => {
+    it('should say so and wait for a name typed by the user', async () => {
       renderModal({ suggestedName: undefined });
 
-      expect(
-        screen.getByText(
-          'Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.'
-        )
-      ).toBeVisible();
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.'
+      );
       expect(screen.getByRole('textbox', { name: 'Název série' })).toHaveValue(
         ''
       );
@@ -52,18 +50,11 @@ describe('PacientSerieCreateModal', () => {
     it('should submit the patient, the trimmed name and the CT sim date', async () => {
       const onSubmit = vi.fn();
       renderModal({ suggestedName: 'C3', onSubmit });
+      const name = await screen.findByRole('textbox', { name: 'Název série' });
 
-      await userEvent.clear(
-        screen.getByRole('textbox', { name: 'Název série' })
-      );
-      await userEvent.type(
-        screen.getByRole('textbox', { name: 'Název série' }),
-        ' C2 '
-      );
-      await userEvent.type(
-        screen.getByRole('textbox', { name: 'CT Sim datum' }),
-        '09.03.2026'
-      );
+      await clearInput(name);
+      await userEvent.type(name, ' C2 ');
+      await userEvent.type(screen.getByLabelText('CT Sim datum'), '09.03.2026');
       await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
 
       expect(onSubmit).toHaveBeenCalledWith({
@@ -77,7 +68,9 @@ describe('PacientSerieCreateModal', () => {
       const onSubmit = vi.fn();
       renderModal({ suggestedName: 'C1', onSubmit });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Uložit' })
+      );
 
       expect(onSubmit).toHaveBeenCalledWith({
         pacientId: 4,
@@ -91,22 +84,27 @@ describe('PacientSerieCreateModal', () => {
     const onClose = vi.fn();
     renderModal({ onClose });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Zrušit' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Zrušit' })
+    );
 
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('should show progress while the series is being saved', () => {
+  it('should show progress and not allow saving again while the series is being saved', async () => {
     renderModal({ isSaving: true });
 
-    expect(screen.getByText('Ukládání…')).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: 'Ukládání…' })
+    ).toBeDisabled();
   });
 
-  it('should explain why saving failed', () => {
+  it('should explain why saving failed', async () => {
     renderModal({ errorMessages: ['Série C1 už u pacienta existuje'] });
 
-    expect(screen.getByText('Uložení se nezdařilo')).toBeVisible();
-    expect(screen.getByText('Série C1 už u pacienta existuje')).toBeVisible();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Uložení se nezdařilo Série C1 už u pacienta existuje'
+    );
   });
 });
 

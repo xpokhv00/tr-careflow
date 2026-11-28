@@ -1,10 +1,10 @@
-import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   mockGetUzivatele,
   mockUzivatel,
 } from '../../../../test/mocks/codebooks';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { screen } from '../../../../test/ui5/screen';
 import { UzivatelListContainer } from './UzivatelListContainer';
 
 describe('UzivatelListContainer', () => {
@@ -27,9 +27,10 @@ describe('UzivatelListContainer', () => {
       ],
     });
 
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
     expect(await screen.findByText('Novák Jan')).toBeVisible();
     expect(screen.getByText('Dvořák Karel')).toBeVisible();
-    expect(screen.getByText('2 záznamy')).toBeVisible();
+    expect(screen.getByRole('heading', { name: '2 záznamy' })).toBeVisible();
     expect(onRequest).toHaveBeenCalledWith({ query: {}, body: undefined });
   });
 

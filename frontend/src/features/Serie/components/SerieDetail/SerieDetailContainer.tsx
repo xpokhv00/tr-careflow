@@ -1,19 +1,18 @@
-import { SkeletonText } from '@carbon/react';
 import { useState } from 'react';
 import { usePacientEditLock } from '../../../../api/pacientEditLock';
 import { useSerieDetail } from '../../../../api/serie';
 import type { SerieDetail as SerieDetailData } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
 import { useSerieStatusAction } from '../../hooks/useSerieStatusAction';
 import { KurzyEditorContainer } from '../KurzyEditor/KurzyEditorContainer';
 import { SerieEditModalContainer } from '../SerieEditModal/SerieEditModalContainer';
 import { SerieStatusModal } from '../SerieStatusModal/SerieStatusModal';
 import { WorkflowStepperContainer } from '../WorkflowStepper/WorkflowStepperContainer';
 import { SerieDetail } from './SerieDetail';
-import styles from './SerieDetail.module.scss';
-
-const SKELETON_LINE_COUNT = 8;
+import styles from './SerieDetail.module.css';
+import { SerieDetailFrame } from './SerieDetailFrame';
 
 type SerieDetailContainerProps = {
   serieId: number;
@@ -33,18 +32,19 @@ export const SerieDetailContainer: React.FC<SerieDetailContainerProps> = ({
 
   if (serieDetail.isLoading) {
     return (
-      <div className={styles.detail} aria-label={t('Loading')}>
-        <SkeletonText heading />
-        <SkeletonText paragraph lineCount={SKELETON_LINE_COUNT} />
-      </div>
+      <SerieDetailFrame onClose={onClose}>
+        <LoadingIndicator />
+      </SerieDetailFrame>
     );
   }
 
   if (!serie) {
     return (
-      <div className={styles.detail}>
-        <ErrorNotification title={t('SerieNotFound')} />
-      </div>
+      <SerieDetailFrame onClose={onClose}>
+        <div className={styles.message}>
+          <ErrorNotification title={t('SerieNotFound')} />
+        </div>
+      </SerieDetailFrame>
     );
   }
 

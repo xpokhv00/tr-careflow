@@ -33,27 +33,34 @@ export const CodebookSelect: React.FC<CodebookSelectProps> = ({
   hideLabel,
   disabled,
   readOnly,
-}) => (
-  <FlexBox direction="Column">
-    {!hideLabel && <Label for={id}>{labelText}</Label>}
-    <Select
-      id={id}
-      accessibleName={hideLabel ? labelText : undefined}
-      value={value === undefined ? EMPTY_VALUE : String(value)}
-      disabled={disabled}
-      readonly={readOnly}
-      onChange={({ detail }) =>
-        onChange(
-          parseOptionalNumber(detail.selectedOption.value ?? EMPTY_VALUE)
-        )
-      }
-    >
-      <Option value={EMPTY_VALUE}>{emptyText}</Option>
-      {options.map((option) => (
-        <Option key={option.value} value={String(option.value)}>
-          {option.label}
-        </Option>
-      ))}
-    </Select>
-  </FlexBox>
-);
+}) => {
+  const selectValue = value === undefined ? EMPTY_VALUE : String(value);
+
+  return (
+    <FlexBox direction="Column">
+      {!hideLabel && <Label for={id}>{labelText}</Label>}
+      <Select
+        id={id}
+        accessibleName={hideLabel ? labelText : undefined}
+        value={selectValue}
+        disabled={disabled}
+        readonly={readOnly}
+        onChange={({ target, detail }) => {
+          const pickedValue = detail.selectedOption.value ?? EMPTY_VALUE;
+          // The select has already switched to the picked option. It goes
+          // back to the value of the parent, so a change the parent does not
+          // accept (a save that fails) is not left on the screen.
+          target.value = selectValue;
+          onChange(parseOptionalNumber(pickedValue));
+        }}
+      >
+        <Option value={EMPTY_VALUE}>{emptyText}</Option>
+        {options.map((option) => (
+          <Option key={option.value} value={String(option.value)}>
+            {option.label}
+          </Option>
+        ))}
+      </Select>
+    </FlexBox>
+  );
+};

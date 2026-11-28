@@ -1,14 +1,18 @@
-import { Modal, Stack, TimePicker } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Input } from '@ui5/webcomponents-react/Input';
+import { Label } from '@ui5/webcomponents-react/Label';
 import { useState } from 'react';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { DateField } from '../../../../shared/carbon/DateField/DateField';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { DateField } from '../../../../shared/components/DateField/DateField';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { FormDialog } from '../../../../shared/components/FormDialog/FormDialog';
 import {
   isValidTime,
   joinLocalDateTime,
   splitLocalDateTime,
 } from '../../../../shared/utils/date';
 
+const TIME_ID = 'serie-planovani-time';
 const TIME_MAX_LENGTH = 5;
 
 type PlanovaniModalProps = {
@@ -34,48 +38,51 @@ export const PlanovaniModal: React.FC<PlanovaniModalProps> = ({
   const [values, setValues] = useState(() => splitLocalDateTime(plannedAt));
   const isTimeValid = isValidTime(values.time);
   const nextPlannedAt = isTimeValid ? joinLocalDateTime(values) : undefined;
+  const isTimeRejected = values.time !== '' && !isTimeValid;
 
   return (
-    <Modal
-      open
-      size="sm"
-      modalLabel={serieName}
-      modalHeading={heading}
-      primaryButtonText={t('Save')}
-      primaryButtonDisabled={nextPlannedAt === undefined}
-      secondaryButtonText={t('Cancel')}
-      closeButtonLabel={t('Close')}
-      loadingStatus={isSaving ? 'active' : 'inactive'}
-      loadingDescription={t('Saving')}
-      onRequestSubmit={() => nextPlannedAt && onSubmit(nextPlannedAt)}
-      onRequestClose={onClose}
+    <FormDialog
+      title={heading}
+      subtitle={serieName}
+      submitText={t('Save')}
+      size="small"
+      isSubmitDisabled={nextPlannedAt === undefined}
+      isSubmitting={isSaving}
+      onSubmit={() => {
+        if (nextPlannedAt !== undefined) {
+          onSubmit(nextPlannedAt);
+        }
+      }}
+      onClose={onClose}
     >
-      <Stack gap={6}>
-        <DateField
-          id="serie-planovani-date"
-          labelText={t('FieldDatumPlanovani')}
-          value={values.date}
-          onChange={(date) => setValues({ ...values, date })}
-        />
-        <TimePicker
-          id="serie-planovani-time"
-          labelText={t('FieldCasPlanovani')}
+      <DateField
+        id="serie-planovani-date"
+        labelText={t('FieldDatumPlanovani')}
+        value={values.date}
+        onChange={(date) => setValues({ ...values, date })}
+      />
+      <FlexBox direction="Column">
+        <Label for={TIME_ID}>{t('FieldCasPlanovani')}</Label>
+        <Input
+          id={TIME_ID}
           placeholder={t('TimePlaceholder')}
-          maxLength={TIME_MAX_LENGTH}
+          maxlength={TIME_MAX_LENGTH}
           value={values.time}
-          invalid={values.time !== '' && !isTimeValid}
-          invalidText={t('TimeInvalid')}
-          onChange={(event) =>
+          valueState={isTimeRejected ? 'Negative' : 'None'}
+          valueStateMessage={
+            isTimeRejected ? <span>{t('TimeInvalid')}</span> : undefined
+          }
+          onInput={(event) =>
             setValues({ ...values, time: event.target.value })
           }
         />
-        {errorMessages && (
-          <ErrorNotification
-            title={t('PlanovaniSaveFailed')}
-            messages={errorMessages}
-          />
-        )}
-      </Stack>
-    </Modal>
+      </FlexBox>
+      {errorMessages && (
+        <ErrorNotification
+          title={t('PlanovaniSaveFailed')}
+          messages={errorMessages}
+        />
+      )}
+    </FormDialog>
   );
 };

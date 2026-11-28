@@ -1,23 +1,33 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Kurz } from '../../../../api/kurz';
 import { mockKurz } from '../../../../test/mocks/kurz';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  clearInput,
+  getCellTexts,
+  getOptionNames,
+  getTableRows,
+  selectOption,
+} from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import { KURZ_CODEBOOKS } from '../../test/mocks/serieDetailPage';
 import { KurzyEditor } from './KurzyEditor';
 
 type EditorOverrides = Partial<React.ComponentProps<typeof KurzyEditor>>;
 
 describe('KurzyEditor', () => {
-  it('should say there are no courses when the series has none', () => {
+  it('should say there are no courses when the series has none', async () => {
     renderEditor([]);
 
-    expect(screen.getByText('Aktivní kurzy (0)')).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Aktivní kurzy (0)' })
+    ).toBeVisible();
     expect(screen.getByText('Žádné kurzy')).toBeVisible();
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
   });
 
-  it('should show the values of every active course', () => {
+  it('should show the values of every active course', async () => {
     renderEditor([
       mockKurz({
         kurzID: 1,
@@ -32,19 +42,22 @@ describe('KurzyEditor', () => {
       mockKurz({ kurzID: 2, name: 'C1.2' }),
     ]);
 
-    expect(screen.getByText('Aktivní kurzy (2)')).toBeVisible();
+    const table = await screen.findByRole('grid', {
+      name: 'Aktivní kurzy (2)',
+    });
+    expect(getTableRows(table)).toHaveLength(2);
     expect(
       screen.getByRole('textbox', { name: 'Název kurzu C1.1' })
     ).toHaveValue('C1.1');
     expect(
       screen.getByRole('combobox', { name: 'Lokalita kurzu C1.1' })
-    ).toHaveValue('2');
+    ).toHaveTextContent('Prsa');
     expect(
       screen.getByRole('combobox', { name: 'Technika kurzu C1.1' })
-    ).toHaveValue('2');
+    ).toHaveTextContent('VMAT');
     expect(
       screen.getByRole('combobox', { name: 'Urychlovač kurzu C1.1' })
-    ).toHaveValue('1');
+    ).toHaveTextContent('TrueBeam 1');
     expect(
       screen.getByRole('checkbox', { name: 'Kurz C1.1 je naplánován' })
     ).toBeChecked();
@@ -54,41 +67,64 @@ describe('KurzyEditor', () => {
     expect(screen.getByText('Boost')).toBeVisible();
     expect(
       screen.getByRole('combobox', { name: 'Lokalita kurzu C1.2' })
-    ).toHaveValue('');
+    ).toHaveTextContent('—');
   });
 
-  it('should offer every codebook entry and an empty choice', () => {
+  it('should name every column of the courses', async () => {
     renderEditor([mockKurz({ name: 'C1.1' })]);
 
+    const table = await screen.findByRole('grid', {
+      name: 'Aktivní kurzy (1)',
+    });
+
     expect(
-      within(screen.getByRole('combobox', { name: 'Technika kurzu C1.1' }))
-        .getAllByRole('option')
-        .map((option) => option.textContent)
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    ).toEqual([
+      'Název',
+      'Lokalita',
+      'Technika',
+      'Urychlovač',
+      'Naplánováno',
+      'Ověřeno',
+      'Poznámka',
+      'Akce',
+    ]);
+  });
+
+  it('should offer every codebook entry and an empty choice', async () => {
+    renderEditor([mockKurz({ name: 'C1.1' })], { isEditing: true });
+
+    expect(
+      await getOptionNames(
+        await screen.findByRole('combobox', { name: 'Technika kurzu C1.1' })
+      )
     ).toEqual(['—', '3D-CRT', 'VMAT']);
   });
 
   describe('verification', () => {
-    it('should be available for a technique that requires it', () => {
+    it('should be available for a technique that requires it', async () => {
       renderEditor([mockKurz({ name: 'C1.1', technikaID: 2 })], {
         isEditing: true,
       });
 
       expect(
-        screen.getByRole('checkbox', { name: 'Kurz C1.1 je ověřen' })
-      ).toBeEnabled();
+        await screen.findByRole('checkbox', { name: 'Kurz C1.1 je ověřen' })
+      ).not.toHaveAttribute('aria-disabled', 'true');
     });
 
     it.each([
       ['a technique that does not require it', 1],
       ['no technique', undefined],
-    ])('should not be available for %s', (_description, technikaId) => {
+    ])('should not be available for %s', async (_description, technikaId) => {
       renderEditor([mockKurz({ name: 'C1.1', technikaID: technikaId })], {
         isEditing: true,
       });
 
       expect(
-        screen.getByRole('checkbox', { name: 'Kurz C1.1 je ověřen' })
-      ).toBeDisabled();
+        await screen.findByRole('checkbox', { name: 'Kurz C1.1 je ověřen' })
+      ).toHaveAttribute('aria-disabled', 'true');
     });
   });
 
@@ -100,7 +136,7 @@ describe('KurzyEditor', () => {
       });
 
       expect(
-        screen.getByRole('textbox', { name: 'Název kurzu C1.1' })
+        await screen.findByRole('textbox', { name: 'Název kurzu C1.1' })
       ).toHaveAttribute('readonly');
       expect(
         screen.getByRole('combobox', { name: 'Technika kurzu C1.1' })
@@ -121,26 +157,29 @@ describe('KurzyEditor', () => {
       expect(onBeginEdit).toHaveBeenCalledOnce();
     });
 
-    it('should not report a change of a course', async () => {
+    it('should not offer or report a change of a course', async () => {
       const onChange = vi.fn();
       renderEditor([mockKurz({ name: 'C1.1', technikaID: 2 })], { onChange });
 
-      await userEvent.selectOptions(
-        screen.getByRole('combobox', { name: 'Technika kurzu C1.1' }),
-        '3D-CRT'
+      await userEvent.click(
+        await screen.findByRole('combobox', { name: 'Technika kurzu C1.1' })
       );
       await userEvent.click(
         screen.getByRole('checkbox', { name: 'Kurz C1.1 je naplánován' })
       );
 
+      expect(screen.queryAllByRole('option')).toEqual([]);
+      expect(
+        screen.getByRole('checkbox', { name: 'Kurz C1.1 je naplánován' })
+      ).not.toBeChecked();
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('should not allow starting an edit or adding a course while it is disabled', () => {
+    it('should not allow starting an edit or adding a course while it is disabled', async () => {
       renderEditor([], { isStartDisabled: true });
 
       expect(
-        screen.getByRole('button', { name: 'Upravit kurzy' })
+        await screen.findByRole('button', { name: 'Upravit kurzy' })
       ).toBeDisabled();
       expect(
         screen.getByRole('button', { name: 'Přidat kurz' })
@@ -157,11 +196,11 @@ describe('KurzyEditor', () => {
       });
 
       expect(
+        await screen.findByRole('textbox', { name: 'Název kurzu C1.1' })
+      ).not.toHaveAttribute('readonly');
+      expect(
         screen.queryByRole('button', { name: 'Upravit kurzy' })
       ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole('textbox', { name: 'Název kurzu C1.1' })
-      ).not.toHaveAttribute('readonly');
       await userEvent.click(
         screen.getByRole('button', { name: 'Ukončit úpravy' })
       );
@@ -169,11 +208,11 @@ describe('KurzyEditor', () => {
       expect(onFinishEdit).toHaveBeenCalledOnce();
     });
 
-    it('should not allow finishing the edit while a change is being saved', () => {
+    it('should not allow finishing the edit while a change is being saved', async () => {
       renderEditor([], { isEditing: true, isFinishDisabled: true });
 
       expect(
-        screen.getByRole('button', { name: 'Ukončit úpravy' })
+        await screen.findByRole('button', { name: 'Ukončit úpravy' })
       ).toBeDisabled();
     });
   });
@@ -185,7 +224,7 @@ describe('KurzyEditor', () => {
       renderEditor([kurz], { isEditing: true, onChange });
 
       await userEvent.type(
-        screen.getByRole('textbox', { name: 'Název kurzu C1.1' }),
+        await screen.findByRole('textbox', { name: 'Název kurzu C1.1' }),
         ' boost'
       );
       await userEvent.tab();
@@ -193,17 +232,19 @@ describe('KurzyEditor', () => {
       expect(onChange).toHaveBeenCalledWith(kurz, { name: 'C1.1 boost' });
     });
 
-    it('should report a renamed course when the user presses Enter', async () => {
+    it('should not report a name while the user is still typing it', async () => {
       const onChange = vi.fn();
-      const kurz = mockKurz({ name: 'C1.1' });
-      renderEditor([kurz], { isEditing: true, onChange });
+      renderEditor([mockKurz({ name: 'C1.1' })], {
+        isEditing: true,
+        onChange,
+      });
 
       await userEvent.type(
-        screen.getByRole('textbox', { name: 'Název kurzu C1.1' }),
-        'b{Enter}'
+        await screen.findByRole('textbox', { name: 'Název kurzu C1.1' }),
+        ' boost'
       );
 
-      expect(onChange).toHaveBeenCalledWith(kurz, { name: 'C1.1b' });
+      expect(onChange).not.toHaveBeenCalled();
     });
 
     it('should not report a name that was left unchanged or emptied', async () => {
@@ -213,8 +254,8 @@ describe('KurzyEditor', () => {
         onChange,
       });
 
-      await userEvent.clear(
-        screen.getByRole('textbox', { name: 'Název kurzu C1.1' })
+      await clearInput(
+        await screen.findByRole('textbox', { name: 'Název kurzu C1.1' })
       );
       await userEvent.tab();
 
@@ -233,8 +274,8 @@ describe('KurzyEditor', () => {
         const kurz = mockKurz({ name: 'C1.1', lokalitaID: 1 });
         renderEditor([kurz], { isEditing: true, onChange });
 
-        await userEvent.selectOptions(
-          screen.getByRole('combobox', { name: selectName }),
+        await selectOption(
+          await screen.findByRole('combobox', { name: selectName }),
           optionName
         );
 
@@ -248,7 +289,7 @@ describe('KurzyEditor', () => {
       renderEditor([kurz], { isEditing: true, onChange });
 
       await userEvent.click(
-        screen.getByRole('checkbox', { name: 'Kurz C1.1 je naplánován' })
+        await screen.findByRole('checkbox', { name: 'Kurz C1.1 je naplánován' })
       );
 
       expect(onChange).toHaveBeenCalledWith(kurz, { naplanovano: true });
@@ -260,7 +301,7 @@ describe('KurzyEditor', () => {
       renderEditor([kurz], { isEditing: true, onChange });
 
       await userEvent.click(
-        screen.getByRole('checkbox', { name: 'Kurz C1.1 je ověřen' })
+        await screen.findByRole('checkbox', { name: 'Kurz C1.1 je ověřen' })
       );
 
       expect(onChange).toHaveBeenCalledWith(kurz, { overeno: true });
@@ -273,7 +314,9 @@ describe('KurzyEditor', () => {
     renderEditor([kurz], { isEditing: true, onEditNote });
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Upravit poznámku ke kurzu C1.1' })
+      await screen.findByRole('button', {
+        name: 'Upravit poznámku ke kurzu C1.1',
+      })
     );
 
     expect(onEditNote).toHaveBeenCalledWith(kurz);
@@ -285,7 +328,7 @@ describe('KurzyEditor', () => {
     renderEditor([kurz], { onArchive });
 
     await userEvent.click(
-      screen.getByRole('button', { name: 'Archivovat kurz C1.1' })
+      await screen.findByRole('button', { name: 'Archivovat kurz C1.1' })
     );
 
     expect(onArchive).toHaveBeenCalledWith(kurz);
@@ -295,7 +338,9 @@ describe('KurzyEditor', () => {
     const onAdd = vi.fn();
     renderEditor([], { onAdd });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Přidat kurz' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Přidat kurz' })
+    );
 
     expect(onAdd).toHaveBeenCalledOnce();
   });
@@ -306,7 +351,7 @@ describe('KurzyEditor', () => {
       isArchiveDisabled: true,
     });
     await userEvent.click(
-      screen.getByRole('button', { name: 'Archivované kurzy (1)' })
+      await screen.findByRole('button', { name: 'Archivované kurzy (1)' })
     );
 
     expect(
@@ -317,26 +362,28 @@ describe('KurzyEditor', () => {
     ).toBeDisabled();
   });
 
-  it('should say who is editing the patient when the lock could not be taken', () => {
+  it('should say who is editing the patient when the lock could not be taken', async () => {
     renderEditor([mockKurz()], {
       lockFailure: { reason: 'heldByOther', holder: 'Novák Jan' },
     });
 
     expect(
-      screen.getByText('Pacienta právě upravuje Novák Jan.')
+      await screen.findByText('Pacienta právě upravuje Novák Jan.')
     ).toBeVisible();
   });
 
-  it('should explain that the courses could not be loaded', () => {
+  it('should explain that the courses could not be loaded', async () => {
     renderEditor([], { hasLoadError: true });
 
-    expect(screen.getByText('Chyba při načítání dat')).toBeVisible();
+    expect(await screen.findByText('Chyba při načítání dat')).toBeVisible();
   });
 
-  it('should explain that a change could not be saved', () => {
+  it('should explain that a change could not be saved', async () => {
     renderEditor([mockKurz()], { hasSaveError: true });
 
-    expect(screen.getByText('Změnu kurzu se nepodařilo uložit')).toBeVisible();
+    expect(
+      await screen.findByText('Změnu kurzu se nepodařilo uložit')
+    ).toBeVisible();
   });
 
   describe('archived courses', () => {
@@ -352,30 +399,39 @@ describe('KurzyEditor', () => {
       }),
     ];
 
-    it('should not be mentioned when there are none', () => {
+    it('should not be mentioned when there are none', async () => {
       renderEditor([mockKurz()]);
+      await screen.findByRole('grid', { name: 'Aktivní kurzy (1)' });
 
       expect(
         screen.queryByRole('button', { name: 'Archivované kurzy (0)' })
       ).not.toBeInTheDocument();
     });
 
-    it('should be listed read-only in a collapsed section', async () => {
+    it('should stay collapsed until the user opens them', async () => {
+      renderEditor([], { archivedKurzy });
+
+      expect(
+        await screen.findByRole('button', { name: 'Archivované kurzy (1)' })
+      ).toHaveAttribute('aria-expanded', 'false');
+      expect(
+        screen.queryByRole('grid', { name: 'Archivované kurzy (1)' })
+      ).not.toBeInTheDocument();
+    });
+
+    it('should be listed read-only when the user opens them', async () => {
       renderEditor([], { archivedKurzy });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Archivované kurzy (1)' })
+        await screen.findByRole('button', { name: 'Archivované kurzy (1)' })
       );
 
-      const row = within(
-        screen.getByRole('table', { name: 'Archivované kurzy (1)' })
-      ).getAllByRole('row')[1];
+      const table = await screen.findByRole('grid', {
+        name: 'Archivované kurzy (1)',
+      });
       expect(
-        within(row!)
-          .getAllByRole('cell')
-          .slice(0, 7)
-          .map((cell) => cell.textContent)
-      ).toEqual(['C1.0', 'Prostata', 'VMAT', '–', 'Ano', 'Ne', '–']);
+        getTableRows(table).map((row) => getCellTexts(row).slice(0, 7))
+      ).toEqual([['C1.0', 'Prostata', 'VMAT', '–', 'Ano', 'Ne', '–']]);
     });
 
     it('should ask to restore a course', async () => {
@@ -383,7 +439,7 @@ describe('KurzyEditor', () => {
       renderEditor([], { archivedKurzy, onRestore });
 
       await userEvent.click(
-        screen.getByRole('button', { name: 'Archivované kurzy (1)' })
+        await screen.findByRole('button', { name: 'Archivované kurzy (1)' })
       );
       await userEvent.click(
         screen.getByRole('button', { name: 'Obnovit kurz C1.0' })

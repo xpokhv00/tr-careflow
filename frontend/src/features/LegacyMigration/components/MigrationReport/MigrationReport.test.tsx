@@ -1,4 +1,3 @@
-import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import type { LegacyMigrationRun } from '../../../../api/legacyMigration';
@@ -7,6 +6,12 @@ import {
   mockLegacyMigrationRun,
 } from '../../../../test/mocks/legacyMigration';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getCellTexts,
+  getTableRows,
+  getText,
+} from '../../../../test/ui5/interactions';
+import { screen, within } from '../../../../test/ui5/screen';
 import {
   mockLegacyMigrationIssues,
   mockRunWithIssues,
@@ -18,30 +23,31 @@ describe('MigrationReport', () => {
     ['Completed', 'Dokončeno'],
     ['CompletedWithIssues', 'Dokončeno s problémy'],
     ['Failed', 'Selhalo'],
-  ] as const)('should show the status "%s" as "%s"', (status, label) => {
+  ] as const)('should show the status "%s" as "%s"', async (status, label) => {
     renderReport(mockLegacyMigrationRun({ status }));
 
     expect(
-      within(screen.getByRole('group', { name: 'Stav migrace' })).getByText(
-        label
-      )
+      within(
+        await screen.findByRole('group', { name: 'Stav migrace' })
+      ).getByText(label)
     ).toBeVisible();
   });
 
-  it('should mark a check that saved nothing', () => {
+  it('should mark a check that saved nothing', async () => {
     renderReport(mockLegacyMigrationRun({ dryRun: true }));
 
-    expect(screen.getByText('Kontrola bez uložení')).toBeVisible();
+    expect(await screen.findByText('Kontrola bez uložení')).toBeVisible();
   });
 
-  it('should not mark a run that saved the data', () => {
+  it('should not mark a run that saved the data', async () => {
     renderReport(mockLegacyMigrationRun({ dryRun: false }));
+    await screen.findByRole('group', { name: 'Stav migrace' });
 
     expect(screen.queryByText('Kontrola bez uložení')).not.toBeInTheDocument();
   });
 
   describe('when the run failed', () => {
-    it('should show the reason and nothing else', () => {
+    it('should show the reason and nothing else', async () => {
       renderReport(
         mockLegacyMigrationRun({
           status: 'Failed',
@@ -51,11 +57,13 @@ describe('MigrationReport', () => {
         })
       );
 
-      expect(screen.getByText('Soubory se nepodařilo zpracovat')).toBeVisible();
+      expect(
+        await screen.findByText('Soubory se nepodařilo zpracovat')
+      ).toBeVisible();
       expect(
         screen.getByText('Soubor fake.accdb nelze přečíst jako databázi Access')
       ).toBeVisible();
-      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      expect(screen.queryByRole('grid')).not.toBeInTheDocument();
       expect(
         screen.queryByText('V datech nebyly nalezeny žádné problémy.')
       ).not.toBeInTheDocument();
@@ -63,23 +71,23 @@ describe('MigrationReport', () => {
   });
 
   describe('counters', () => {
-    it('should show what happened to every kind of record, with the total', () => {
+    it('should show what happened to every kind of record, with the total', async () => {
       renderReport(mockRunWithIssues());
 
-      expect(getRows('Převedené záznamy')).toEqual([
+      expect(await getRows('Převedené záznamy')).toEqual([
         ['Pacienti', '118', '2', '1', '113', '2'],
         ['Série', '119', '3', '22', '90', '4'],
         ['Celkem', '237', '5', '23', '203', '6'],
       ]);
     });
 
-    it('should name every counter', () => {
+    it('should title and name every counter', async () => {
       renderReport(mockRunWithIssues());
 
       expect(
-        within(screen.getByRole('table', { name: 'Převedené záznamy' }))
+        within(await screen.findByRole('grid', { name: 'Převedené záznamy' }))
           .getAllByRole('columnheader')
-          .map((header) => header.textContent)
+          .map(getText)
       ).toEqual([
         'Záznamy',
         'Načteno',
@@ -88,26 +96,28 @@ describe('MigrationReport', () => {
         'Beze změny',
         'Přeskočeno',
       ]);
+      expect(
+        screen.getByRole('heading', { name: 'Převedené záznamy' })
+      ).toBeVisible();
     });
   });
 
   describe('issues', () => {
-    it('should say that the data has no problems', () => {
+    it('should say that the data has no problems', async () => {
       renderReport(mockLegacyMigrationRun({ status: 'Completed', issues: [] }));
 
       expect(
-        screen.getByText('V datech nebyly nalezeny žádné problémy.')
+        await screen.findByText('V datech nebyly nalezeny žádné problémy.')
       ).toBeVisible();
       expect(
-        screen.queryByRole('table', { name: 'Problémy v datech' })
+        screen.queryByRole('grid', { name: 'Problémy v datech' })
       ).not.toBeInTheDocument();
     });
 
-    it('should list every issue with its severity, record, legacy id, kind and message', () => {
+    it('should list every issue with its severity, record, legacy id, kind and message', async () => {
       renderReport(mockRunWithIssues());
 
-      expect(screen.getByText('3 problémy')).toBeVisible();
-      expect(getRows('Problémy v datech')).toEqual([
+      expect(await getRows('Problémy v datech')).toEqual([
         [
           'Varování',
           'Pacient',
@@ -130,9 +140,13 @@ describe('MigrationReport', () => {
           'Série C1 odkazuje na pacienta 38504, který nebyl převeden.',
         ],
       ]);
+      expect(
+        screen.getByRole('heading', { name: 'Problémy v datech' })
+      ).toBeVisible();
+      expect(screen.getByText('3 problémy')).toBeVisible();
     });
 
-    it('should show the source table of an issue that belongs to no record', () => {
+    it('should show the source table of an issue that belongs to no record', async () => {
       renderReport(
         mockLegacyMigrationRun({
           issues: [
@@ -147,7 +161,7 @@ describe('MigrationReport', () => {
         })
       );
 
-      expect(getRows('Problémy v datech')).toEqual([
+      expect(await getRows('Problémy v datech')).toEqual([
         [
           'Varování',
           'Tabulka TBL_Archiv',
@@ -159,15 +173,20 @@ describe('MigrationReport', () => {
     });
 
     describe('when the data has both errors and warnings', () => {
-      it('should offer a filter with the number of each', () => {
+      it('should offer a filter with the number of each', async () => {
         renderReport(mockRunWithIssues());
 
-        expect(screen.getByRole('tab', { name: 'Vše (3)' })).toHaveAttribute(
+        expect(
+          await screen.findByRole('listbox', { name: 'Filtr závažnosti' })
+        ).toBeVisible();
+        expect(screen.getByRole('option', { name: 'Vše (3)' })).toHaveAttribute(
           'aria-selected',
           'true'
         );
-        expect(screen.getByRole('tab', { name: 'Chyby (2)' })).toBeVisible();
-        expect(screen.getByRole('tab', { name: 'Varování (1)' })).toBeVisible();
+        expect(screen.getByRole('option', { name: 'Chyby (2)' })).toBeVisible();
+        expect(
+          screen.getByRole('option', { name: 'Varování (1)' })
+        ).toBeVisible();
       });
 
       it.each([
@@ -176,21 +195,35 @@ describe('MigrationReport', () => {
       ])('should show only "%s" on request', async (filter, severities) => {
         renderReport(mockRunWithIssues());
 
-        await userEvent.click(screen.getByRole('tab', { name: filter }));
-
-        expect(getRows('Problémy v datech').map((cells) => cells[0])).toEqual(
-          severities
+        await userEvent.click(
+          await screen.findByRole('option', { name: filter })
         );
+
+        expect(
+          (await getRows('Problémy v datech')).map(([severity]) => severity)
+        ).toEqual(severities);
+      });
+
+      it('should show every issue again on request', async () => {
+        renderReport(mockRunWithIssues());
+        await userEvent.click(
+          await screen.findByRole('option', { name: 'Chyby (2)' })
+        );
+
+        await userEvent.click(screen.getByRole('option', { name: 'Vše (3)' }));
+
+        expect(await getRows('Problémy v datech')).toHaveLength(3);
       });
     });
 
     describe('when the data has issues of one severity only', () => {
-      it('should not offer the filter', () => {
+      it('should not offer the filter', async () => {
         renderReport(
           mockLegacyMigrationRun({ issues: mockLegacyMigrationIssues(2) })
         );
+        await screen.findByRole('grid', { name: 'Problémy v datech' });
 
-        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        expect(screen.queryByRole('option')).not.toBeInTheDocument();
       });
     });
 
@@ -200,20 +233,21 @@ describe('MigrationReport', () => {
           mockLegacyMigrationRun({ issues: mockLegacyMigrationIssues(23) })
         );
 
-        expect(getRows('Problémy v datech')).toHaveLength(20);
+        expect(await getRows('Problémy v datech')).toHaveLength(20);
 
         await userEvent.click(
           screen.getByRole('button', { name: 'Další stránka' })
         );
 
-        expect(getRows('Problémy v datech')).toHaveLength(3);
+        expect(await getRows('Problémy v datech')).toHaveLength(3);
         expect(screen.getByText('Problém záznamu 23')).toBeVisible();
       });
     });
 
     describe('when all the issues fit on a page', () => {
-      it('should not show the pagination', () => {
+      it('should not show the pagination', async () => {
         renderReport(mockRunWithIssues());
+        await screen.findByRole('grid', { name: 'Problémy v datech' });
 
         expect(
           screen.queryByRole('button', { name: 'Další stránka' })
@@ -227,13 +261,8 @@ function renderReport(run: LegacyMigrationRun): void {
   renderWithProviders(<MigrationReport run={run} />);
 }
 
-function getRows(tableName: string): Array<Array<string | null>> {
-  return within(screen.getByRole('table', { name: tableName }))
-    .getAllByRole('row')
-    .slice(1)
-    .map((row) =>
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent)
-    );
+async function getRows(tableName: string): Promise<Array<Array<string>>> {
+  return getTableRows(await screen.findByRole('grid', { name: tableName })).map(
+    getCellTexts
+  );
 }

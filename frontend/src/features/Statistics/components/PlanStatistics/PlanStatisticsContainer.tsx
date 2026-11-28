@@ -1,6 +1,6 @@
 import { usePlanStatistics } from '../../../../api/statistics';
 import type { PlanStatisticsTyp } from '../../../../api/statistics';
-import type { DateRange } from '../../../../shared/carbon/DateRangeField/DateRangeField';
+import type { DateRange } from '../../../../shared/components/DateRangeField/DateRangeField';
 import { toPlanStatisticsParams } from '../../utils/statisticsFilters';
 import { PlanStatistics } from './PlanStatistics';
 

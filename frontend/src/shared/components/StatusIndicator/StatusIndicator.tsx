@@ -8,6 +8,7 @@ export type StatusKind =
 type StatusIndicatorProps = {
   kind: StatusKind;
   label: string;
+  hideIcon?: boolean;
 };
 
 type StatusAppearance = {
@@ -18,6 +19,7 @@ type StatusAppearance = {
 export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
   kind,
   label,
+  hideIcon,
 }) => {
   const { t } = useCommonTranslation();
 
@@ -45,7 +47,7 @@ export const StatusIndicator: React.FC<StatusIndicatorProps> = ({
   return (
     <ObjectStatus
       state={state}
-      showDefaultIcon={kind !== 'neutral'}
+      showDefaultIcon={kind !== 'neutral' && !hideIcon}
       stateAnnouncementText={announcement}
     >
       {label}

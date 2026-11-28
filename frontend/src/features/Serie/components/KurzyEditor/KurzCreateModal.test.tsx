@@ -1,16 +1,19 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { clearInput } from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { KurzCreateModal } from './KurzCreateModal';
 
 type ModalOverrides = Partial<React.ComponentProps<typeof KurzCreateModal>>;
 
 describe('KurzCreateModal', () => {
-  it('should name the series and offer the suggested name of the course', () => {
+  it('should name the series and offer the suggested name of the course', async () => {
     renderModal({ serieName: 'C1', suggestedName: 'C1.3' });
 
-    expect(screen.getByRole('heading', { name: 'Nový kurz' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Nový kurz' })
+    ).toBeVisible();
     expect(screen.getByText('C1')).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Název kurzu' })).toHaveValue(
       'C1.3'
@@ -23,7 +26,7 @@ describe('KurzCreateModal', () => {
       renderModal({ suggestedName: undefined });
 
       expect(
-        screen.getByText(
+        await screen.findByText(
           'Návrh názvu se nepodařilo načíst. Název můžete zadat ručně.'
         )
       ).toBeVisible();
@@ -45,7 +48,9 @@ describe('KurzCreateModal', () => {
       const onSubmit = vi.fn();
       renderModal({ suggestedName: 'C1.3', onSubmit });
 
-      await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Uložit' })
+      );
 
       expect(onSubmit).toHaveBeenCalledWith('C1.3');
     });
@@ -54,8 +59,8 @@ describe('KurzCreateModal', () => {
       const onSubmit = vi.fn();
       renderModal({ suggestedName: 'C1.3', onSubmit });
 
-      await userEvent.clear(
-        screen.getByRole('textbox', { name: 'Název kurzu' })
+      await clearInput(
+        await screen.findByRole('textbox', { name: 'Název kurzu' })
       );
       await userEvent.type(
         screen.getByRole('textbox', { name: 'Název kurzu' }),
@@ -70,7 +75,9 @@ describe('KurzCreateModal', () => {
   it('should not allow saving a course without a name', async () => {
     renderModal({ suggestedName: 'C1.3' });
 
-    await userEvent.clear(screen.getByRole('textbox', { name: 'Název kurzu' }));
+    await clearInput(
+      await screen.findByRole('textbox', { name: 'Název kurzu' })
+    );
 
     expect(screen.getByRole('button', { name: 'Uložit' })).toBeDisabled();
   });
@@ -79,21 +86,25 @@ describe('KurzCreateModal', () => {
     const onClose = vi.fn();
     renderModal({ onClose });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Zrušit' }));
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Zrušit' })
+    );
 
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('should show progress while the course is being saved', () => {
+  it('should show progress while the course is being saved', async () => {
     renderModal({ isSaving: true });
 
-    expect(screen.getByText('Ukládání…')).toBeVisible();
+    expect(
+      await screen.findByRole('button', { name: 'Ukládání…' })
+    ).toBeDisabled();
   });
 
-  it('should explain why saving failed', () => {
+  it('should explain why saving failed', async () => {
     renderModal({ errorMessages: ['Kurz C1.3 už v sérii existuje'] });
 
-    expect(screen.getByText('Kurz se nepodařilo uložit')).toBeVisible();
+    expect(await screen.findByText('Kurz se nepodařilo uložit')).toBeVisible();
     expect(screen.getByText('Kurz C1.3 už v sérii existuje')).toBeVisible();
   });
 });

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { getOptionNames, selectOption } from '../../../test/ui5/interactions';
 import { screen } from '../../../test/ui5/screen';
+import { waitForUi5 } from '../../../test/ui5/waitForUi5';
 import { CodebookSelect } from './CodebookSelect';
 
 describe('CodebookSelect', () => {
@@ -86,6 +88,46 @@ describe('CodebookSelect', () => {
     });
   });
 
+  describe('when the parent accepts the picked option', () => {
+    it('should show the picked option', async () => {
+      renderWithProviders(<LokalitaSelect />);
+
+      await selectOption(
+        await screen.findByRole('combobox', { name: 'Lokalita' }),
+        'Prsa'
+      );
+
+      expect(
+        screen.getByRole('combobox', { name: 'Lokalita' })
+      ).toHaveTextContent('Prsa');
+    });
+  });
+
+  describe('when the parent keeps its value after the user picked an option', () => {
+    it('should go back to the value of the parent', async () => {
+      renderWithProviders(
+        <CodebookSelect
+          id="lokalita"
+          labelText="Lokalita"
+          emptyText="— žádná —"
+          options={options}
+          value={3}
+          onChange={vi.fn()}
+        />
+      );
+
+      await selectOption(
+        await screen.findByRole('combobox', { name: 'Lokalita' }),
+        'Prsa'
+      );
+      await waitForUi5();
+
+      expect(
+        screen.getByRole('combobox', { name: 'Lokalita' })
+      ).toHaveTextContent('Prostata');
+    });
+  });
+
   describe('when the user picks the empty choice', () => {
     it('should report undefined', async () => {
       const onChange = vi.fn();
@@ -165,3 +207,21 @@ describe('CodebookSelect', () => {
     ).toHaveAttribute('aria-disabled', 'true');
   });
 });
+
+const LokalitaSelect: React.FC = () => {
+  const [value, setValue] = useState<number>();
+
+  return (
+    <CodebookSelect
+      id="lokalita"
+      labelText="Lokalita"
+      emptyText="— žádná —"
+      options={[
+        { value: 3, label: 'Prostata' },
+        { value: 7, label: 'Prsa' },
+      ]}
+      value={value}
+      onChange={setValue}
+    />
+  );
+};

@@ -15,6 +15,7 @@ import {
   getOptionNames,
   getTableRows,
   getText,
+  isNavigatedRow,
   selectOption,
   sortTable,
   toggleAllRowsSelection,
@@ -189,6 +190,23 @@ describe('interactions', () => {
       expect(onSelect).toHaveBeenLastCalledWith(['0', '1']);
     });
 
+    it('should tell the row the table marks as navigated from the other rows', async () => {
+      render(
+        <ThemeProvider>
+          <AnalyticalTable
+            accessibleName="Záznamy"
+            columns={COLUMNS}
+            data={ROWS}
+            withNavigationHighlight
+            markNavigatedRow={isSecondRow}
+          />
+        </ThemeProvider>
+      );
+      const table = await screen.findByRole('grid', { name: 'Záznamy' });
+
+      expect(getTableRows(table).map(isNavigatedRow)).toEqual([false, true]);
+    });
+
     it.each([
       ['Vzestupné třídění', ['Dvořák Eva', 'Svoboda Petr']],
       ['Sestupné třídění', ['Svoboda Petr', 'Dvořák Eva']],
@@ -222,6 +240,10 @@ const UserSelect: React.FC<{
     </Select>
   </>
 );
+
+function isSecondRow({ id }: { id: string }): boolean {
+  return id === '1';
+}
 
 function renderTable(onSelect?: SelectionListener): void {
   render(

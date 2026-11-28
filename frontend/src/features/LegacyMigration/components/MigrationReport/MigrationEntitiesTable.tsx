@@ -1,73 +1,85 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Title } from '@ui5/webcomponents-react/Title';
+import { useMemo } from 'react';
 import type { LegacyEntitySummary } from '../../../../api/legacyMigration';
 import { useLegacyMigrationTranslation } from '../../../../i18n/hooks';
+import { DataTable } from '../../../../shared/components/DataTable/DataTable';
+import type { DataTableColumn } from '../../../../shared/components/DataTable/DataTable';
+import { SPACE } from '../../../../shared/utils/space';
 import { localizeEntities } from '../../utils/localizeLegacyMigration';
-import { getRunTotals } from '../../utils/migrationRun';
+import { toEntityRows } from '../../utils/migrationReport';
+import type { EntityRow } from '../../utils/migrationReport';
+
+const NAME_COLUMN_MIN_WIDTH_PX = 140;
+const COUNT_COLUMN_MIN_WIDTH_PX = 112;
 
 type MigrationEntitiesTableProps = {
   entities: Array<LegacyEntitySummary>;
 };
 
+type CounterName = 'read' | 'created' | 'updated' | 'unchanged' | 'skipped';
+
 export const MigrationEntitiesTable: React.FC<MigrationEntitiesTableProps> = ({
   entities,
 }) => {
   const { t } = useLegacyMigrationTranslation();
-  const totals = getRunTotals(entities);
+  const title = t('EntitiesTitle');
+  // DataTable needs the same `rows` and `columns` arrays on every render.
+  const rows = useMemo(() => toEntityRows(entities), [entities]);
+  const columns = useMemo<Array<DataTableColumn<EntityRow>>>(() => {
+    const getName = ({ entity }: EntityRow): string =>
+      entity ? localizeEntities(entity) : t('Total');
+    const emphasizeTotal = (
+      { entity }: EntityRow,
+      value: string | number
+    ): React.ReactNode => (entity ? value : <strong>{value}</strong>);
+    const toCounterColumn = (
+      counter: CounterName,
+      header: string
+    ): DataTableColumn<EntityRow> => ({
+      id: counter,
+      header,
+      getValue: (row) => row[counter],
+      renderCell: (row) => emphasizeTotal(row, row[counter]),
+      minWidth: COUNT_COLUMN_MIN_WIDTH_PX,
+      align: 'end',
+      isSortable: false,
+    });
+
+    return [
+      {
+        id: 'entity',
+        header: t('ColumnEntity'),
+        getValue: getName,
+        renderCell: (row) => emphasizeTotal(row, getName(row)),
+        minWidth: NAME_COLUMN_MIN_WIDTH_PX,
+        isSortable: false,
+      },
+      toCounterColumn('read', t('ColumnRead')),
+      toCounterColumn('created', t('ColumnCreated')),
+      toCounterColumn('updated', t('ColumnUpdated')),
+      toCounterColumn('unchanged', t('ColumnUnchanged')),
+      toCounterColumn('skipped', t('ColumnSkipped')),
+    ];
+  }, [t]);
 
   return (
-    <TableContainer title={t('EntitiesTitle')}>
-      <Table size="sm" aria-label={t('EntitiesTitle')}>
-        <TableHead>
-          <TableRow>
-            <TableHeader>{t('ColumnEntity')}</TableHeader>
-            <TableHeader>{t('ColumnRead')}</TableHeader>
-            <TableHeader>{t('ColumnCreated')}</TableHeader>
-            <TableHeader>{t('ColumnUpdated')}</TableHeader>
-            <TableHeader>{t('ColumnUnchanged')}</TableHeader>
-            <TableHeader>{t('ColumnSkipped')}</TableHeader>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {entities.map((summary) => (
-            <TableRow key={summary.entity}>
-              <TableCell>{localizeEntities(summary.entity)}</TableCell>
-              <TableCell>{summary.read}</TableCell>
-              <TableCell>{summary.created}</TableCell>
-              <TableCell>{summary.updated}</TableCell>
-              <TableCell>{summary.unchanged}</TableCell>
-              <TableCell>{summary.skipped}</TableCell>
-            </TableRow>
-          ))}
-          <TableRow>
-            <TableCell>
-              <strong>{t('Total')}</strong>
-            </TableCell>
-            <TableCell>
-              <strong>{totals.read}</strong>
-            </TableCell>
-            <TableCell>
-              <strong>{totals.created}</strong>
-            </TableCell>
-            <TableCell>
-              <strong>{totals.updated}</strong>
-            </TableCell>
-            <TableCell>
-              <strong>{totals.unchanged}</strong>
-            </TableCell>
-            <TableCell>
-              <strong>{totals.skipped}</strong>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <FlexBox direction="Column" gap={SPACE.tiny}>
+      <Title level="H4" size="H6">
+        {title}
+      </Title>
+      <DataTable
+        ariaLabel={title}
+        columns={columns}
+        rows={rows}
+        getRowId={getEntityRowId}
+        emptyText={t('NoRecords')}
+        maxVisibleRows={rows.length}
+      />
+    </FlexBox>
   );
 };
+
+function getEntityRowId({ id }: EntityRow): string {
+  return id;
+}

@@ -1,4 +1,3 @@
-import { DataTableSkeleton } from '@carbon/react';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -15,15 +14,12 @@ import {
 import type { Kurz } from '../../../../api/kurz';
 import { usePacientEditLock } from '../../../../api/pacientEditLock';
 import type { SerieDetail } from '../../../../api/serie';
-import { useSerieTranslation } from '../../../../i18n/hooks';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
 import { toUpdateKurzRequest } from '../../utils/kurzRequest';
 import { getNextKurzName } from '../../utils/suggestedNames';
 import { KurzCreateModalContainer } from './KurzCreateModalContainer';
 import { KurzNoteModalContainer } from './KurzNoteModalContainer';
 import { KurzyEditor } from './KurzyEditor';
-
-const SKELETON_COLUMN_COUNT = 8;
-const SKELETON_ROW_COUNT = 2;
 
 type NewKurzDraft = {
   suggestedName: string | undefined;
@@ -36,7 +32,6 @@ type KurzyEditorContainerProps = {
 export const KurzyEditorContainer: React.FC<KurzyEditorContainerProps> = ({
   serie,
 }) => {
-  const { t } = useSerieTranslation();
   const { serieID: serieId } = serie;
   const [isEditing, setIsEditing] = useState(false);
   const [newKurzDraft, setNewKurzDraft] = useState<NewKurzDraft>();
@@ -52,15 +47,7 @@ export const KurzyEditorContainer: React.FC<KurzyEditorContainerProps> = ({
   const restoreKurz = useRestoreKurz(serieId);
 
   if (activeKurzy.isPending) {
-    return (
-      <DataTableSkeleton
-        aria-label={t('Loading')}
-        columnCount={SKELETON_COLUMN_COUNT}
-        rowCount={SKELETON_ROW_COUNT}
-        showHeader={false}
-        showToolbar={false}
-      />
-    );
+    return <LoadingIndicator />;
   }
 
   const codebooks = {

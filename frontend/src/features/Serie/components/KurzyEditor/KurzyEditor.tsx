@@ -1,9 +1,10 @@
-import { Stack } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import type { Lokalita, Technika, Urychlovac } from '../../../../api/codebooks';
 import type { Kurz } from '../../../../api/kurz';
 import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { SPACE } from '../../../../shared/utils/space';
 import { PacientEditLockNotification } from '../../../Pacient/components/PacientEditLockNotification/PacientEditLockNotification';
 import type { KurzChanges } from '../../utils/kurzRequest';
 import { ArchivedKurzy } from './ArchivedKurzy';
@@ -72,7 +73,7 @@ export const KurzyEditor: React.FC<KurzyEditorProps> = ({
   };
 
   return (
-    <Stack gap={6}>
+    <FlexBox direction="Column" gap={SPACE.small}>
       {lockFailure && <PacientEditLockNotification failure={lockFailure} />}
       {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
       {hasSaveError && <ErrorNotification title={t('KurzSaveFailed')} />}
@@ -98,6 +99,6 @@ export const KurzyEditor: React.FC<KurzyEditorProps> = ({
           onRestore={onRestore}
         />
       )}
-    </Stack>
+    </FlexBox>
   );
 };

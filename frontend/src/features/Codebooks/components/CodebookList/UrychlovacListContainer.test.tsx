@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -8,6 +7,7 @@ import {
   mockUrychlovac,
 } from '../../../../test/mocks/codebooks';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { screen } from '../../../../test/ui5/screen';
 import { UrychlovacListContainer } from './UrychlovacListContainer';
 
 describe('UrychlovacListContainer', () => {
@@ -26,8 +26,9 @@ describe('UrychlovacListContainer', () => {
     });
 
     expect(
-      await screen.findByRole('heading', { name: 'Urychlovače' })
+      await screen.findByRole('grid', { name: 'Urychlovače' })
     ).toBeVisible();
+    expect(screen.getByRole('heading', { name: '2 záznamy' })).toBeVisible();
     expect(screen.getByText('LU1')).toBeVisible();
     expect(screen.getByText('LU6')).toBeVisible();
     expect(screen.getByText('Neaktivní')).toBeVisible();
@@ -56,7 +57,9 @@ describe('UrychlovacListContainer', () => {
 
     expect(await screen.findByText('TrueBeam_LU1')).toBeVisible();
     expect(screen.getByText('TrueBeam_LU9')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Externí ID' })).toBeVisible();
+    expect(
+      screen.getByRole('columnheader', { name: 'Externí ID' })
+    ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Upravit TrueBeam_LU9' })
     ).toBeVisible();
@@ -91,7 +94,7 @@ describe('UrychlovacListContainer', () => {
         await screen.findByRole('button', { name: 'Nový urychlovač' })
       );
       expect(
-        screen.getByRole('heading', { name: 'Nový urychlovač' })
+        screen.getByRole('dialog', { name: 'Nový urychlovač' })
       ).toBeVisible();
       await userEvent.type(
         screen.getByRole('textbox', { name: 'Název' }),
@@ -192,7 +195,7 @@ describe('UrychlovacListContainer', () => {
         await screen.findByRole('button', { name: 'Upravit LU2' })
       );
       expect(
-        screen.getByRole('heading', { name: 'Upravit urychlovač' })
+        screen.getByRole('dialog', { name: 'Upravit urychlovač' })
       ).toBeVisible();
       expect(screen.getByRole('textbox', { name: 'Název' })).toHaveValue('LU2');
       await userEvent.click(screen.getByRole('checkbox', { name: 'Aktivní' }));

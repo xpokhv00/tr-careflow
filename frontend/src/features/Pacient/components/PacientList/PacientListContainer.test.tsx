@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { Route, Routes, useParams } from 'react-router';
@@ -18,6 +18,12 @@ import {
   mockSerieListItem,
 } from '../../../../test/mocks/serie';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import {
+  getOptionNames,
+  getText,
+  selectOption,
+} from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { mockPacientListUserRequests } from '../../test/mocks/pacientPage';
 import { PacientListContainer } from './PacientListContainer';
 
@@ -36,9 +42,10 @@ describe('PacientListContainer', () => {
       }),
     ]);
 
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
     expect(await screen.findByText('Svoboda')).toBeVisible();
-    expect(screen.getByText('41 záznamů')).toBeVisible();
-    expect(screen.getByText('1–25 z 41 záznamů')).toBeVisible();
+    expect(screen.getByRole('heading', { name: '41 záznamů' })).toBeVisible();
+    expect(screen.getByText('Strana 1 z 2 (41 záznamů)')).toBeVisible();
     expect(onRequest).toHaveBeenCalledWith({
       query: DEFAULT_QUERY,
       body: undefined,
@@ -47,17 +54,18 @@ describe('PacientListContainer', () => {
 
   it('should offer the physicists and the doctors in the worker filters', async () => {
     renderList([mockGetSerieList()]);
+    await screen.findByText('Svoboda');
 
+    await waitFor(async () =>
+      expect(
+        await getOptionNames(screen.getByRole('combobox', { name: 'Staženo' }))
+      ).toEqual(['— všichni —', 'Novák Jan', 'Malá Jana'])
+    );
     expect(
-      await within(
-        screen.getByRole('combobox', { name: 'Staženo' })
-      ).findByRole('option', { name: 'Novák Jan' })
-    ).toBeVisible();
-    expect(
-      await within(
+      await getOptionNames(
         screen.getByRole('combobox', { name: 'Plánující lékař' })
-      ).findByRole('option', { name: 'Dvořák Karel' })
-    ).toBeVisible();
+      )
+    ).toEqual(['— všichni —', 'Dvořák Karel']);
   });
 
   it('should explain that the patients could not be loaded', async () => {
@@ -83,7 +91,7 @@ describe('PacientListContainer', () => {
       ]);
       await screen.findByText('Svoboda');
 
-      await userEvent.selectOptions(
+      await selectOption(
         screen.getByRole('combobox', { name: 'Stav' }),
         'Archivované'
       );
@@ -103,8 +111,10 @@ describe('PacientListContainer', () => {
       ]);
       await screen.findByText('Svoboda');
 
-      await userEvent.selectOptions(
-        screen.getByRole('combobox', { name: 'Plánující lékař' }),
+      await userEvent.click(
+        screen.getByRole('combobox', { name: 'Plánující lékař' })
+      );
+      await userEvent.click(
         await screen.findByRole('option', { name: 'Dvořák Karel' })
       );
 
@@ -150,7 +160,7 @@ describe('PacientListContainer', () => {
         }),
       ]);
       await screen.findByText('Svoboda');
-      await userEvent.selectOptions(
+      await selectOption(
         screen.getByRole('combobox', { name: 'Stav' }),
         'Aktivní'
       );
@@ -231,15 +241,19 @@ describe('PacientListContainer', () => {
 
       await userEvent.click(
         await screen.findByRole('button', {
-          name: 'Archivovat sérii C1, Svoboda Petr',
+          name: 'Aktivní. Archivovat sérii C1, Svoboda Petr',
         })
       );
-      expect(await screen.findByRole('dialog')).toHaveTextContent(
-        'Archivovat sérii C1 (Svoboda Petr)?'
-      );
+      expect(
+        getText(await screen.findByRole('dialog', { name: 'Archivovat sérii' }))
+      ).toContain('Archivovat sérii C1 (Svoboda Petr)?');
       await userEvent.click(screen.getByRole('button', { name: 'Archivovat' }));
 
-      expect(await screen.findByText('Archiv')).toBeVisible();
+      expect(
+        await screen.findByRole('button', {
+          name: 'Archiv. Obnovit sérii C1, Svoboda Petr',
+        })
+      ).toBeVisible();
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       await waitFor(() => expect(onRelease).toHaveBeenCalledOnce());
     });
@@ -264,7 +278,7 @@ describe('PacientListContainer', () => {
 
       await userEvent.click(
         await screen.findByRole('button', {
-          name: 'Archivovat sérii C1, Svoboda Petr',
+          name: 'Aktivní. Archivovat sérii C1, Svoboda Petr',
         })
       );
 
@@ -291,7 +305,7 @@ describe('PacientListContainer', () => {
 
       await userEvent.click(
         await screen.findByRole('button', {
-          name: 'Archivovat sérii C1, Svoboda Petr',
+          name: 'Aktivní. Archivovat sérii C1, Svoboda Petr',
         })
       );
       await userEvent.click(
@@ -330,7 +344,7 @@ describe('PacientListContainer', () => {
           mockGetSerieList({ result: firstPage, onRequest, maxUsageCount: 2 }),
         ]);
         await screen.findByText('Svoboda');
-        await userEvent.selectOptions(
+        await selectOption(
           screen.getByRole('combobox', { name: 'Stav' }),
           'Aktivní'
         );
@@ -341,7 +355,7 @@ describe('PacientListContainer', () => {
 
         await userEvent.click(
           await screen.findByRole('button', {
-            name: 'Archivovat sérii C9, Svoboda Petr',
+            name: 'Aktivní. Archivovat sérii C9, Svoboda Petr',
           })
         );
         await userEvent.click(
@@ -388,7 +402,7 @@ describe('PacientListContainer', () => {
 
       await userEvent.click(
         await screen.findByRole('button', {
-          name: 'Obnovit sérii C1, Černá Eva',
+          name: 'Archiv. Obnovit sérii C1, Černá Eva',
         })
       );
       await userEvent.click(
@@ -397,7 +411,7 @@ describe('PacientListContainer', () => {
 
       expect(
         await screen.findByRole('button', {
-          name: 'Archivovat sérii C1, Černá Eva',
+          name: 'Aktivní. Archivovat sérii C1, Černá Eva',
         })
       ).toBeVisible();
       expect(onRequest).toHaveBeenCalledOnce();
@@ -502,6 +516,9 @@ describe('PacientListContainer', () => {
       await userEvent.click(
         screen.getByRole('button', { name: 'Nový pacient' })
       );
+      expect(
+        screen.getByRole('dialog', { name: 'Nový pacient' })
+      ).toBeVisible();
       await userEvent.click(screen.getByRole('button', { name: 'Zrušit' }));
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

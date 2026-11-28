@@ -1,19 +1,21 @@
-import { DataTableSkeleton, Stack } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Title } from '@ui5/webcomponents-react/Title';
 import type { Uzivatel } from '../../../../api/codebooks';
 import type { PacientEditLockFailure } from '../../../../api/pacientEditLock';
 import type { SerieListItem } from '../../../../api/serie';
 import type { PagedResult } from '../../../../api/types';
 import { usePacientTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
-import { TablePagination } from '../../../../shared/carbon/TablePagination/TablePagination';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
+import { TablePagination } from '../../../../shared/components/TablePagination/TablePagination';
+import { SPACE } from '../../../../shared/utils/space';
 import type { SeriePaging } from '../../../Serie/utils/serieFilters';
 import type { PacientFilterValues } from '../../utils/pacientFilters';
 import { PacientEditLockNotification } from '../PacientEditLockNotification/PacientEditLockNotification';
 import { PacientFilters } from './PacientFilters';
-import styles from './PacientList.module.scss';
+import styles from './PacientList.module.css';
 import { PacientTable } from './PacientTable';
 
-const SKELETON_COLUMN_COUNT = 8;
 const PAGE_SIZES = [25, 50, 100];
 
 type PacientListProps = {
@@ -52,45 +54,54 @@ export const PacientList: React.FC<PacientListProps> = ({
   const { t } = usePacientTranslation();
 
   return (
-    <Stack gap={5} className={styles.list}>
-      <PacientFilters
-        values={filters}
-        fyzici={fyzici}
-        lekari={lekari}
-        onChange={onFiltersChange}
-        onClear={onFiltersClear}
-      />
-      {lockFailure && <PacientEditLockNotification failure={lockFailure} />}
-      {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
-      {!result && !hasLoadError && (
-        <DataTableSkeleton
-          aria-label={t('Loading')}
-          columnCount={SKELETON_COLUMN_COUNT}
-          showHeader={false}
-          showToolbar={false}
+    <div className={styles.list}>
+      <div className={styles.header}>
+        <Title level="H1" size="H4">
+          {t('PacientListTitle')}
+        </Title>
+        <PacientFilters
+          values={filters}
+          fyzici={fyzici}
+          lekari={lekari}
+          onChange={onFiltersChange}
+          onClear={onFiltersClear}
         />
-      )}
-      {result && (
-        <>
-          <PacientTable
-            series={result.items}
-            totalCount={result.totalCount}
-            selectedPacientId={selectedPacientId}
-            search={filters.search}
-            onSearchChange={(search) => onFiltersChange({ ...filters, search })}
-            onCreate={onCreate}
-            onOpen={onOpen}
-            onToggleStatus={onToggleStatus}
-          />
-          <TablePagination
-            page={paging.page}
-            pageSize={paging.pageSize}
-            pageSizes={PAGE_SIZES}
-            totalItems={result.totalCount}
-            onChange={onPagingChange}
-          />
-        </>
-      )}
-    </Stack>
+      </div>
+      <div className={styles.content}>
+        {(lockFailure || hasLoadError) && (
+          <FlexBox
+            className={styles.notifications}
+            direction="Column"
+            gap={SPACE.tiny}
+          >
+            {lockFailure && (
+              <PacientEditLockNotification failure={lockFailure} />
+            )}
+            {hasLoadError && <ErrorNotification title={t('LoadingFailed')} />}
+          </FlexBox>
+        )}
+        {!result && !hasLoadError && <LoadingIndicator />}
+        {result && (
+          <>
+            <PacientTable
+              series={result.items}
+              totalCount={result.totalCount}
+              selectedPacientId={selectedPacientId}
+              pageSize={paging.pageSize}
+              onCreate={onCreate}
+              onOpen={onOpen}
+              onToggleStatus={onToggleStatus}
+            />
+            <TablePagination
+              page={paging.page}
+              pageSize={paging.pageSize}
+              pageSizes={PAGE_SIZES}
+              totalItems={result.totalCount}
+              onChange={onPagingChange}
+            />
+          </>
+        )}
+      </div>
+    </div>
   );
 };

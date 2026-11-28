@@ -1,13 +1,11 @@
-import { DataTableSkeleton } from '@carbon/react';
 import type {
   PlanStatistics as PlanStatisticsData,
   PlanStatisticsTyp,
 } from '../../../../api/statistics';
 import { useStatisticsTranslation } from '../../../../i18n/hooks';
-import { ErrorNotification } from '../../../../shared/carbon/ErrorNotification/ErrorNotification';
+import { ErrorNotification } from '../../../../shared/components/ErrorNotification/ErrorNotification';
+import { LoadingIndicator } from '../../../../shared/components/LoadingIndicator/LoadingIndicator';
 import { PlanStatisticsTable } from './PlanStatisticsTable';
-
-const SKELETON_COLUMN_COUNT = 6;
 
 type PlanStatisticsProps = {
   statistics: PlanStatisticsData | undefined;
@@ -26,13 +24,7 @@ export const PlanStatistics: React.FC<PlanStatisticsProps> = ({
     return <ErrorNotification title={t('StatisticsLoadingFailed')} />;
   }
   if (!statistics) {
-    return (
-      <DataTableSkeleton
-        aria-label={t('Loading')}
-        columnCount={SKELETON_COLUMN_COUNT}
-        showToolbar={false}
-      />
-    );
+    return <LoadingIndicator />;
   }
   return (
     <PlanStatisticsTable

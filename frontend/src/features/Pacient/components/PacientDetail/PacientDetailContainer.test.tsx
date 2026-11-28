@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { Route, Routes, useParams } from 'react-router';
@@ -19,6 +19,7 @@ import {
   mockSerieListItem,
 } from '../../../../test/mocks/serie';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { screen, within } from '../../../../test/ui5/screen';
 import { PacientDetailContainer } from './PacientDetailContainer';
 
 describe('PacientDetailContainer', () => {
@@ -33,8 +34,9 @@ describe('PacientDetailContainer', () => {
       }),
     ]);
 
+    expect(screen.getByRole('status', { name: 'Načítání…' })).toBeVisible();
     expect(
-      await screen.findByRole('heading', { name: 'Svoboda Petr', level: 3 })
+      await screen.findByRole('heading', { name: 'Svoboda Petr', level: 2 })
     ).toBeVisible();
     expect(
       screen.getByRole('link', { name: 'Otevřít detail série C1' })
@@ -47,10 +49,10 @@ describe('PacientDetailContainer', () => {
     expect(await screen.findByText('Pacient nenalezen')).toBeVisible();
   });
 
-  it('should say the patient was not found for an id that is not a number', () => {
+  it('should say the patient was not found for an id that is not a number', async () => {
     renderDetail(Number.NaN, []);
 
-    expect(screen.getByText('Pacient nenalezen')).toBeVisible();
+    expect(await screen.findByText('Pacient nenalezen')).toBeVisible();
   });
 
   it('should ask to close when the user closes the detail', async () => {
@@ -89,7 +91,7 @@ describe('PacientDetailContainer', () => {
         await screen.findByRole('button', { name: 'Zobrazit kurzy série C1' })
       );
 
-      const kurzy = await screen.findByRole('table', {
+      const kurzy = await screen.findByRole('grid', {
         name: 'Kurzy série C1',
       });
       expect(within(kurzy).getByText('C1.1')).toBeVisible();
@@ -104,14 +106,14 @@ describe('PacientDetailContainer', () => {
       await userEvent.click(
         await screen.findByRole('button', { name: 'Zobrazit kurzy série C1' })
       );
-      await screen.findByRole('table', { name: 'Kurzy série C1' });
+      await screen.findByRole('grid', { name: 'Kurzy série C1' });
 
       await userEvent.click(
         screen.getByRole('button', { name: 'Skrýt kurzy série C1' })
       );
 
       expect(
-        screen.queryByRole('table', { name: 'Kurzy série C1' })
+        screen.queryByRole('grid', { name: 'Kurzy série C1' })
       ).not.toBeInTheDocument();
     });
 
@@ -128,17 +130,17 @@ describe('PacientDetailContainer', () => {
       await userEvent.click(
         await screen.findByRole('button', { name: 'Zobrazit kurzy série C1' })
       );
-      await screen.findByRole('table', { name: 'Kurzy série C1' });
+      await screen.findByRole('grid', { name: 'Kurzy série C1' });
 
       await userEvent.click(
         screen.getByRole('button', { name: 'Zobrazit kurzy série C2' })
       );
 
       expect(
-        await screen.findByRole('table', { name: 'Kurzy série C2' })
+        await screen.findByRole('grid', { name: 'Kurzy série C2' })
       ).toBeVisible();
       expect(
-        screen.queryByRole('table', { name: 'Kurzy série C1' })
+        screen.queryByRole('grid', { name: 'Kurzy série C1' })
       ).not.toBeInTheDocument();
     });
 

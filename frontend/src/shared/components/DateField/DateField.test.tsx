@@ -132,4 +132,23 @@ describe('DateField', () => {
     expect(await screen.findByLabelText('CT Sim datum')).toBeDisabled();
     expect(screen.getByLabelText('CT Sim datum')).toHaveValue('09.03.2026');
   });
+
+  describe('when the label is hidden', () => {
+    it('should keep the name of the field for assistive technologies only', async () => {
+      renderWithProviders(
+        <DateField
+          id="dashboard-date"
+          labelText="Datum přehledu"
+          value="2026-03-09"
+          hideLabel
+          onChange={vi.fn()}
+        />
+      );
+
+      expect(await screen.findByLabelText('Datum přehledu')).toHaveValue(
+        '09.03.2026'
+      );
+      expect(screen.queryByText('Datum přehledu')).not.toBeInTheDocument();
+    });
+  });
 });

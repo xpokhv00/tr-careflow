@@ -3,7 +3,13 @@ import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import { useCommonTranslation } from '../../../i18n/hooks';
 import styles from './LoadingIndicator.module.css';
 
-export const LoadingIndicator: React.FC = () => {
+type LoadingIndicatorProps = {
+  label?: string;
+};
+
+export const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
+  label,
+}) => {
   const { t } = useCommonTranslation();
 
   return (
@@ -11,9 +17,9 @@ export const LoadingIndicator: React.FC = () => {
       className={styles.indicator}
       justifyContent="Center"
       role="status"
-      aria-label={t('Loading')}
+      aria-label={label ?? t('Loading')}
     >
-      <BusyIndicator active delay={0} />
+      <BusyIndicator active delay={0} text={label} />
     </FlexBox>
   );
 };

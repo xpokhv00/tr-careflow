@@ -1,5 +1,6 @@
-import { Stack } from '@carbon/react';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
 import { useState } from 'react';
+import { SPACE } from '../../../../shared/utils/space';
 import { DEFAULT_STATISTICS_FILTERS } from '../../utils/statisticsFilters';
 import type { StatisticsFilterValues } from '../../utils/statisticsFilters';
 import { PlanStatisticsContainer } from '../PlanStatistics/PlanStatisticsContainer';
@@ -12,7 +13,7 @@ export const StatisticsContainer: React.FC = () => {
   );
 
   return (
-    <Stack gap={6}>
+    <FlexBox direction="Column" gap={SPACE.small}>
       <StatisticsFilters values={filters} onChange={setFilters} />
       {filters.view === 'plany' ? (
         <PlanStatisticsContainer
@@ -22,6 +23,6 @@ export const StatisticsContainer: React.FC = () => {
       ) : (
         <WorkloadStatisticsContainer zahajeni={filters.zahajeni} />
       )}
-    </Stack>
+    </FlexBox>
   );
 };

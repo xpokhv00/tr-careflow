@@ -1,0 +1,12 @@
+.panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--sapContent_Space_S);
+}
+
+@media (min-width: 1024px) {
+  .panels {
+    grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr);
+  }
+}

@@ -1,5 +1,6 @@
-import { Heading, Section, Stack } from '@carbon/react';
-import styles from './DashboardPanel.module.scss';
+import { Card } from '@ui5/webcomponents-react/Card';
+import { CardHeader } from '@ui5/webcomponents-react/CardHeader';
+import styles from './DashboardPanel.module.css';
 
 type DashboardPanelProps = React.PropsWithChildren<{
   title: string;
@@ -11,13 +12,11 @@ export const DashboardPanel: React.FC<DashboardPanelProps> = ({
   description,
   children,
 }) => (
-  <Section as="section" aria-label={title} className={styles.panel}>
-    <Stack gap={5}>
-      <div>
-        <Heading className={styles.title}>{title}</Heading>
-        <p className={styles.description}>{description}</p>
-      </div>
-      {children}
-    </Stack>
-  </Section>
+  <Card
+    className={styles.panel}
+    accessibleName={title}
+    header={<CardHeader titleText={title} subtitleText={description} />}
+  >
+    <div className={styles.content}>{children}</div>
+  </Card>
 );

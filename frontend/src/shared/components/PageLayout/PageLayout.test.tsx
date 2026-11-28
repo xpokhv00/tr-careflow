@@ -31,6 +31,19 @@ describe('PageLayout', () => {
     expect(screen.getByText('Pacienti z externích systémů')).toBeVisible();
   });
 
+  it('should show its content when the content is padded', async () => {
+    renderWithProviders(
+      <PageLayout title="Statistika" isPadded>
+        <p>Obsah stránky</p>
+      </PageLayout>
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Statistika', level: 1 })
+    ).toBeVisible();
+    expect(screen.getByText('Obsah stránky')).toBeVisible();
+  });
+
   it('should offer the actions of the page', async () => {
     renderWithProviders(
       <PageLayout title="Číselníky" actions={<Button>Nový urychlovač</Button>}>

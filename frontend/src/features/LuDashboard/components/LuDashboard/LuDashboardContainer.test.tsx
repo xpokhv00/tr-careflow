@@ -1,4 +1,3 @@
-import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { HttpHandler } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,6 +6,8 @@ import {
   mockLuDashboard,
 } from '../../../../test/mocks/luDashboard';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import { clearInput } from '../../../../test/ui5/interactions';
+import { screen } from '../../../../test/ui5/screen';
 import { LuDashboardContainer } from './LuDashboardContainer';
 
 describe('LuDashboardContainer', () => {
@@ -19,13 +20,17 @@ describe('LuDashboardContainer', () => {
       }),
     ]);
 
-    expect(screen.getByLabelText('Datum přehledu')).toHaveValue('11.11.2026');
-    expect(screen.getByLabelText('Načítání přehledu…')).toBeVisible();
+    expect(
+      screen.getByRole('status', { name: 'Načítání přehledu…' })
+    ).toBeVisible();
+    expect(await screen.findByLabelText('Datum přehledu')).toHaveValue(
+      '11.11.2026'
+    );
     expect(
       await screen.findByText('Ozáření a zbývající pacienti dne 11.11.2026')
     ).toBeVisible();
     expect(
-      screen.getByRole('table', { name: 'Provoz ozařovacích přístrojů' })
+      await screen.findByRole('grid', { name: 'Provoz ozařovacích přístrojů' })
     ).toBeVisible();
     expect(onRequest).toHaveBeenCalledExactlyOnceWith({
       query: { date: '2026-11-11' },
@@ -74,15 +79,16 @@ describe('LuDashboardContainer', () => {
           onRequest,
         }),
       ]);
-      await screen.findByRole('table', {
+      await screen.findByRole('grid', {
         name: 'Provoz ozařovacích přístrojů',
       });
 
-      await userEvent.clear(screen.getByLabelText('Datum přehledu'));
+      await clearInput(screen.getByLabelText('Datum přehledu'));
       await userEvent.type(
         screen.getByLabelText('Datum přehledu'),
         '26.11.2026'
       );
+      await userEvent.tab();
 
       expect(
         await screen.findByText('Ozáření a zbývající pacienti dne 26.11.2026')
@@ -109,7 +115,7 @@ describe('LuDashboardContainer', () => {
       );
 
       expect(
-        await screen.findByRole('table', {
+        await screen.findByRole('grid', {
           name: 'Provoz ozařovacích přístrojů',
         })
       ).toBeVisible();

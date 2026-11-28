@@ -1,24 +1,27 @@
-import { Archive, Edit } from '@carbon/icons-react';
-import {
-  Checkbox,
-  IconButton,
-  TableCell,
-  TableRow,
-  TextInput,
-} from '@carbon/react';
+import deleteIcon from '@ui5/webcomponents-icons/dist/delete.js';
+import editIcon from '@ui5/webcomponents-icons/dist/edit.js';
+import { Button } from '@ui5/webcomponents-react/Button';
+import { CheckBox } from '@ui5/webcomponents-react/CheckBox';
+import { FlexBox } from '@ui5/webcomponents-react/FlexBox';
+import { Input } from '@ui5/webcomponents-react/Input';
+import { TableCell } from '@ui5/webcomponents-react/TableCell';
+import { TableRow } from '@ui5/webcomponents-react/TableRow';
+import { Text } from '@ui5/webcomponents-react/Text';
 import type { Kurz } from '../../../../api/kurz';
 import { useSerieTranslation } from '../../../../i18n/hooks';
-import { CodebookSelect } from '../../../../shared/carbon/CodebookSelect/CodebookSelect';
-import type { CodebookOption } from '../../../../shared/carbon/CodebookSelect/CodebookSelect';
+import { CodebookSelect } from '../../../../shared/components/CodebookSelect/CodebookSelect';
+import { SPACE } from '../../../../shared/utils/space';
 import type { KurzChanges } from '../../utils/kurzRequest';
-import styles from './KurzyEditor.module.scss';
+import styles from './KurzyEditor.module.css';
 
-const ENTER_KEY = 'Enter';
+const NOTE_MAX_LINES = 1;
+
+type CodebookOptions = React.ComponentProps<typeof CodebookSelect>['options'];
 
 export type KurzCodebookOptions = {
-  lokality: Array<CodebookOption>;
-  techniky: Array<CodebookOption>;
-  urychlovace: Array<CodebookOption>;
+  lokality: CodebookOptions;
+  techniky: CodebookOptions;
+  urychlovace: CodebookOptions;
 };
 
 type KurzRowProps = {
@@ -51,61 +54,55 @@ export const KurzRow: React.FC<KurzRowProps> = ({
     }
   };
 
-  const handleNameBlur = (event: React.FocusEvent<HTMLInputElement>): void => {
-    const nextName = event.target.value.trim();
+  const handleNameChange = (typedName: string): void => {
+    const nextName = typedName.trim();
     if (nextName !== '' && nextName !== name) {
       handleChange({ name: nextName });
     }
   };
 
   return (
-    <TableRow>
-      <TableCell className={styles.fieldCell}>
-        <TextInput
+    <TableRow rowKey={String(id)}>
+      <TableCell>
+        <Input
           key={name}
-          id={`kurz-${id}-name`}
-          labelText={t('KurzNameOf', { name })}
-          hideLabel
-          size="sm"
-          readOnly={!isEditable}
-          defaultValue={name}
-          onBlur={handleNameBlur}
-          onKeyDown={blurOnEnter}
+          className={styles.name}
+          accessibleName={t('KurzNameOf', { name })}
+          readonly={!isEditable}
+          value={name}
+          onChange={(event) => handleNameChange(event.target.value)}
         />
       </TableCell>
-      <TableCell className={styles.fieldCell}>
+      <TableCell className={styles.field}>
         <CodebookSelect
           id={`kurz-${id}-lokalita`}
           labelText={t('KurzLokalitaOf', { name })}
           emptyText={t('NoSelection')}
           hideLabel
-          size="sm"
           readOnly={!isEditable}
           options={options.lokality}
           value={kurz.lokalitaID}
           onChange={(lokalitaId) => handleChange({ lokalitaID: lokalitaId })}
         />
       </TableCell>
-      <TableCell className={styles.fieldCell}>
+      <TableCell className={styles.field}>
         <CodebookSelect
           id={`kurz-${id}-technika`}
           labelText={t('KurzTechnikaOf', { name })}
           emptyText={t('NoSelection')}
           hideLabel
-          size="sm"
           readOnly={!isEditable}
           options={options.techniky}
           value={kurz.technikaID}
           onChange={(technikaId) => handleChange({ technikaID: technikaId })}
         />
       </TableCell>
-      <TableCell className={styles.fieldCell}>
+      <TableCell className={styles.field}>
         <CodebookSelect
           id={`kurz-${id}-urychlovac`}
           labelText={t('KurzUrychlovacOf', { name })}
           emptyText={t('NoSelection')}
           hideLabel
-          size="sm"
           readOnly={!isEditable}
           options={options.urychlovace}
           value={kurz.urychlovacID}
@@ -114,63 +111,61 @@ export const KurzRow: React.FC<KurzRowProps> = ({
           }
         />
       </TableCell>
-      <TableCell>
-        <Checkbox
-          id={`kurz-${id}-naplanovano`}
-          labelText={t('KurzNaplanovanoOf', { name })}
-          hideLabel
-          readOnly={!isEditable}
+      <TableCell horizontalAlign="Center">
+        <CheckBox
+          accessibleName={t('KurzNaplanovanoOf', { name })}
+          readonly={!isEditable}
           checked={kurz.naplanovano}
-          onChange={(_event, { checked }) =>
-            handleChange({ naplanovano: checked })
-          }
+          onChange={(event) => {
+            // The check box has already ticked itself. It is taken back to
+            // what the course says, so a change that fails to save is not
+            // left on the screen; the saved course ticks it again.
+            event.preventDefault();
+            handleChange({ naplanovano: event.target.checked });
+          }}
         />
       </TableCell>
-      <TableCell>
-        <Checkbox
-          id={`kurz-${id}-overeno`}
-          labelText={t('KurzOverenoOf', { name })}
-          hideLabel
-          readOnly={!isEditable}
-          checked={kurz.overeno}
+      <TableCell horizontalAlign="Center">
+        <CheckBox
+          accessibleName={t('KurzOverenoOf', { name })}
+          readonly={!isEditable}
           disabled={!canBeVerified}
-          onChange={(_event, { checked }) => handleChange({ overeno: checked })}
+          checked={kurz.overeno}
+          onChange={(event) => {
+            event.preventDefault();
+            handleChange({ overeno: event.target.checked });
+          }}
         />
       </TableCell>
       <TableCell>
-        <div className={styles.note}>
-          <span className={styles.noteText} title={kurz.note}>
+        <FlexBox alignItems="Center" gap={SPACE.tiny}>
+          <Text
+            className={styles.noteText}
+            maxLines={NOTE_MAX_LINES}
+            title={kurz.note}
+          >
             {kurz.note ?? t('NoValue')}
-          </span>
-          <IconButton
-            kind="ghost"
-            size="sm"
-            label={t('EditKurzNote', { name })}
+          </Text>
+          <Button
+            design="Transparent"
+            icon={editIcon}
+            tooltip={t('KurzNoteTitle')}
+            accessibleName={t('EditKurzNote', { name })}
             disabled={!isEditable}
             onClick={onEditNote}
-          >
-            <Edit />
-          </IconButton>
-        </div>
+          />
+        </FlexBox>
       </TableCell>
-      <TableCell>
-        <IconButton
-          kind="ghost"
-          size="sm"
-          align="left"
-          label={t('ArchiveKurz', { name })}
+      <TableCell horizontalAlign="Center">
+        <Button
+          design="Transparent"
+          icon={deleteIcon}
+          tooltip={t('ArchiveKurz', { name })}
+          accessibleName={t('ArchiveKurz', { name })}
           disabled={isArchiveDisabled}
           onClick={onArchive}
-        >
-          <Archive />
-        </IconButton>
+        />
       </TableCell>
     </TableRow>
   );
 };
-
-function blurOnEnter(event: React.KeyboardEvent<HTMLInputElement>): void {
-  if (event.key === ENTER_KEY) {
-    event.currentTarget.blur();
-  }
-}

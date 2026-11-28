@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { mockGetLuDashboard } from '../../test/mocks/luDashboard';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { screen } from '../../test/ui5/screen';
 import { LuDashboardPage } from './LuDashboardPage';
 
 describe('LuDashboardPage', () => {
@@ -11,13 +11,15 @@ describe('LuDashboardPage', () => {
       mocks: [mockGetLuDashboard({ onRequest })],
     });
 
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    expect(
+      await screen.findByRole('heading', { name: 'Dashboard' })
+    ).toBeVisible();
     expect(screen.getByRole('group', { name: 'Výběr data' })).toBeVisible();
     expect(
-      await screen.findByRole('table', { name: 'Provoz ozařovacích přístrojů' })
+      await screen.findByRole('grid', { name: 'Provoz ozařovacích přístrojů' })
     ).toBeVisible();
     expect(
-      screen.getByRole('region', { name: 'Průběh ozařování' })
+      screen.getByRole('region', { name: 'Karta Průběh ozařování' })
     ).toBeVisible();
     expect(onRequest).toHaveBeenCalledExactlyOnceWith({
       query: { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },

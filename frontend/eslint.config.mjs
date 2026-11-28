@@ -18,7 +18,12 @@ const TOOL_CONFIG_FILES = ['*.config.{ts,mjs}'];
 const UI5_FOLDERS = [
   'src/app',
   'src/features/Auth',
+  'src/features/Codebooks',
   'src/features/Import',
+  'src/features/LegacyMigration',
+  'src/features/LuDashboard',
+  'src/features/Pacient',
+  'src/features/Statistics',
   'src/shared/components',
   'src/shared/hooks',
   'src/shared/utils',

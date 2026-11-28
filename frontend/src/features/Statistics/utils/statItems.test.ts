@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { mockStatItems } from '../test/mocks/statItems';
 import {
-  getChartBlockSize,
   getStatTotal,
   getVisibleStatItems,
   hasMoreStatItems,
-  toChartData,
+  toStatRows,
 } from './statItems';
 
 describe('statItems', () => {
@@ -47,45 +46,29 @@ describe('statItems', () => {
     });
   });
 
-  describe('toChartData', () => {
-    it('should list the items bottom-up so the chart shows the first one on top', () => {
+  describe('toStatRows', () => {
+    it('should keep the items in their order, each with its label as the key', () => {
       expect(
-        toChartData(
-          [
-            { label: 'LU1', count: 26 },
-            { label: 'LU3', count: 21 },
-          ],
-          'Přístroje'
-        )
+        toStatRows([
+          { label: 'LU1', count: 26 },
+          { label: 'LU3', count: 21 },
+        ])
       ).toEqual([
-        { group: 'Přístroje', key: 'LU3', value: 21 },
-        { group: 'Přístroje', key: 'LU1', value: 26 },
+        { key: 'LU1', label: 'LU1', count: 26 },
+        { key: 'LU3', label: 'LU3', count: 21 },
       ]);
     });
 
     it('should tell items with the same label apart', () => {
       expect(
-        toChartData(
-          [
-            { label: 'Novák Jan', count: 5 },
-            { label: 'Novák Jan', count: 2 },
-          ],
-          'Fyzici'
-        )
+        toStatRows([
+          { label: 'Novák Jan', count: 5 },
+          { label: 'Novák Jan', count: 2 },
+        ])
       ).toEqual([
-        { group: 'Fyzici', key: 'Novák Jan (2)', value: 2 },
-        { group: 'Fyzici', key: 'Novák Jan', value: 5 },
+        { key: 'Novák Jan', label: 'Novák Jan', count: 5 },
+        { key: 'Novák Jan (2)', label: 'Novák Jan', count: 2 },
       ]);
-    });
-  });
-
-  describe('getChartBlockSize', () => {
-    it.each([
-      [1, 160],
-      [3, 160],
-      [10, 396],
-    ])('should size a chart of %i bars to %i pixels', (count, blockSize) => {
-      expect(getChartBlockSize(count)).toBe(blockSize);
     });
   });
 });

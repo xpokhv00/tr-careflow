@@ -1,0 +1,33 @@
+.list {
+  background: var(--sapList_Background);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sapContent_Space_Tiny);
+  padding: var(--sapContent_Space_Tiny) var(--sapContent_Space_S);
+  border-block-end: var(--sapList_BorderWidth) solid var(--sapList_BorderColor);
+}
+
+.search {
+  inline-size: 10rem;
+}
+
+.notifications {
+  padding: var(--sapContent_Space_Tiny) var(--sapContent_Space_S);
+}
+
+@media (min-width: 600px) {
+  .list {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+  }
+
+  .content {
+    flex: 1;
+    overflow: auto;
+    min-block-size: 0;
+  }
+}

@@ -1,3 +1,7 @@
 .clickable {
   cursor: pointer;
 }
+
+.highlighted {
+  background: var(--sapList_SelectionBackgroundColor);
+}
