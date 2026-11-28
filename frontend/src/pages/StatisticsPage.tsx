@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import {
   DynamicPage, DynamicPageTitle, DynamicPageHeader,
-  Label, FlexBox, Card, CardHeader, DatePicker, Button,
+  Label, FlexBox, Card, CardHeader, DateRangePicker, Button,
   BusyIndicator, MessageStrip, Text
 } from '@ui5/webcomponents-react'
 import { BarChart } from '@ui5/webcomponents-react-charts'
 import { useStatistics } from '../api/statistics'
 import type { StatItem } from '../api/types'
 
-function StatBlock({ title, items, maxCount }: { title: string; items: StatItem[]; maxCount: number }) {
+function StatBlock({ title, items }: { title: string; items: StatItem[] }) {
   const total = items.reduce((sum, i) => sum + i.count, 0)
   return (
     <Card
@@ -24,7 +24,6 @@ function StatBlock({ title, items, maxCount }: { title: string; items: StatItem[
                 dataset={items}
                 dimensions={[{ accessor: 'label' }]}
                 measures={[{ accessor: 'count', label: 'Počet' }]}
-                chartConfig={{ xAxisConfig: { domain: [0, maxCount] } }}
                 style={{ height: Math.max(160, items.length * 34 + 40) }}
               />
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 8 }}>
@@ -53,13 +52,18 @@ function StatBlock({ title, items, maxCount }: { title: string; items: StatItem[
 export default function StatisticsPage() {
   const [od, setOd] = useState('')
   const [doDate, setDoDate] = useState('')
+  const [resetKey, setResetKey] = useState(0)
 
   const { data, isLoading, isError } = useStatistics({
     zahajeniOd: od || undefined,
     zahajeniDo: doDate || undefined
   })
 
-  const clear = () => { setOd(''); setDoDate('') }
+  const clear = () => { setOd(''); setDoDate(''); setResetKey(k => k + 1) }
+
+  const fmt = (d: Date | null) => d
+    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    : ''
 
   return (
     <DynamicPage
@@ -70,21 +74,15 @@ export default function StatisticsPage() {
         <DynamicPageHeader>
           <FlexBox gap="16px" alignItems="End" wrap="Wrap">
             <FlexBox direction="Column" gap="4px">
-              <Label>Zahájení od:</Label>
-              <DatePicker
-                key={`od-${od}`}
-                value={od}
+              <Label>Zahájení (od – do):</Label>
+              <DateRangePicker
+                key={resetKey}
                 formatPattern="yyyy-MM-dd"
-                onChange={(e: any) => setOd(e.detail.value ?? '')}
-              />
-            </FlexBox>
-            <FlexBox direction="Column" gap="4px">
-              <Label>Zahájení do:</Label>
-              <DatePicker
-                key={`do-${doDate}`}
-                value={doDate}
-                formatPattern="yyyy-MM-dd"
-                onChange={(e: any) => setDoDate(e.detail.value ?? '')}
+                style={{ width: 280 }}
+                onChange={(e: any) => {
+                  setOd(fmt(e.target.startDateValue))
+                  setDoDate(fmt(e.target.endDateValue))
+                }}
               />
             </FlexBox>
             {(od || doDate) && <Button design="Transparent" onClick={clear}>Zrušit filtr</Button>}
@@ -96,23 +94,10 @@ export default function StatisticsPage() {
       {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání statistik</MessageStrip>}
       {data && (
         <FlexBox wrap="Wrap" gap="16px" style={{ padding: 16 }}>
-          {(() => {
-            const globalMax = Math.max(
-              1,
-              ...data.pristroje.map(i => i.count),
-              ...data.lokality.map(i => i.count),
-              ...data.fyzici.map(i => i.count),
-              ...data.lekari.map(i => i.count)
-            )
-            return (
-              <>
-                <StatBlock title="Přístroje (dle kurzů)" items={data.pristroje} maxCount={globalMax} />
-                <StatBlock title="Lokality (dle kurzů)" items={data.lokality} maxCount={globalMax} />
-                <StatBlock title="Fyzici (dle sérií)" items={data.fyzici} maxCount={globalMax} />
-                <StatBlock title="Lékaři (dle sérií)" items={data.lekari} maxCount={globalMax} />
-              </>
-            )
-          })()}
+          <StatBlock title="Přístroje (dle kurzů)" items={data.pristroje} />
+          <StatBlock title="Lokality (dle kurzů)" items={data.lokality} />
+          <StatBlock title="Fyzici (dle sérií)" items={data.fyzici} />
+          <StatBlock title="Lékaři (dle sérií)" items={data.lekari} />
         </FlexBox>
       )}
     </DynamicPage>
