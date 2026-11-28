@@ -1,0 +1,15 @@
+meta {
+  name: Export Pacienti XLSX
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/export/pacienti/xlsx
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

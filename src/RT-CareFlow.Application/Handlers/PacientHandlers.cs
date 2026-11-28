@@ -17,7 +17,11 @@ public class GetPacientListHandler : IRequestHandler<GetPacientListQuery, PagedR
     public async Task<PagedResult<PacientDto>> Handle(GetPacientListQuery q, CancellationToken ct)
     {
         var query = _db.Pacienti.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(q.Search))
+        if (q.PacientId.HasValue)
+        {
+            query = query.Where(p => p.PacientID == q.PacientId.Value);
+        }
+        else if (!string.IsNullOrWhiteSpace(q.Search))
         {
             var s = q.Search.ToLower();
             query = query.Where(p => p.LastName.ToLower().Contains(s) || p.FirstName.ToLower().Contains(s) || p.RodneCislo.Contains(s));

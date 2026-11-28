@@ -1,0 +1,19 @@
+meta {
+  name: List Kurzy
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/serie/{{serieId}}/kurzy
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~archived: false
+}
+
+auth:bearer {
+  token: {{token}}
+}

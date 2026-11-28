@@ -82,6 +82,66 @@ public class ExportController : ControllerBase
         return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"serie-export-{DateTime.UtcNow:yyyyMMdd}.xlsx");
     }
 
+    [HttpGet("pacienti/csv")]
+    public async Task<IActionResult> ExportPacientiCsv(CancellationToken ct)
+    {
+        var items = await GetPacientiExportDataAsync(ct);
+
+        await using var ms = new MemoryStream();
+        await using var writer = new StreamWriter(ms);
+        await using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+        await csv.WriteRecordsAsync(items, ct);
+        await writer.FlushAsync(ct);
+
+        return File(ms.ToArray(), "text/csv", $"pacienti-export-{DateTime.UtcNow:yyyyMMdd}.csv");
+    }
+
+    [HttpGet("pacienti/xlsx")]
+    public async Task<IActionResult> ExportPacientiXlsx(CancellationToken ct)
+    {
+        var items = await GetPacientiExportDataAsync(ct);
+
+        using var wb = new XLWorkbook();
+        var ws = wb.Worksheets.Add("Pacienti");
+
+        ws.Cell(1, 1).Value = "PacientID";
+        ws.Cell(1, 2).Value = "Příjmení";
+        ws.Cell(1, 3).Value = "Jméno";
+        ws.Cell(1, 4).Value = "Rodné číslo";
+        ws.Cell(1, 5).Value = "Počet sérií";
+        ws.Row(1).Style.Font.Bold = true;
+
+        int row = 2;
+        foreach (var item in items)
+        {
+            ws.Cell(row, 1).Value = item.PacientID;
+            ws.Cell(row, 2).Value = item.Prijmeni;
+            ws.Cell(row, 3).Value = item.Jmeno;
+            ws.Cell(row, 4).Value = item.RodneCislo;
+            ws.Cell(row, 5).Value = item.PocetSerii;
+            row++;
+        }
+
+        ws.Columns().AdjustToContents();
+
+        await using var ms = new MemoryStream();
+        wb.SaveAs(ms);
+        return File(ms.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"pacienti-export-{DateTime.UtcNow:yyyyMMdd}.xlsx");
+    }
+
+    private async Task<List<PacientExportRow>> GetPacientiExportDataAsync(CancellationToken ct)
+    {
+        var pacienti = await _db.Pacienti
+            .Include(p => p.Serie)
+            .OrderBy(p => p.LastName).ThenBy(p => p.FirstName)
+            .ToListAsync(ct);
+
+        return pacienti.Select(p => new PacientExportRow(
+            p.PacientID, p.LastName, p.FirstName, p.RodneCislo,
+            p.Serie.Count(s => !s.Odstraneno)
+        )).ToList();
+    }
+
     private async Task<List<SerieExportRow>> GetSerieExportDataAsync(CancellationToken ct)
     {
         var series = await _db.Serie
@@ -110,3 +170,6 @@ public record SerieExportRow(
     DateOnly? CtSimDatum, DateOnly? ZahajeniDatum, DateOnly? OVS, DateOnly? ZakresleniDatum,
     string? StazeniUzivatel, string? KonturaceUzivatel, string? PlanovaniUzivatel,
     int CompletedSteps, bool Archivovano);
+
+public record PacientExportRow(
+    int PacientID, string Prijmeni, string Jmeno, string RodneCislo, int PocetSerii);

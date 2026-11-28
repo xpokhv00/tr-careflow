@@ -1,0 +1,20 @@
+meta {
+  name: Get Uzivatele
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/codebooks/uzivatele
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~role:
+  ~aktivni:
+}
+
+auth:bearer {
+  token: {{token}}
+}

@@ -10,6 +10,7 @@ public class Uzivatel : AuditableEntity
     public string FirstName { get; set; } = default!;
     public UzivatelRole Role { get; set; }
     public bool Aktivni { get; set; } = true;
+    public string? Email { get; set; }
 
     public string FullName => $"{LastName} {FirstName}";
 }

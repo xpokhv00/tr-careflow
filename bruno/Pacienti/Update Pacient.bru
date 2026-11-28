@@ -1,0 +1,23 @@
+meta {
+  name: Update Pacient
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/pacienti/{{pacientId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "pacientId": {{pacientId}},
+    "lastName": "Novák",
+    "firstName": "Jan"
+  }
+}

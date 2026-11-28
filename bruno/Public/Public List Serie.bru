@@ -1,0 +1,21 @@
+meta {
+  name: Public - List Serie
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/public/v1/serie
+  body: none
+  auth: none
+}
+
+params:query {
+  ~page: 1
+  ~pageSize: 50
+  ~pacientId:
+}
+
+headers {
+  X-Api-Key: {{apiKey}}
+}

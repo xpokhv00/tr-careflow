@@ -1,0 +1,28 @@
+meta {
+  name: Update Kurz
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/serie/{{serieId}}/kurzy/{{kurzId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "kurzId": {{kurzId}},
+    "name": "Kurz 1",
+    "lokalitaId": null,
+    "technikaId": null,
+    "urychlovacId": null,
+    "naplanovano": true,
+    "overeno": false,
+    "note": "Poznámka"
+  }
+}

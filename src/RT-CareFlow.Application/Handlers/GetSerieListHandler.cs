@@ -27,6 +27,8 @@ public class GetSerieListHandler : IRequestHandler<GetSerieListQuery, PagedResul
             query = query.Where(s => s.PacientID == q.PacientId.Value);
         if (q.PlanovaniUzivatelId.HasValue)
             query = query.Where(s => s.PlanovaniUzivatelID == q.PlanovaniUzivatelId.Value);
+        if (q.StazeniUzivatelId.HasValue)
+            query = query.Where(s => s.StazeniUzivatelID == q.StazeniUzivatelId.Value);
         if (q.ZahajeniOd.HasValue)
             query = query.Where(s => s.ZahajeniDatum >= q.ZahajeniOd.Value);
         if (q.ZahajeniDo.HasValue)

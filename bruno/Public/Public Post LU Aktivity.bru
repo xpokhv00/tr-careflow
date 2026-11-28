@@ -1,0 +1,26 @@
+meta {
+  name: Public - Post LU Aktivity
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/public/v1/lu-aktivity
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{apiKey}}
+}
+
+body:json {
+  [
+    {
+      "appointmentDateTime": "2024-11-28T09:00:00Z",
+      "activityName": "RT Treatment",
+      "dimPatientID": 42,
+      "machineId": "LINAC-1"
+    }
+  ]
+}

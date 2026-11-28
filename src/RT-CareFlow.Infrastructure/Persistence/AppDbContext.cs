@@ -33,6 +33,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.FirstName).HasColumnName("Jmeno").HasMaxLength(100).IsRequired();
             e.Property(x => x.Role).HasConversion<string>().HasColumnType("VARCHAR(10)");
             e.Property(x => x.ExternalID).HasMaxLength(50);
+            e.Property(x => x.Email).HasMaxLength(200);
             e.Ignore(x => x.FullName);
             ConfigureAudit<Uzivatel>(e);
         });

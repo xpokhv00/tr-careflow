@@ -28,12 +28,13 @@ public class SerieController : ControllerBase
         [FromQuery] DateOnly? zahajeniOd = null,
         [FromQuery] DateOnly? zahajeniDo = null,
         [FromQuery] int? planovaniUzivatelId = null,
+        [FromQuery] int? stazeniUzivatelId = null,
         [FromQuery] int? pacientId = null,
         [FromQuery] bool kPlanovani = false,
         [FromQuery] bool urgentOvs = false,
         CancellationToken ct = default)
     {
-        var result = await _sender.Send(new GetSerieListQuery(page, pageSize, search, sortBy, sortDesc, archivovano, odstraneno, zahajeniOd, zahajeniDo, planovaniUzivatelId, pacientId, kPlanovani, urgentOvs), ct);
+        var result = await _sender.Send(new GetSerieListQuery(page, pageSize, search, sortBy, sortDesc, archivovano, odstraneno, zahajeniOd, zahajeniDo, planovaniUzivatelId, stazeniUzivatelId, pacientId, kPlanovani, urgentOvs), ct);
         return Ok(result);
     }
 
@@ -55,8 +56,7 @@ public class SerieController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<ActionResult<SerieDetailDto>> Update(int id, [FromBody] UpdateSerieCommand cmd, CancellationToken ct)
     {
-        if (id != cmd.SerieId) return BadRequest();
-        var result = await _sender.Send(cmd, ct);
+        var result = await _sender.Send(cmd with { SerieId = id }, ct);
         return Ok(result);
     }
 

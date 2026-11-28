@@ -1,0 +1,15 @@
+meta {
+  name: Public - Get Pacient by RodneCislo
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/public/v1/pacienti/9001011234
+  body: none
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{apiKey}}
+}

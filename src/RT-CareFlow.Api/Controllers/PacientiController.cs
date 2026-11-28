@@ -21,9 +21,10 @@ public class PacientiController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20,
         [FromQuery] string? search = null,
+        [FromQuery] int? pacientId = null,
         CancellationToken ct = default)
     {
-        var result = await _sender.Send(new GetPacientListQuery(page, pageSize, search), ct);
+        var result = await _sender.Send(new GetPacientListQuery(page, pageSize, search, pacientId), ct);
         return Ok(result);
     }
 

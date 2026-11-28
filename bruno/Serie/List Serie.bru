@@ -1,0 +1,31 @@
+meta {
+  name: List Serie
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/serie
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~page: 1
+  ~pageSize: 20
+  ~search:
+  ~sortBy:
+  ~sortDesc: false
+  ~archivovano:
+  ~odstraneno:
+  ~zahajeniOd:
+  ~zahajeniDo:
+  ~planovaniUzivatelId:
+  ~pacientId:
+  ~kPlanovani: false
+  ~urgentOvs: false
+}
+
+auth:bearer {
+  token: {{token}}
+}

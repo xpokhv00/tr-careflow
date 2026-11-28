@@ -1,0 +1,19 @@
+meta {
+  name: Get Techniky
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/codebooks/techniky
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~aktivni:
+}
+
+auth:bearer {
+  token: {{token}}
+}

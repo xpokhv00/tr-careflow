@@ -15,6 +15,7 @@ public record GetSerieListQuery(
     DateOnly? ZahajeniOd = null,
     DateOnly? ZahajeniDo = null,
     int? PlanovaniUzivatelId = null,
+    int? StazeniUzivatelId = null,
     int? PacientId = null,
     bool KPlanovani = false,
     bool UrgentOvs = false

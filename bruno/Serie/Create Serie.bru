@@ -1,0 +1,32 @@
+meta {
+  name: Create Serie
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/serie
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "pacientId": {{pacientId}},
+    "name": "RT hlava-krk #1",
+    "ctSimDatum": null,
+    "stazeniUzivatelId": null,
+    "stazenoDatumCas": null,
+    "konturaceUzivatelId": null,
+    "konturaceDatumCas": null,
+    "zahajeniDatum": null,
+    "zakresleniDatum": null,
+    "planovaniUzivatelId": null,
+    "planovaniDatumCas": null,
+    "note": null
+  }
+}

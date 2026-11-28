@@ -1,0 +1,20 @@
+meta {
+  name: Get Statistics
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/statistics
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~zahajeniOd:
+  ~zahajeniDo:
+}
+
+auth:bearer {
+  token: {{token}}
+}

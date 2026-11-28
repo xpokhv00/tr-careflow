@@ -18,6 +18,8 @@ public static class DependencyInjection
         services.AddScoped<IWorkflowNotificationService, WorkflowNotificationService>();
         services.AddScoped<IDatabaseInitialiser, DatabaseInitialiser>();
         services.AddScoped<AuditInterceptor>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddHostedService<OutboxDispatcherService>();
 
         services.AddDbContext<AppDbContext>((sp, options) =>
         {

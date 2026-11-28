@@ -1,0 +1,28 @@
+meta {
+  name: Create Kurz
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/serie/{{serieId}}/kurzy
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "serieId": {{serieId}},
+    "name": "Kurz 1",
+    "lokalitaId": null,
+    "technikaId": null,
+    "urychlovacId": null,
+    "naplanovano": false,
+    "overeno": false,
+    "note": null
+  }
+}

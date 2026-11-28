@@ -11,6 +11,7 @@ BEGIN
         Jmeno               NVARCHAR(100)       NOT NULL,
         Role                VARCHAR(10)         NOT NULL,
         Aktivni             BIT                 NOT NULL DEFAULT (1),
+        Email               NVARCHAR(200)       NULL,
         VytvorenoKym        NVARCHAR(100)       NOT NULL,
         VytvorenoDatumCas   DATETIME2(0)        NOT NULL DEFAULT (SYSDATETIME()),
         ZmenenoKym          NVARCHAR(100)       NULL,
@@ -19,6 +20,11 @@ BEGIN
         CONSTRAINT CK_Uzivatel_Role CHECK (Role IN ('Lekar', 'Fyzik'))
     );
 END
+GO
+
+-- Add Email column to existing Uzivatel tables (idempotent)
+IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Uzivatel') AND name = 'Email')
+    ALTER TABLE dbo.Uzivatel ADD Email NVARCHAR(200) NULL;
 GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Pacient' AND schema_id = SCHEMA_ID('dbo'))

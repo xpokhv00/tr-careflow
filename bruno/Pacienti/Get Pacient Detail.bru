@@ -1,0 +1,15 @@
+meta {
+  name: Get Pacient Detail
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/pacienti/{{pacientId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}

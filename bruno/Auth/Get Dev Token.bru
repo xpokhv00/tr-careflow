@@ -1,0 +1,23 @@
+meta {
+  name: Get Dev Token
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/auth/dev-token
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "externalId": "user1"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("token", res.body.token);
+  }
+}

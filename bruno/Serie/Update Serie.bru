@@ -1,0 +1,32 @@
+meta {
+  name: Update Serie
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/serie/{{serieId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "serieId": {{serieId}},
+    "name": "RT hlava-krk #1",
+    "ctSimDatum": "2024-11-01",
+    "stazeniUzivatelId": null,
+    "stazenoDatumCas": null,
+    "konturaceUzivatelId": null,
+    "konturaceDatumCas": null,
+    "zahajeniDatum": "2024-11-15",
+    "zakresleniDatum": null,
+    "planovaniUzivatelId": null,
+    "planovaniDatumCas": null,
+    "note": "Poznámka k sérii"
+  }
+}
