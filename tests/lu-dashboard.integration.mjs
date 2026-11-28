@@ -81,7 +81,7 @@ test('incremental webhook validates the full batch and upserts concurrent replay
     appointment({ AppointmentStatus: 'Cancelled' }),
     appointment({ ActivityNameENU: null, AppointmentStatus: null }),
     appointment({ ActivityNameENU: 'Overeni' }),
-    appointment({ MachineId: 'LU9' }),
+    appointment({ MachineId: '   ' }),
     appointment({ AppointmentDateTime: '2026-11-10T07:00:00' }),
     { ...valid, AppointmentStatus: 'Completed' }
   ]
@@ -189,4 +189,48 @@ test('Prague calendar days cover both daylight-saving changes', async () => {
   assert.deepEqual(autumn.machines[0].days[2], {
     date: '2026-10-25', patientCount: 2, firstScheduledTime: '02:30', lastScheduledTime: '02:30'
   })
+})
+
+test('an external machine ID is registered once and its stored appointments follow the codebook name', async () => {
+  const externalID = 'Demo_External_LU'
+  const patientId = 405
+  const date = '2026-11-20'
+  const row = appointment({
+    MachineId: externalID, DimPatientID: patientId, AppointmentDateTime: `${date}T08:00:00+01:00`
+  })
+  const token = await getToken()
+  const codebook = baseUrl + '/api/v1/codebooks/urychlovace'
+  const headers = { Authorization: `Bearer ${token}` }
+  const clean = () => {
+    sql(`DELETE FROM dbo.LuAktivita WHERE DimPatientID = ${patientId}; DELETE FROM dbo.Urychlovac WHERE ExternalID = N'${externalID}';`)
+  }
+  clean()
+  try {
+    const responses = await Promise.all([send([row]), send([row])])
+    for (const response of responses) assert.equal(response.status, 202, await response.clone().text())
+    assert.equal(countFor(patientId), 1)
+
+    const machines = await (await fetch(codebook, { headers })).json()
+    const matches = machines.filter(machine => machine.externalID === externalID)
+    assert.equal(matches.length, 1)
+    assert.equal(matches[0].name, '')
+    assert.equal(matches[0].aktivni, false)
+    assert.equal(machines.find(machine => machine.externalID === 'TrueBeam_LU3').name, 'LU3')
+
+    const beforeMapping = await (await dashboard(date, token)).json()
+    assert.equal(beforeMapping.kpis.treatmentPatients, 0)
+    assert.equal(beforeMapping.machines.length, 5)
+
+    const saved = await fetch(`${codebook}/${matches[0].urychlovacID}`, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'LU6', aktivni: true })
+    })
+    assert.equal(saved.status, 200, await saved.clone().text())
+    const mapped = await (await dashboard(date, token)).json()
+    assert.equal(mapped.kpis.treatmentPatients, 1)
+    assert.equal(mapped.machines.find(machine => machine.machineId === 'LU6').remainingPatients, 1)
+  } finally {
+    clean()
+  }
 })

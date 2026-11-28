@@ -48,7 +48,7 @@ function ProgressChart({ machines }: { machines: LuDashboardMachineDto[] }) {
             { accessor: 'completedPatients', label: 'Ozářeno pacientů', stackId: 'progress', color: 'var(--sapChart_OrderedColor_1, #1675bd)' },
             { accessor: 'remainingPatients', label: 'Zbývá pacientů', stackId: 'progress', color: 'var(--sapChart_OrderedColor_3, #d17c00)' }
           ]}
-          style={{ height: 272 }}
+          style={{ height: Math.max(272, 272 + (machines.length - 5) * 36) }}
         />
       </div>
       <ul className="lu-sr-only">

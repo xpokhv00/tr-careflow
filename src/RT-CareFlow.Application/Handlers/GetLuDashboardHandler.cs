@@ -11,6 +11,7 @@ namespace RT_CareFlow.Application.Handlers;
 public sealed class GetLuDashboardHandler(IAppDbContext db) : IRequestHandler<GetLuDashboardQuery, LuDashboardDto>
 {
     private static readonly TimeZoneInfo Prague = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
+    private static readonly string[] DefaultMachines = ["LU1", "LU2", "LU3", "LU4", "LU5"];
 
     public async Task<LuDashboardDto> Handle(GetLuDashboardQuery request, CancellationToken cancellationToken)
     {
@@ -22,12 +23,16 @@ public sealed class GetLuDashboardHandler(IAppDbContext db) : IRequestHandler<Ge
             .Where(row => row.IsAriaFeedAppointment &&
                 row.AppointmentDateTime >= firstUtc && row.AppointmentDateTime < endUtc)
             .Select(row => new Appointment(row.AppointmentDateTime, row.ActivityName,
-                row.DimPatientID, row.AppointmentStatus, row.MachineId))
+                row.DimPatientID, row.AppointmentStatus, db.Urychlovace
+                    .Where(machine => machine.ExternalID == row.MachineId && machine.Name.Trim() != "")
+                    .OrderBy(machine => machine.UrychlovacID)
+                    .Select(machine => machine.Name.Trim())
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         var byDate = rows
             .Where(row => row.PatientId > 0 && LuActivityCatalog.IsActivity(row.Activity) &&
-                LuActivityCatalog.IsStatus(row.Status) && LuActivityCatalog.IsMachine(row.MachineId))
+                LuActivityCatalog.IsStatus(row.Status) && !string.IsNullOrEmpty(row.MachineName))
             .ToLookup(row => DateOnly.FromDateTime(ToPrague(row.UtcTime)));
         var today = byDate[selected].ToArray();
         var kpis = new LuDashboardKpisDto(
@@ -40,14 +45,19 @@ public sealed class GetLuDashboardHandler(IAppDbContext db) : IRequestHandler<Ge
         var treatmentByDayAndMachine = byDate
             .SelectMany(day => day.Where(row => LuActivityCatalog.IsTreatment(row.Activity))
                 .Select(row => (Date: day.Key, Row: row)))
-            .ToLookup(item => (item.Date, item.Row.MachineId), item => item.Row);
+            .ToLookup(item => (item.Date, item.Row.MachineName!.ToUpperInvariant()), item => item.Row);
 
-        var machines = LuActivityCatalog.Machines.Select((machineId, index) =>
+        var machineNames = DefaultMachines.Concat(byDate.SelectMany(day => day)
+            .Select(row => row.MachineName!)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        var machines = machineNames.Select(machineName =>
         {
-            var patients = treatmentByDayAndMachine[(selected, machineId)].GroupBy(row => row.PatientId).ToArray();
+            var key = machineName.ToUpperInvariant();
+            var patients = treatmentByDayAndMachine[(selected, key)].GroupBy(row => row.PatientId).ToArray();
             var completed = patients.Count(patient => patient.All(row => row.Status == LuActivityCatalog.Completed));
-            var days = dates.Select(date => GetMachineDay(date, treatmentByDayAndMachine[(date, machineId)])).ToArray();
-            return new LuDashboardMachineDto($"LU{index + 1}", completed, patients.Length - completed, days);
+            var days = dates.Select(date => GetMachineDay(date, treatmentByDayAndMachine[(date, key)])).ToArray();
+            return new LuDashboardMachineDto(machineName, completed, patients.Length - completed, days);
         }).ToArray();
 
         return new LuDashboardDto(selected, dates, kpis, machines);
@@ -75,5 +85,5 @@ public sealed class GetLuDashboardHandler(IAppDbContext db) : IRequestHandler<Ge
     private static string FormatScheduledTime(DateTime utc) =>
         ToPrague(utc).ToString("HH:mm", CultureInfo.InvariantCulture);
 
-    private sealed record Appointment(DateTime UtcTime, string? Activity, int PatientId, string? Status, string? MachineId);
+    private sealed record Appointment(DateTime UtcTime, string? Activity, int PatientId, string? Status, string? MachineName);
 }

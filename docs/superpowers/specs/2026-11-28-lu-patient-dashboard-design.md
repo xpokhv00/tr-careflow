@@ -14,7 +14,9 @@ Reuse the API-key-protected `POST /public/v1/lu-aktivity` and the existing SQL S
 | `ActivityNameENU` | Exact string from the Part 6 codebook. |
 | `DimPatientID` | Positive external patient identifier using the existing integer type, subject to confirmation against the live feed. |
 | `AppointmentStatus` | One of `Completed`, `In Progress`, or `Open`. |
-| `MachineId` | A recognized ARIA machine ID mapped to LU1–LU5. The sample uses `TrueBeam_LU1` through `TrueBeam_LU5`. |
+| `MachineId` | The machine's external ID from ARIA, up to 50 characters. The standard codebook entries map `TrueBeam_LU1` through `TrueBeam_LU5` to LU1–LU5. |
+
+Look up the external ID in the machine codebook. For a new external ID, store the appointments and create one inactive codebook entry with an empty name. The dashboard uses the codebook name to group appointments. Appointments for a new machine become visible once the entry has a name.
 
 Use the normalized timestamp, activity, external patient ID, and machine ID as the appointment key. Insert new keys and update the status of existing keys. Repeating a batch with the same statuses produces the same stored appointments. Omitted keys retain their stored status. The sender currently keeps appointment times and machine assignments fixed after first delivery.
 

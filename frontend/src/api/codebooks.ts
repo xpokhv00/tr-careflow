@@ -23,10 +23,11 @@ export function useTechniky(aktivni?: boolean) {
   })
 }
 
-export function useUrychlovace(aktivni?: boolean) {
+export function useUrychlovace(aktivni?: boolean, { includeUnnamed = false } = {}) {
   return useQuery({
     queryKey: ['urychlovace', aktivni],
-    queryFn: () => api.get<UrychlovacDto[]>('/codebooks/urychlovace', { params: aktivni !== undefined ? { aktivni } : {} }).then(r => r.data)
+    queryFn: () => api.get<UrychlovacDto[]>('/codebooks/urychlovace', { params: aktivni !== undefined ? { aktivni } : {} }).then(r => r.data),
+    select: includeUnnamed ? undefined : machines => machines.filter(machine => machine.name.trim())
   })
 }
 
@@ -37,7 +38,10 @@ export function useSaveUrychlovac() {
       data.id
         ? api.put<UrychlovacDto>(`/codebooks/urychlovace/${data.id}`, data).then(r => r.data)
         : api.post<UrychlovacDto>('/codebooks/urychlovace', data).then(r => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['urychlovace'] })
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ['urychlovace'] }),
+      qc.invalidateQueries({ queryKey: ['lu-dashboard'] })
+    ])
   })
 }
 

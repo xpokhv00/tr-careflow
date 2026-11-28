@@ -11,6 +11,35 @@ BEGIN
 END
 GO
 
+DECLARE @LuMachines TABLE (Nazev NVARCHAR(100), ExternalID NVARCHAR(50));
+INSERT INTO @LuMachines (Nazev, ExternalID) VALUES
+    (N'LU1', N'TrueBeam_LU1'),
+    (N'LU2', N'TrueBeam_LU2'),
+    (N'LU3', N'TrueBeam_LU3'),
+    (N'LU4', N'TrueBeam_LU4'),
+    (N'LU5', N'TrueBeam_LU5');
+
+UPDATE machine
+SET ExternalID = known.ExternalID, ZmenenoKym = N'SYSTEM', ZmenenoDatumCas = SYSDATETIME()
+FROM @LuMachines known
+CROSS APPLY (
+    SELECT TOP (1) UrychlovacID
+    FROM dbo.Urychlovac
+    WHERE Nazev = known.Nazev
+    ORDER BY UrychlovacID
+) candidate
+JOIN dbo.Urychlovac machine ON machine.UrychlovacID = candidate.UrychlovacID
+WHERE (machine.ExternalID IS NULL OR machine.ExternalID = N'')
+  AND NOT EXISTS (SELECT 1 FROM dbo.Urychlovac WHERE ExternalID = known.ExternalID);
+
+INSERT INTO dbo.Urychlovac (Nazev, ExternalID, Aktivni, VytvorenoKym)
+SELECT known.Nazev, known.ExternalID, 1, N'SYSTEM'
+FROM @LuMachines known
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.Urychlovac WHERE Nazev = known.Nazev OR ExternalID = known.ExternalID
+);
+GO
+
 IF NOT EXISTS (SELECT 1 FROM dbo.Technika)
 BEGIN
     INSERT INTO dbo.Technika (Nazev, PocetDnuPlanovani, Aktivni, VyzadujeOvereni, VytvorenoKym) VALUES

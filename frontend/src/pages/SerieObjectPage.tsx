@@ -128,7 +128,10 @@ export default function SerieObjectPage() {
       <Dialog
         open={editOpen && editLock.ready}
         headerText="Upravit sérii"
-        onBeforeClose={event => { if (updateMutation.isPending) event.preventDefault() }}
+        onBeforeClose={event => {
+          // A successful save can close the dialog before React renders the settled mutation.
+          if (event.detail.escPressed && updateMutation.isPending) event.preventDefault()
+        }}
         onClose={closeEdit}
         style={{ width: 680 }}
         footer={

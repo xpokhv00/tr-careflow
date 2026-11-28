@@ -37,6 +37,16 @@ public sealed class LuAppointmentPayload
 }
 
 public sealed record LuAppointmentKey(
-    DateTime AppointmentUtc, string ActivityName, int DimPatientID, string MachineId);
+    DateTime AppointmentUtc, string ActivityName, int DimPatientID, string MachineId)
+{
+    public bool Equals(LuAppointmentKey? other) =>
+        other is not null && AppointmentUtc == other.AppointmentUtc &&
+        ActivityName == other.ActivityName && DimPatientID == other.DimPatientID &&
+        StringComparer.OrdinalIgnoreCase.Equals(MachineId, other.MachineId);
+
+    public override int GetHashCode() =>
+        HashCode.Combine(AppointmentUtc, ActivityName, DimPatientID,
+            StringComparer.OrdinalIgnoreCase.GetHashCode(MachineId));
+}
 
 public sealed record LuAppointmentUpdate(LuAppointmentKey Key, string Status);

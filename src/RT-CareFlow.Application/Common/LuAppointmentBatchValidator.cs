@@ -30,8 +30,9 @@ public static class LuAppointmentBatchValidator
                 rowErrors.Add("DimPatientID must be a positive integer.");
             if (!LuActivityCatalog.IsStatus(item.AppointmentStatus))
                 rowErrors.Add("AppointmentStatus must be Completed, In Progress, or Open.");
-            if (!LuActivityCatalog.IsMachine(item.MachineId))
-                rowErrors.Add("MachineId must identify an LU1–LU5 machine.");
+            var externalMachineId = item.MachineId?.Trim();
+            if (externalMachineId is null or { Length: 0 or > 50 })
+                rowErrors.Add("MachineId must contain an external machine ID of up to 50 characters.");
 
             if (rowErrors.Count != 0)
             {
@@ -40,7 +41,7 @@ public static class LuAppointmentBatchValidator
             }
 
             var key = new LuAppointmentKey(timestamp.UtcDateTime, item.ActivityNameENU!,
-                item.DimPatientID!.Value, item.MachineId!);
+                item.DimPatientID!.Value, externalMachineId!);
             var update = new LuAppointmentUpdate(key, item.AppointmentStatus!);
             if (updates.TryGetValue(key, out var previous) && previous.Status != update.Status)
                 errors[row] = ["Conflicting statuses for the same appointment in this batch."];
