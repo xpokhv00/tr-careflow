@@ -11,6 +11,7 @@ import LuDashboardPage from './pages/LuDashboardPage'
 import CodebooksPage from './pages/CodebooksPage'
 import ImportPage from './pages/ImportPage'
 import UzivatelePage from './pages/UzivatelePage'
+import ArchivPage from './pages/ArchivPage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
 import './App.css'
@@ -50,6 +51,7 @@ function AppShell() {
   const navItems = [
     { text: 'Serie', href: '/serie' },
     { text: 'Pacienti', href: '/pacienti' },
+    { text: 'Archiv', href: '/archiv' },
     { text: 'Statistika', href: '/statistika' },
     { text: 'Dashboard', href: '/provoz-lu' },
     { text: 'Číselníky', href: '/ciselniky' },
@@ -119,6 +121,7 @@ function AppShell() {
             <Route path="/provoz-lu" element={<RequireAuth><LuDashboardPage /></RequireAuth>} />
             <Route path="/ciselniky" element={<RequireAuth><CodebooksPage /></RequireAuth>} />
             <Route path="/import" element={<RequireAuth><ImportPage /></RequireAuth>} />
+            <Route path="/archiv" element={<RequireAuth><ArchivPage /></RequireAuth>} />
             <Route path="/uzivatele" element={<RequireAuth>{user?.role === 'Admin' ? <UzivatelePage /> : <Navigate to="/serie" replace />}</RequireAuth>} />
           </Routes>
         </div>
