@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseMutationResult, UseQueryResult } from '@tanstack/react-query';
 import { apiClient, getData } from './client';
+import { LU_DASHBOARD_KEYS } from './luDashboard';
 import type { UzivatelRole } from './session';
 import type { Schemas } from './types';
 
@@ -134,7 +135,10 @@ export function useSaveUrychlovac(): UseMutationResult<
     mutationFn: (request: SaveUrychlovacRequest) =>
       saveCodebookEntry<Urychlovac>('/codebooks/urychlovace', request),
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: CODEBOOK_KEYS.urychlovace }),
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: CODEBOOK_KEYS.urychlovace }),
+        queryClient.invalidateQueries({ queryKey: LU_DASHBOARD_KEYS.all }),
+      ]),
   });
 }
 

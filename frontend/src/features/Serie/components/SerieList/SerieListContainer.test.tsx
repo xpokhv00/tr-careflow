@@ -624,6 +624,48 @@ describe('SerieListContainer', () => {
       await waitFor(() => expect(onRelease).toHaveBeenCalledOnce());
     });
 
+    it('should keep the dialog and say who is editing the patient when the lock is lost while saving', async () => {
+      renderList([
+        mockGetSerieList(),
+        mockGetPacienti({
+          result: mockPagedResult([
+            mockPacient({ pacientID: 4, fullName: 'Černá Eva' }),
+          ]),
+        }),
+        mockAcquirePacientEditLock({ pacientId: 4 }),
+        mockGetPacientDetail({
+          result: mockPacientDetail({ pacientID: 4, serie: [] }),
+        }),
+        mockCreateSerie(mockPacientLockedBy('Horáková Eva')),
+      ]);
+      await screen.findByText('Svoboda Petr');
+      await userEvent.click(screen.getByRole('button', { name: 'Nová série' }));
+      await userEvent.click(screen.getByRole('combobox', { name: 'Pacient' }));
+      await userEvent.click(
+        await screen.findByRole('option', { name: 'Černá Eva' })
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole('textbox', { name: 'Název série' })
+        ).toHaveValue('C1')
+      );
+
+      await userEvent.click(screen.getByRole('button', { name: 'Uložit' }));
+
+      expect(
+        await screen.findByText('Pacienta právě upravuje Horáková Eva.')
+      ).toBeVisible();
+      expect(
+        screen.queryByText('Uložení se nezdařilo')
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('textbox', { name: 'Název série' })
+      ).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: 'Zkusit znovu' })
+      ).toBeVisible();
+    });
+
     it('should show the validation messages of the API when saving fails', async () => {
       renderList([
         mockGetSerieList(),

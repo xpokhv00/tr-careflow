@@ -16,6 +16,11 @@ import {
   mockUrychlovac,
   mockUzivatel,
 } from '../test/mocks/codebooks';
+import {
+  mockGetLuDashboard,
+  mockLuDashboard,
+  mockLuDashboardMachine,
+} from '../test/mocks/luDashboard';
 import { renderHookWithProviders } from '../test/renderWithProviders';
 import {
   useAllUrychlovace,
@@ -28,6 +33,7 @@ import {
   useUrychlovace,
   useUzivatele,
 } from './codebooks';
+import { useLuDashboard } from './luDashboard';
 
 describe('codebooks', () => {
   describe('useUzivatele', () => {
@@ -310,6 +316,52 @@ describe('codebooks', () => {
         query: {},
         body: { name: 'Halcyon', aktivni: false },
       });
+    });
+
+    it('should reload the accelerators and the LU dashboard, which names its machines after them', async () => {
+      const named = mockUrychlovac({
+        urychlovacID: 9,
+        name: 'LU9',
+        externalID: 'TrueBeam_LU9',
+      });
+      const renamed = mockLuDashboard({
+        machines: [mockLuDashboardMachine({ machineId: 'LU9' })],
+      });
+      const { result } = renderHookWithProviders(
+        () => ({
+          list: useUrychlovace(),
+          dashboard: useLuDashboard({ date: '2026-11-10' }),
+          save: useSaveUrychlovac(),
+        }),
+        {
+          mocks: [
+            mockGetUrychlovace({ result: [] }),
+            mockGetLuDashboard({
+              result: mockLuDashboard({
+                machines: [
+                  mockLuDashboardMachine({ machineId: 'TrueBeam_LU9' }),
+                ],
+              }),
+            }),
+            mockUpdateUrychlovac({ result: named }),
+            mockGetUrychlovace({ result: [named] }),
+            mockGetLuDashboard({ result: renamed }),
+          ],
+        }
+      );
+      await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+      await waitFor(() =>
+        expect(result.current.dashboard.isSuccess).toBe(true)
+      );
+
+      await act(() =>
+        result.current.save.mutateAsync({ id: 9, name: 'LU9', aktivni: true })
+      );
+
+      await waitFor(() => expect(result.current.list.data).toEqual([named]));
+      await waitFor(() =>
+        expect(result.current.dashboard.data).toEqual(renamed)
+      );
     });
 
     it('should update an accelerator that has an id', async () => {

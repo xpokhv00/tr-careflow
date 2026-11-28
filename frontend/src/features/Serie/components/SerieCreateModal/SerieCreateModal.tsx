@@ -110,7 +110,7 @@ export const SerieCreateModal: React.FC<SerieCreateModalProps> = ({
                 disabled={isPreparing}
                 onClick={onRetryLock}
               >
-                {t('TryAgain')}
+                {t('Retry')}
               </Button>
             </div>
           </Stack>

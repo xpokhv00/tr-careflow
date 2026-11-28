@@ -1,7 +1,6 @@
 import { DataTableSkeleton } from '@carbon/react';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useState } from 'react';
-import { getApiErrorMessages } from '../../../../api/apiError';
 import {
   useLokality,
   useTechniky,
@@ -9,7 +8,6 @@ import {
 } from '../../../../api/codebooks';
 import {
   useArchiveKurz,
-  useCreateKurz,
   useKurzList,
   useRestoreKurz,
   useUpdateKurz,
@@ -20,8 +18,8 @@ import type { SerieDetail } from '../../../../api/serie';
 import { useSerieTranslation } from '../../../../i18n/hooks';
 import { toUpdateKurzRequest } from '../../utils/kurzRequest';
 import { getNextKurzName } from '../../utils/suggestedNames';
-import { KurzCreateModal } from './KurzCreateModal';
-import { KurzNoteModal } from './KurzNoteModal';
+import { KurzCreateModalContainer } from './KurzCreateModalContainer';
+import { KurzNoteModalContainer } from './KurzNoteModalContainer';
 import { KurzyEditor } from './KurzyEditor';
 
 const SKELETON_COLUMN_COUNT = 8;
@@ -49,9 +47,7 @@ export const KurzyEditorContainer: React.FC<KurzyEditorContainerProps> = ({
   const techniky = useTechniky();
   const urychlovace = useUrychlovace();
   const editLock = usePacientEditLock();
-  const createKurz = useCreateKurz(serieId);
   const updateKurz = useUpdateKurz(serieId);
-  const saveNote = useUpdateKurz(serieId);
   const archiveKurz = useArchiveKurz(serieId);
   const restoreKurz = useRestoreKurz(serieId);
 
@@ -113,7 +109,6 @@ export const KurzyEditorContainer: React.FC<KurzyEditorContainerProps> = ({
     if (!(await acquireLock())) {
       return;
     }
-    createKurz.reset();
     const [active, archived] = await Promise.all([
       activeKurzy.refetch(),
       archivedKurzy.refetch(),
@@ -171,44 +166,22 @@ export const KurzyEditorContainer: React.FC<KurzyEditorContainerProps> = ({
             toUpdateKurzRequest(kurz, changes, codebooks.techniky)
           )
         }
-        onEditNote={(kurz) => {
-          saveNote.reset();
-          setNoteKurzId(kurz.kurzID);
-        }}
+        onEditNote={(kurz) => setNoteKurzId(kurz.kurzID)}
         onArchive={(kurz) => void changeStatus(archiveKurz, kurz)}
         onRestore={(kurz) => void changeStatus(restoreKurz, kurz)}
       />
       {newKurzDraft && (
-        <KurzCreateModal
-          serieName={serie.name}
+        <KurzCreateModalContainer
+          serie={serie}
           suggestedName={newKurzDraft.suggestedName}
-          isSaving={createKurz.isPending}
-          errorMessages={
-            createKurz.isError
-              ? getApiErrorMessages(createKurz.error)
-              : undefined
-          }
-          onSubmit={(name) =>
-            createKurz.mutate(
-              { serieId, name, naplanovano: false, overeno: false },
-              { onSuccess: closeCreate }
-            )
-          }
           onClose={closeCreate}
         />
       )}
       {noteKurz && (
-        <KurzNoteModal
+        <KurzNoteModalContainer
           key={noteKurz.kurzID}
           kurz={noteKurz}
-          isSaving={saveNote.isPending}
-          hasError={saveNote.isError}
-          onSave={(note) =>
-            saveNote.mutate(
-              toUpdateKurzRequest(noteKurz, { note }, codebooks.techniky),
-              { onSuccess: () => setNoteKurzId(undefined) }
-            )
-          }
+          techniky={codebooks.techniky}
           onClose={() => setNoteKurzId(undefined)}
         />
       )}
