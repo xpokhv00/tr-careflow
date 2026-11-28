@@ -23,7 +23,6 @@ export default function PacientListPage() {
   const [createOpen, setCreateOpen] = useState(false)
   const [form, setForm] = useState<NewPacientForm>(emptyForm())
 
-  const qc = useQueryClient()
   const { data, isLoading, isError } = useQuery({
     queryKey: ['pacienti', page, search],
     queryFn: () => api.get<PagedResult<PacientDto>>('/pacienti', {
@@ -105,12 +104,15 @@ export default function PacientListPage() {
         }
         headerArea={
           <DynamicPageHeader>
-            <Input
-              placeholder="Hledat pacienta..."
-              value={search}
-              onInput={(e: any) => { setSearch(e.target.value); setPage(1) }}
-              style={{ width: 280 }}
-            />
+            <FlexBox direction="Column" gap="4px">
+              <Label>Hledat:</Label>
+              <Input
+                placeholder="Hledat pacienta..."
+                value={search}
+                onInput={(e: any) => { setSearch(e.target.value); setPage(1) }}
+                style={{ width: 280 }}
+              />
+            </FlexBox>
           </DynamicPageHeader>
         }
       >
@@ -118,15 +120,19 @@ export default function PacientListPage() {
         {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání dat</MessageStrip>}
         {data && (
           <>
+            <FlexBox
+              justifyContent="SpaceBetween"
+              alignItems="Center"
+              style={{ padding: '8px 16px', borderBottom: '1px solid var(--sapList_BorderColor)' }}
+            >
+              <Label style={{ fontSize: 16, fontWeight: 600 }}>Pacienti ({data.totalCount})</Label>
+              <FlexBox gap="8px">
+                <Button icon="add" design="Emphasized" onClick={openCreate}>Nový pacient</Button>
+              </FlexBox>
+            </FlexBox>
             <AnalyticalTable
               data={data.items}
               columns={columns}
-              header={
-                <FlexBox justifyContent="SpaceBetween" alignItems="Center" style={{ width: '100%' }}>
-                  <Label style={{ fontWeight: 600 }}>Pacienti ({data.totalCount})</Label>
-                  <Button icon="add" design="Emphasized" onClick={openCreate}>Nový pacient</Button>
-                </FlexBox>
-              }
               onRowClick={(e: any) => navigate(`/pacienti/${e.detail.row.original.pacientID}`)}
               rowHeight={44}
               visibleRows={Math.min(data.items.length, PAGE_SIZE)}

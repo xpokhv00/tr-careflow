@@ -130,28 +130,32 @@ export default function SerieListPage() {
         titleArea={
           <DynamicPageTitle
             heading={<Label style={{ fontSize: 20, fontWeight: 600 }}>Serie</Label>}
-            actionsBar={
-              <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
-            }
+          />
         }
         headerArea={
           <DynamicPageHeader>
-            <FlexBox wrap="Wrap" gap="8px" alignItems="Center">
-              <Input
-                placeholder="Hledat pacienta, sérii..."
-                value={search}
-                onInput={(e: any) => { setSearch(e.target.value); setPage(1) }}
+            <FlexBox wrap="Wrap" gap="16px" alignItems="End">
+              <FlexBox direction="Column" gap="4px">
+                <Label>Hledat:</Label>
+                <Input
+                  placeholder="Hledat pacienta, sérii..."
+                  value={search}
+                  onInput={(e: any) => { setSearch(e.target.value); setPage(1) }}
                 style={{ width: 280 }}
               />
-              <Select onChange={(e: any) => {
-                const v = e.detail.selectedOption.value
-                setArchivovano(v === '' ? undefined : v === 'true')
-                setPage(1)
-              }}>
-                <Option value="false" selected>Aktivní</Option>
-                <Option value="">Vše</Option>
-                <Option value="true">Archivované</Option>
-              </Select>
+              </FlexBox>
+              <FlexBox direction="Column" gap="4px">
+                <Label>Stav:</Label>
+                <Select onChange={(e: any) => {
+                  const v = e.detail.selectedOption.value
+                  setArchivovano(v === '' ? undefined : v === 'true')
+                  setPage(1)
+                }}>
+                  <Option value="false" selected>Aktivní</Option>
+                  <Option value="">Vše</Option>
+                  <Option value="true">Archivované</Option>
+                </Select>
+              </FlexBox>
             </FlexBox>
           </DynamicPageHeader>
         }
@@ -160,19 +164,21 @@ export default function SerieListPage() {
         {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání dat</MessageStrip>}
         {data && (
           <>
+            <FlexBox
+              justifyContent="SpaceBetween"
+              alignItems="Center"
+              style={{ padding: '8px 16px', borderBottom: '1px solid var(--sapList_BorderColor)' }}
+            >
+              <Label style={{ fontSize: 16, fontWeight: 600 }}>Serie ({data.totalCount})</Label>
+              <FlexBox gap="8px">
+                <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
+                <Button icon="excel-attachment" onClick={() => window.open('/api/v1/export/serie/xlsx')}>Export XLSX</Button>
+                <Button icon="download" onClick={() => window.open('/api/v1/export/serie/csv')}>Export CSV</Button>
+              </FlexBox>
+            </FlexBox>
             <AnalyticalTable
               data={data.items}
               columns={columns}
-              header={
-                <FlexBox justifyContent="SpaceBetween" alignItems="Center" style={{ width: '100%' }}>
-                  <Label style={{ fontWeight: 600 }}>Serie ({data.totalCount})</Label>
-                  <FlexBox gap="4px">
-                    <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
-                    <Button icon="download" onClick={() => window.open('/api/v1/export/serie/xlsx')}>XLSX</Button>
-                    <Button icon="download" onClick={() => window.open('/api/v1/export/serie/csv')}>CSV</Button>
-                  </FlexBox>
-                </FlexBox>
-              }
               onRowClick={(e: any) => navigate(`/serie/${e.detail.row.original.serieID}`)}
               rowHeight={44}
               visibleRows={Math.min(data.items.length, PAGE_SIZE)}
