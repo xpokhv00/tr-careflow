@@ -11,6 +11,7 @@ import { useSerieDetail, useArchiveSerie, useRestoreSerie, useUpdateSerie } from
 import type { UpdateSerieRequest } from '../api/serie'
 import { useUzivatele } from '../api/codebooks'
 import WorkflowStepper from '../components/WorkflowStepper'
+import { usePatientEditLock } from '../components/usePatientEditLock'
 import KurzyEditor from '../components/KurzyEditor'
 
 interface EditForm {
@@ -38,10 +39,11 @@ export default function SerieObjectPage() {
   const canEditFyzikStages = role === 'Fyzik'
   const canEditZakresleni = role === 'Lekar'
 
-  const { data: serie, isLoading, isError } = useSerieDetail(serieId)
+  const { data: serie, isLoading, isError, refetch: refreshSerie } = useSerieDetail(serieId)
   const archiveMutation = useArchiveSerie()
   const restoreMutation = useRestoreSerie()
   const updateMutation = useUpdateSerie()
+  const editLock = usePatientEditLock(serieId)
 
   const { data: fyzici = [] } = useUzivatele('Fyzik')
   const { data: lekari = [] } = useUzivatele('Lekar')
@@ -58,21 +60,37 @@ export default function SerieObjectPage() {
 
   const canSaveWorkflow = serie.workflow.stepZahajeni !== undefined
 
-  const handleArchive = async () => { await archiveMutation.mutateAsync(serieId) }
-  const handleRestore = async () => { await restoreMutation.mutateAsync(serieId) }
+  const changeArchive = async () => {
+    if (!await editLock.acquire(serie.pacientID)) return
+    const mutation = serie.archivovano ? restoreMutation : archiveMutation
+    mutation.mutate(serieId, { onSettled: () => { void editLock.release() } })
+  }
 
-  const openEdit = () => {
+  const closeEdit = () => {
+    setEditOpen(false)
+    void editLock.release()
+  }
+
+  const openEdit = async () => {
+    if (!await editLock.acquire(serie.pacientID)) return
+    const result = await refreshSerie()
+    if (result.isError || !result.data) {
+      void editLock.release()
+      return
+    }
+    const refreshed = result.data
+    updateMutation.reset()
     setForm({
-      name: serie.name,
-      ctSimDatum: serie.ctSimDatum ?? '',
-      stazeniUzivatelId: String(serie.workflow.step2Stazeni.uzivatel?.uzivatelID ?? ''),
-      stazenoDatumCas: fmtDt(serie.workflow.step2Stazeni.datumCas),
-      konturaceUzivatelId: String(serie.workflow.step3Konturace.uzivatel?.uzivatelID ?? ''),
-      zahajeniDatum: serie.zahajeniDatum ?? '',
-      zakresleniDatum: serie.zakresleniDatum ?? '',
-      planovaniUzivatelId: String(serie.workflow.step5Planovani.uzivatel?.uzivatelID ?? ''),
-      planovaniDatumCas: fmtDt(serie.workflow.step5Planovani.datumCas),
-      note: serie.note ?? ''
+      name: refreshed.name,
+      ctSimDatum: refreshed.ctSimDatum ?? '',
+      stazeniUzivatelId: String(refreshed.workflow.step2Stazeni.uzivatel?.uzivatelID ?? ''),
+      stazenoDatumCas: fmtDt(refreshed.workflow.step2Stazeni.datumCas),
+      konturaceUzivatelId: String(refreshed.workflow.step3Konturace.uzivatel?.uzivatelID ?? ''),
+      zahajeniDatum: refreshed.zahajeniDatum ?? '',
+      zakresleniDatum: refreshed.zakresleniDatum ?? '',
+      planovaniUzivatelId: String(refreshed.workflow.step5Planovani.uzivatel?.uzivatelID ?? ''),
+      planovaniDatumCas: fmtDt(refreshed.workflow.step5Planovani.datumCas),
+      note: refreshed.note ?? ''
     })
     setEditOpen(true)
   }
@@ -81,7 +99,7 @@ export default function SerieObjectPage() {
     setForm(prev => ({ ...prev, [key]: val }))
 
   const handleSave = () => {
-    if (!canSaveWorkflow) return
+    if (!canSaveWorkflow || !editLock.ready) return
     const payload: UpdateSerieRequest = {
       name: form.name,
       ctSimDatum: form.ctSimDatum || null,
@@ -102,22 +120,23 @@ export default function SerieObjectPage() {
       zahajeniDatum: form.zahajeniDatum || null,
       note: form.note || null
     }
-    updateMutation.mutate({ id: serieId, data: payload }, { onSuccess: () => setEditOpen(false) })
+    updateMutation.mutate({ id: serieId, data: payload }, { onSuccess: closeEdit })
   }
 
   return (
     <>
       <Dialog
-        open={editOpen}
+        open={editOpen && editLock.ready}
         headerText="Upravit sérii"
-        onClose={() => setEditOpen(false)}
+        onBeforeClose={event => { if (updateMutation.isPending) event.preventDefault() }}
+        onClose={closeEdit}
         style={{ width: 680 }}
         footer={
           <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
             {updateMutation.isError && (
               <Label style={{ color: 'var(--sapNegativeColor)', marginRight: 8 }}>Uložení se nezdařilo</Label>
             )}
-            <Button onClick={() => setEditOpen(false)}>Zrušit</Button>
+            <Button disabled={updateMutation.isPending} onClick={closeEdit}>Zrušit</Button>
             <Button
               design="Emphasized"
               onClick={handleSave}
@@ -282,16 +301,17 @@ export default function SerieObjectPage() {
                   : <Tag hideStateIcon colorScheme="8">Aktivní</Tag>
                 }
                 {serie.archivovano
-                  ? <Button onClick={handleRestore} icon="refresh">Obnovit</Button>
-                  : <Button onClick={handleArchive} icon="archive">Archivovat</Button>
+                  ? <Button onClick={changeArchive} disabled={editLock.working || editLock.ready} icon="refresh">Obnovit</Button>
+                  : <Button onClick={changeArchive} disabled={editLock.working || editLock.ready} icon="archive">Archivovat</Button>
                 }
-                <Button icon="edit" design="Emphasized" disabled={!canSaveWorkflow} onClick={openEdit}>Upravit</Button>
+                <Button icon="edit" design="Emphasized" disabled={!canSaveWorkflow || editLock.working || editLock.ready} onClick={openEdit}>Upravit</Button>
               </FlexBox>
             }
           />
         }
       >
         <ObjectPageSection titleText="Workflow" id="workflow">
+          {editLock.message && <MessageStrip design="Critical">{editLock.message}</MessageStrip>}
           {!canSaveWorkflow && (
             <MessageStrip design="Information">Pro úpravu série je potřeba aktualizovat API.</MessageStrip>
           )}
@@ -323,7 +343,7 @@ export default function SerieObjectPage() {
         </ObjectPageSection>
 
         <ObjectPageSection titleText="Kurzy" id="kurzy">
-          <KurzyEditor key={serieId} serieId={serieId} serieName={serie.name} />
+          <KurzyEditor key={serieId} serieId={serieId} serieName={serie.name} patientId={serie.pacientID} />
         </ObjectPageSection>
 
         <ObjectPageSection titleText="Audit" id="audit">

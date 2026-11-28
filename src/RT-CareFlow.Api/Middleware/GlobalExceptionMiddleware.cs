@@ -36,6 +36,11 @@ public class GlobalExceptionMiddleware
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             await context.Response.WriteAsJsonAsync(new { error = ex.Message });
         }
+        catch (PatientLockedException ex)
+        {
+            context.Response.StatusCode = StatusCodes.Status423Locked;
+            await context.Response.WriteAsJsonAsync(new { error = ex.Message, holder = ex.Holder });
+        }
         catch (KeyNotFoundException ex)
         {
             context.Response.StatusCode = 404;

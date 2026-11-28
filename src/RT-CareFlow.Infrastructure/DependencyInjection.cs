@@ -20,6 +20,7 @@ public static class DependencyInjection
         services.AddScoped<IDatabaseInitialiser, DatabaseInitialiser>();
         services.AddScoped<ILuAppointmentBatchWriter, LuAppointmentBatchWriter>();
         services.AddScoped<AuditInterceptor>();
+        services.AddScoped<PatientEditLocks>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddHostedService<OutboxDispatcherService>();
 
