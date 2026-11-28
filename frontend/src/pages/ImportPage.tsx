@@ -11,6 +11,7 @@ import {
   type ImportZaznamDto, type ImportDavkaDto, type ImportZpracovaniVysledekDto
 } from '../api/import'
 import FilterComboBox from '../components/FilterComboBox'
+import { RodneCisloCell } from '../rodneCislo'
 
 type ValueState = 'None' | 'Positive' | 'Critical' | 'Negative' | 'Information'
 /** AnalyticalTable passes rows as generic records; this keeps our DTO field types in accessors. */
@@ -86,7 +87,8 @@ export default function ImportPage() {
   }, [historie.data, cekajici.data])
 
   const pacientCols = [
-    { Header: 'Rodné číslo', accessor: 'rodneCislo', width: 120 },
+    { Header: 'Rodné číslo', accessor: 'rodneCislo', width: 120,
+      Cell: RodneCisloCell },
     {
       Header: 'Pacient', id: 'pacient', minWidth: 170,
       accessor: (z: Row<ImportZaznamDto>) => `${z.lastName} ${z.firstName}`

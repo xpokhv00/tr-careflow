@@ -14,7 +14,7 @@ export default function UserFilter({ label, users, value, onChange }: UserFilter
       <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>{label}</div>
       <FilterComboBox
         label={label}
-        allLabel="— všichni —"
+        emptyLabel="všichni"
         options={users.map(user => ({ value: String(user.uzivatelID), text: user.fullName }))}
         value={value}
         onChange={onChange}

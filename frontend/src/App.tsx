@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { ShellBar, ShellBarItem } from '@ui5/webcomponents-react'
+import { Button, ShellBar } from '@ui5/webcomponents-react'
 import '@ui5/webcomponents-icons/dist/log.js'
 import { type ReactNode } from 'react'
 import SerieShell from './pages/SerieShell'
@@ -63,18 +63,18 @@ function AppShell() {
 
   return (
     <div className="app-shell">
-      <ShellBar
-        primaryTitle="RT-CareFlow"
-        secondaryTitle="Radiotherapy Workflow"
-        profile={user ? (
-          <div slot="profile" style={{ textAlign: 'right', lineHeight: 1.2, whiteSpace: 'nowrap' }}>
-            <div>{user.fullName}</div>
-            <div style={{ fontSize: 11, opacity: 0.7 }}>{ROLE[user.role] ?? user.role}</div>
+      <header className="app-shell-header">
+        <ShellBar className="app-shell-brand" primaryTitle="RT-CareFlow" secondaryTitle="Radiotherapy Workflow" />
+        {user && (
+          <div className="app-shell-account">
+            <div className="app-shell-identity">
+              <div className="app-shell-name" title={user.fullName}>{user.fullName}</div>
+              <div className="app-shell-role">{ROLE[user.role] ?? user.role}</div>
+            </div>
+            <Button design="Transparent" icon="log" onClick={handleLogout}>Odhlásit</Button>
           </div>
-        ) : undefined}
-      >
-        {user && <ShellBarItem icon="log" text="Odhlásit" onClick={handleLogout} />}
-      </ShellBar>
+        )}
+      </header>
       <div className="app-shell-content">
         <nav style={{
           flexShrink: 0,

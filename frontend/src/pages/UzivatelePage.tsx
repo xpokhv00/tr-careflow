@@ -6,6 +6,7 @@ import {
 import '@ui5/webcomponents-icons/dist/add-employee.js'
 import { chybaZOdpovedi, useSpravaUzivatelu, useUlozitUzivatele, type UzivatelForm } from '../api/uzivatele'
 import type { UzivatelDto, UzivatelRole } from '../api/types'
+import FilterComboBox from '../components/FilterComboBox'
 import './UzivatelePage.css'
 
 const ROLE: Record<UzivatelRole, { text: string; barva: string }> = {
@@ -13,6 +14,8 @@ const ROLE: Record<UzivatelRole, { text: string; barva: string }> = {
   Fyzik: { text: 'Fyzik', barva: '8' },
   Admin: { text: 'Administrátor', barva: '1' },
 }
+
+const roleOptions = (Object.keys(ROLE) as UzivatelRole[]).map(value => ({ value, text: ROLE[value].text }))
 
 const prazdny = (): UzivatelForm => ({ lastName: '', firstName: '', role: 'Lekar', externalID: '', email: '', aktivni: true })
 
@@ -81,10 +84,8 @@ export default function UzivatelePage() {
         <FlexBox gap="16px" alignItems="Center" wrap="Wrap">
           <FlexBox alignItems="Center" gap="6px">
             <Label>Role:</Label>
-            <Select style={{ width: 180 }} onChange={(e: any) => setFiltrRole((e.detail.selectedOption.dataset.role ?? '') as '' | UzivatelRole)}>
-              <Option data-role="" selected={filtrRole === ''}>Všechny</Option>
-              {(Object.keys(ROLE) as UzivatelRole[]).map(r => <Option key={r} data-role={r} selected={filtrRole === r}>{ROLE[r].text}</Option>)}
-            </Select>
+            <FilterComboBox label="Role" options={roleOptions} value={filtrRole}
+              onChange={setFiltrRole} emptyLabel="Všechny" width={180} />
           </FlexBox>
           <CheckBox text="Zobrazit i neaktivní" checked={neaktivni} onChange={(e: any) => setNeaktivni(e.target.checked)} />
         </FlexBox>

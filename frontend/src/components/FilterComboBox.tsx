@@ -5,29 +5,36 @@ interface FilterComboBoxProps<T extends string> {
   options: readonly { value: T; text: string }[]
   value: T | ''
   onChange: (value: T | '') => void
-  allLabel?: string
-  width?: number
+  emptyLabel?: string
+  width?: number | string
+  disabled?: boolean
+  required?: boolean
 }
 
 export default function FilterComboBox<T extends string>({
-  label, options, value, onChange, allLabel = 'Vše', width = 140
+  label, options, value, onChange, emptyLabel = 'Vše', width = 140, disabled, required
 }: FilterComboBoxProps<T>) {
   const selectedText = options.find(option => option.value === value)?.text ?? ''
 
   return (
     <ComboBox
       accessibleName={label}
-      placeholder={allLabel}
+      placeholder={emptyLabel}
+      disabled={disabled}
+      required={required}
       filter="Contains"
       noTypeahead
       showClearIcon
       value={selectedText}
       selectedValue={value}
       style={{ width }}
+      onInput={({ target }) => {
+        if (value && target.value === '') onChange('')
+      }}
       onChange={({ target }) => {
-        if (target.value === '' || target.value === allLabel) {
+        if (target.value === '' || target.value === emptyLabel) {
           target.value = ''
-          onChange('')
+          if (value) onChange('')
           return
         }
 
@@ -42,10 +49,10 @@ export default function FilterComboBox<T extends string>({
         }
 
         target.value = option.text
-        onChange(option.value)
+        if (option.value !== value) onChange(option.value)
       }}
     >
-      <ComboBoxItem text={allLabel} value="" />
+      <ComboBoxItem text={emptyLabel} value="" />
       {options.map(option => (
         <ComboBoxItem key={option.value} value={option.value} text={option.text} />
       ))}

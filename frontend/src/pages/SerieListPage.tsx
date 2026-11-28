@@ -5,7 +5,7 @@ import {
   AnalyticalTable,
   Label, Input, Button, ToggleButton, FlexBox,
   Tag, ObjectStatus, BusyIndicator, MessageStrip,
-  Select, Option, DatePicker, DateRangePicker,
+  DatePicker, DateRangePicker,
   Dialog, Form, FormGroup, FormItem
 } from '@ui5/webcomponents-react'
 import { useSerieList, useCreateSerie } from '../api/serie'
@@ -16,6 +16,8 @@ import FilterComboBox from '../components/FilterComboBox'
 import UserFilter from '../components/UserFilter'
 import { nextIdentifier } from '../components/nextIdentifier'
 import { usePatientEditLock } from '../components/usePatientEditLock'
+import { useTableColumnSettings } from '../components/useTableColumnSettings'
+import { RodneCisloCell } from '../rodneCislo'
 
 const PAGE_SIZE = 20
 
@@ -24,17 +26,6 @@ function daysFromToday(iso?: string): number | null {
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const d = new Date(iso); d.setHours(0, 0, 0, 0)
   return Math.round((d.getTime() - today.getTime()) / 86_400_000)
-}
-
-async function downloadWithAuth(path: string, filename: string) {
-  const token = localStorage.getItem('token')
-  const res = await fetch(path, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
-  if (!res.ok) return
-  const blob = await res.blob()
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url; a.download = filename; a.click()
-  URL.revokeObjectURL(url)
 }
 
 interface NewSerieForm { pacientId: string; name: string | null; ctSimDatum: string }
@@ -155,6 +146,7 @@ export default function SerieListPage() {
   const columns = [
     {
       Header: 'RČ', accessor: 'rodneCislo', id: 'rodneCislo', width: 120,
+      Cell: RodneCisloCell,
     },
     {
       Header: 'Pacient', accessor: 'pacientFullName', id: 'pacient', minWidth: 160,
@@ -221,6 +213,7 @@ export default function SerieListPage() {
     },
     statusColumn
   ]
+  const table = useTableColumnSettings('serie', columns)
 
   return (
     <>
@@ -245,19 +238,17 @@ export default function SerieListPage() {
         <Form layout="S1 M1 L1" style={{ padding: 16, minWidth: 360 }}>
           <FormGroup headerText="">
             <FormItem labelContent={<Label required>Pacient</Label>}>
-              <Select
-                key={`pacient-${form.pacientId}`}
+              <FilterComboBox
+                key={`pacient-${createOpen}`}
+                label="Pacient"
+                emptyLabel="— vyberte pacienta —"
+                options={pacienti.map(p => ({ value: String(p.pacientID), text: p.fullName }))}
+                value={form.pacientId}
+                onChange={pacientId => { void selectPatient(pacientId) }}
+                width="100%"
+                required
                 disabled={editLock.working || createMutation.isPending}
-                onChange={event => { void selectPatient(event.detail.selectedOption.value ?? '') }}
-                style={{ width: '100%' }}
-              >
-                <Option value="" selected={form.pacientId === ''}>— vyberte pacienta —</Option>
-                {pacienti.map(p => (
-                  <Option key={p.pacientID} value={String(p.pacientID)} selected={form.pacientId === String(p.pacientID)}>
-                    {p.fullName}
-                  </Option>
-                ))}
-              </Select>
+              />
             </FormItem>
             {editLock.message && (
               <FormItem>
@@ -307,7 +298,7 @@ export default function SerieListPage() {
                 value={filters.stav} onChange={setF('stav')} />
             </div>
             <div>
-              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Zahájení (od – do)</div>
+              <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)', marginBottom: 4 }}>Zahájení</div>
               <DateRangePicker key={rangeKey} formatPattern="yyyy-MM-dd" placeholder="od – do" style={{ width: 160 }}
                 onChange={(e: any) => {
                   const fmt = (d: Date | null) => d
@@ -363,14 +354,13 @@ export default function SerieListPage() {
                 <FlexBox justifyContent="SpaceBetween" alignItems="Center" style={{ width: '100%' }}>
                   <Label style={{ fontSize: 16, fontWeight: 600 }}>Serie ({data.totalCount})</Label>
                   <FlexBox gap="8px">
-                    <Button icon="add" design="Emphasized" onClick={openCreate}>Nová série</Button>
-                    <Button icon="excel-attachment" onClick={() => downloadWithAuth('/api/v1/export/serie/xlsx', `serie-export-${new Date().toISOString().slice(0,10)}.xlsx`)}>Export XLSX</Button>
-                    <Button icon="download" onClick={() => downloadWithAuth('/api/v1/export/serie/csv', `serie-export-${new Date().toISOString().slice(0,10)}.csv`)}>Export CSV</Button>
+                    <Button onClick={openCreate}>Nová série</Button>
+                    {table.settings}
                   </FlexBox>
                 </FlexBox>
               }
               data={data.items}
-              columns={columns}
+              columns={table.columns}
               sortable
               onRowClick={(e: any) => navigate(`/serie/${e.detail.row.original.serieID}`)}
               rowHeight={44}

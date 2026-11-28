@@ -11,6 +11,7 @@ import { usePacientDetail } from '../api/pacient'
 import { useCreateSerie } from '../api/serie'
 import { nextIdentifier } from '../components/nextIdentifier'
 import { usePatientEditLock } from '../components/usePatientEditLock'
+import { formatRodneCislo } from '../rodneCislo'
 
 interface NewSerieForm { name: string; ctSimDatum: string }
 const emptyForm = (): NewSerieForm => ({ name: '', ctSimDatum: '' })
@@ -57,6 +58,7 @@ export default function PacientObjectPage() {
   if (isLoading) return <BusyIndicator active style={{ display: 'block', margin: '40px auto' }} />
   if (isError || !pacient) return <MessageStrip design="Negative" style={{ margin: 16 }}>Pacient nenalezen</MessageStrip>
 
+  const aktivniSerie = pacient.serie.filter(serie => !serie.archivovano)
   const serieColumns = [
     { Header: 'Série',      accessor: 'name',          minWidth: 200 },
     { Header: 'CT Sim',     accessor: 'ctSimDatum',    width: 110 },
@@ -125,24 +127,24 @@ export default function PacientObjectPage() {
               </Breadcrumbs>
             }
             header={<Label style={{ fontSize: 20, fontWeight: 600 }}>{pacient.fullName}</Label>}
-            subHeader={<Label>RČ: {pacient.rodneCislo}</Label>}
+            subHeader={<Label>RČ: {formatRodneCislo(pacient.rodneCislo)}</Label>}
             actionsBar={
-              <Button icon="add" design="Emphasized" onClick={openCreate} disabled={editLock.working || editLock.ready}>Nová série</Button>
+              <Button onClick={openCreate} disabled={editLock.working || editLock.ready}>Nová série</Button>
             }
           />
         }
       >
         <ObjectPageSection titleText="Série" id="serie">
           {editLock.message && <MessageStrip design="Critical">{editLock.message}</MessageStrip>}
-          {pacient.serie.length === 0
+          {aktivniSerie.length === 0
             ? <Text>Žádné série</Text>
             : (
               <AnalyticalTable
-                data={pacient.serie}
+                data={aktivniSerie}
                 columns={serieColumns}
                 onRowClick={(e: any) => navigate(`/serie/${e.detail.row.original.serieID}`)}
                 rowHeight={44}
-                visibleRows={pacient.serie.length}
+                visibleRows={aktivniSerie.length}
                 style={{ cursor: 'pointer' }}
               />
             )}
