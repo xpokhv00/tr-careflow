@@ -11,11 +11,16 @@ post {
 }
 
 body:json {
-  { "uzivatelId": 1031 }
+  { "uzivatelId": 1 }
 }
 
 script:post-response {
   if (res.status === 200) {
     bru.setVar("token", res.body.token);
   }
+}
+
+docs {
+  Vydá vývojový token pro uživatele podle UzivatelID (jen v prostředí Development).
+  ID 1 je demo lékař ze seed.sql; ID ostatních uživatelů vrací "Get Dev Users".
 }

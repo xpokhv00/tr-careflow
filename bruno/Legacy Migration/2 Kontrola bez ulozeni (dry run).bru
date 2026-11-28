@@ -1,0 +1,28 @@
+meta {
+  name: 2 Kontrola bez ulozeni (dry run)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/legacy-migration/runs?dryRun=true
+  body: multipartForm
+  auth: bearer
+}
+
+params:query {
+  dryRun: true
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  files: @file()
+}
+
+docs {
+  Nahrajte databázi původní aplikace (.accdb / .mdb) NEBO její SQL skripty (.sql / .txt, lze více souborů).
+  S dryRun=true se nic neuloží — odpověď jen ukáže, co by se založilo, změnilo a jaké chyby jsou ve starých datech.
+}

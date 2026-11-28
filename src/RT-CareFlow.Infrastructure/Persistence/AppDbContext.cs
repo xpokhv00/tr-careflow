@@ -1,28 +1,77 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RT_CareFlow.Domain.Entities;
 using RT_CareFlow.Domain.Interfaces;
 
 namespace RT_CareFlow.Infrastructure.Persistence;
 
+/// <summary>
+/// The EF Core context of the application database (SQL Server).
+/// It maps the entities to the tables and columns prescribed by the assignment; the schema itself is
+/// created by SQL scripts, not by EF Core migrations.
+/// </summary>
+/// <example>
+/// <code>
+/// services.AddDbContext&lt;AppDbContext&gt;(options => options.UseSqlServer(connectionString));
+/// services.AddScoped&lt;IAppDbContext&gt;(provider => provider.GetRequiredService&lt;AppDbContext&gt;());
+/// </code>
+/// </example>
 public class AppDbContext : DbContext, IAppDbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+    /// <summary>Initializes a new instance of the <see cref="AppDbContext"/> class.</summary>
+    /// <param name="options">The provider and connection settings of the context.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> is <c>null</c>.</exception>
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options ?? throw new ArgumentNullException(nameof(options)))
+    {
+    }
 
+    /// <inheritdoc />
     public DbSet<Pacient> Pacienti => Set<Pacient>();
+
+    /// <inheritdoc />
     public DbSet<Serie> Serie => Set<Serie>();
+
+    /// <inheritdoc />
     public DbSet<Kurz> Kurzy => Set<Kurz>();
+
+    /// <inheritdoc />
     public DbSet<Uzivatel> Uzivatele => Set<Uzivatel>();
+
+    /// <inheritdoc />
     public DbSet<Lokalita> Lokality => Set<Lokalita>();
+
+    /// <inheritdoc />
     public DbSet<Technika> Techniky => Set<Technika>();
+
+    /// <inheritdoc />
     public DbSet<Urychlovac> Urychlovace => Set<Urychlovac>();
+
+    /// <inheritdoc />
     public DbSet<OutboxZaznam> OutboxZaznamy => Set<OutboxZaznam>();
+
+    /// <inheritdoc />
     public DbSet<LuAktivita> LuAktivity => Set<LuAktivita>();
+
+    /// <inheritdoc />
     public DbSet<ApiKlic> ApiKlice => Set<ApiKlic>();
+
+    /// <inheritdoc />
     public DbSet<ImportZaznam> ImportZaznamy => Set<ImportZaznam>();
+
+    /// <inheritdoc />
     public DbSet<ImportDavka> ImportDavky => Set<ImportDavka>();
 
+    /// <inheritdoc />
+    public DbSet<LegacyMigrationRun> LegacyMigrationRuns => Set<LegacyMigrationRun>();
+
+    /// <inheritdoc cref="IAppDbContext.SaveChangesAsync(CancellationToken)" />
     public new Task<int> SaveChangesAsync(CancellationToken ct = default) => base.SaveChangesAsync(ct);
 
+    /// <inheritdoc />
+    public void DiscardChanges() => ChangeTracker.Clear();
+
+    /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
@@ -37,6 +86,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.ExternalID).HasMaxLength(50);
             e.Property(x => x.Email).HasMaxLength(200);
             e.Ignore(x => x.FullName);
+            e.HasIndex(x => new { x.Role, x.LegacyID }).IsUnique().HasFilter("[LegacyID] IS NOT NULL");
             ConfigureAudit<Uzivatel>(e);
         });
 
@@ -49,6 +99,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.FirstName).HasColumnName("Jmeno").HasMaxLength(100).IsRequired();
             e.HasIndex(x => x.RodneCislo).IsUnique();
             e.Ignore(x => x.FullName);
+            e.HasIndex(x => x.LegacyID).IsUnique().HasFilter("[LegacyID] IS NOT NULL");
             ConfigureAudit<Pacient>(e);
         });
 
@@ -59,6 +110,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(100).IsRequired();
             e.Property(x => x.Note).HasColumnName("Poznamka");
             e.Property(x => x.ExternalID).HasMaxLength(50);
+            e.HasIndex(x => x.LegacyID).IsUnique().HasFilter("[LegacyID] IS NOT NULL");
             ConfigureAudit<Lokalita>(e);
         });
 
@@ -71,6 +123,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.PlanningDays).HasColumnName("PocetDnuPlanovani");
             e.Property(x => x.RequiresVerification).HasColumnName("VyzadujeOvereni");
             e.Property(x => x.ExternalID).HasMaxLength(50);
+            e.HasIndex(x => x.LegacyID).IsUnique().HasFilter("[LegacyID] IS NOT NULL");
             ConfigureAudit<Technika>(e);
         });
 
@@ -81,6 +134,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(100).IsRequired();
             e.Property(x => x.Note).HasColumnName("Poznamka");
             e.Property(x => x.ExternalID).HasMaxLength(50);
+            e.HasIndex(x => x.LegacyID).IsUnique().HasFilter("[LegacyID] IS NOT NULL");
             ConfigureAudit<Urychlovac>(e);
         });
 
@@ -101,6 +155,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasIndex(x => x.StazeniUzivatelID);
             e.HasIndex(x => x.KonturaceUzivatelID);
             e.HasIndex(x => x.PlanovaniUzivatelID);
+            e.HasIndex(x => x.LegacyID).IsUnique().HasFilter("[LegacyID] IS NOT NULL");
             ConfigureAudit<Serie>(e);
         });
 
@@ -117,6 +172,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasOne(x => x.Urychlovac).WithMany().HasForeignKey(x => x.UrychlovacID).OnDelete(DeleteBehavior.Restrict);
 
             e.HasIndex(x => x.SerieID);
+            e.HasIndex(x => x.LegacyID).IsUnique().HasFilter("[LegacyID] IS NOT NULL");
             ConfigureAudit<Kurz>(e);
         });
 
@@ -159,7 +215,7 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.LastName).HasColumnName("Prijmeni").HasMaxLength(100).IsRequired();
             e.Property(x => x.FirstName).HasColumnName("Jmeno").HasMaxLength(100).IsRequired();
             e.Property(x => x.CourseId).HasMaxLength(255).IsRequired();
-            e.Property(x => x.Stav).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Stav).HasConversion<string>().HasMaxLength(20).IsRequired();
             e.Property(x => x.ZpracovalKym).HasMaxLength(100);
             e.Property(x => x.Payload).IsRequired();
             e.Property(x => x.PrijatoDatumCas).HasColumnType("DATETIME2(0)");
@@ -168,15 +224,17 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasIndex(x => new { x.RodneCislo, x.CourseId });
         });
 
+        ConfigureLegacyMigrationRun(mb);
+
         mb.Entity<ImportDavka>(e =>
         {
             e.ToTable("ImportDavka");
             e.HasKey(x => x.ImportDavkaID);
             e.Property(x => x.Zdroj).HasMaxLength(100).IsRequired();
-            e.Property(x => x.Typ).HasMaxLength(10).IsRequired();
+            e.Property(x => x.Typ).HasConversion<string>().HasMaxLength(10).IsRequired();
             e.Property(x => x.DavkaID).HasMaxLength(200).IsRequired();
             e.Property(x => x.HashSouboru).HasMaxLength(64);
-            e.Property(x => x.Stav).HasMaxLength(20).IsRequired();
+            e.Property(x => x.Stav).HasConversion<string>().HasMaxLength(20).IsRequired();
             e.Property(x => x.SouborAkce).HasMaxLength(500);
             e.Property(x => x.PrijatoDatumCas).HasColumnType("DATETIME2(0)");
             e.HasIndex(x => x.PrijatoDatumCas);
@@ -184,12 +242,29 @@ public class AppDbContext : DbContext, IAppDbContext
         });
     }
 
-    private static void ConfigureAudit<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e)
+    private static void ConfigureLegacyMigrationRun(ModelBuilder mb) =>
+        mb.Entity<LegacyMigrationRun>(e =>
+        {
+            e.ToTable("LegacyMigrationRun");
+            e.HasKey(x => x.LegacyMigrationRunID);
+            e.Property(x => x.Source).HasConversion<string>().HasMaxLength(20).IsRequired();
+            e.Property(x => x.SourceFormat).HasConversion<string>().HasMaxLength(20).IsRequired();
+            e.Property(x => x.SourceFiles).IsRequired();
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(30).IsRequired();
+            e.Property(x => x.StartedBy).HasMaxLength(100).IsRequired();
+            e.Property(x => x.StartedAt).HasColumnType("DATETIME2(0)");
+            e.Property(x => x.FinishedAt).HasColumnType("DATETIME2(0)");
+            e.Property(x => x.EntitySummary).IsRequired();
+            e.Property(x => x.Issues).IsRequired();
+            e.HasIndex(x => x.StartedAt);
+        });
+
+    private static void ConfigureAudit<T>(EntityTypeBuilder<T> entity)
         where T : AuditableEntity
     {
-        e.Property(x => x.VytvorenoKym).HasMaxLength(100).IsRequired();
-        e.Property(x => x.VytvorenoDatumCas).HasColumnType("DATETIME2(0)");
-        e.Property(x => x.ZmenenoKym).HasMaxLength(100);
-        e.Property(x => x.ZmenenoDatumCas).HasColumnType("DATETIME2(0)");
+        entity.Property(x => x.VytvorenoKym).HasMaxLength(100).IsRequired();
+        entity.Property(x => x.VytvorenoDatumCas).HasColumnType("DATETIME2(0)");
+        entity.Property(x => x.ZmenenoKym).HasMaxLength(100);
+        entity.Property(x => x.ZmenenoDatumCas).HasColumnType("DATETIME2(0)");
     }
 }

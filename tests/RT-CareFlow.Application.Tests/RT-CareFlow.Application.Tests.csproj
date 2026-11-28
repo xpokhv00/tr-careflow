@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>RT_CareFlow.Application.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RT-CareFlow.Application\RT-CareFlow.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\src\RT-CareFlow.Api\LegacyData\*.sql" Link="LegacyData\%(Filename)%(Extension)">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+</Project>

@@ -4,25 +4,44 @@ using RT_CareFlow.Application.Commands;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Mapping;
 using RT_CareFlow.Domain.Entities;
+using RT_CareFlow.Domain.Enums;
 using RT_CareFlow.Domain.Events;
 using RT_CareFlow.Domain.Interfaces;
 
 namespace RT_CareFlow.Application.Handlers;
 
+/// <summary>Opens a new series for a patient and notifies the workers assigned to its workflow steps.</summary>
 public class CreateSerieHandler : IRequestHandler<CreateSerieCommand, SerieDetailDto>
 {
     private readonly IAppDbContext _db;
     private readonly IWorkflowNotificationService _notifications;
 
+    /// <summary>Initializes a new instance of the <see cref="CreateSerieHandler"/> class.</summary>
+    /// <param name="db">The database context.</param>
+    /// <param name="notifications">Queues the notifications for the assigned workers.</param>
     public CreateSerieHandler(IAppDbContext db, IWorkflowNotificationService notifications)
     {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(notifications);
+
         _db = db;
         _notifications = notifications;
     }
 
+    /// <summary>Saves the series, queues one notification per assigned worker and returns the saved series.</summary>
+    /// <param name="cmd">The values of the new series.</param>
+    /// <param name="ct">Token to cancel the operation.</param>
+    /// <returns>The detail of the saved series.</returns>
+    /// <exception cref="KeyNotFoundException">Thrown when the patient does not exist.</exception>
     public async Task<SerieDetailDto> Handle(CreateSerieCommand cmd, CancellationToken ct)
     {
-        var serie = new Serie
+        string birthNumber = await _db.Pacienti
+            .Where(patient => patient.PacientID == cmd.PacientId)
+            .Select(patient => patient.RodneCislo)
+            .FirstOrDefaultAsync(ct)
+            ?? throw new KeyNotFoundException($"Pacient {cmd.PacientId} not found");
+
+        var series = new Serie
         {
             PacientID = cmd.PacientId,
             Name = cmd.Name,
@@ -35,30 +54,42 @@ public class CreateSerieHandler : IRequestHandler<CreateSerieCommand, SerieDetai
             ZakresleniDatum = cmd.ZakresleniDatum,
             PlanovaniUzivatelID = cmd.PlanovaniUzivatelId,
             PlanovaniDatumCas = cmd.PlanovaniDatumCas,
-            Note = cmd.Note
+            Note = cmd.Note,
         };
 
-        _db.Serie.Add(serie);
+        _db.Serie.Add(series);
         await _db.SaveChangesAsync(ct);
 
-        await EnqueueNotificationsAsync(serie, ct);
+        await EnqueueNotificationsAsync(series, birthNumber, ct);
 
-        return await LoadDetailAsync(serie.SerieID, ct);
+        return await LoadDetailAsync(series.SerieID, ct);
     }
 
-    private async Task EnqueueNotificationsAsync(Serie serie, CancellationToken ct)
+    private async Task EnqueueNotificationsAsync(Serie series, string birthNumber, CancellationToken ct)
     {
-        if (serie.StazeniUzivatelID.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("stazeni", serie.SerieID, "", serie.Name, serie.StazeniUzivatelID.Value, "", "Fyzik", serie.StazenoDatumCas ?? DateTime.UtcNow), ct);
-        if (serie.KonturaceUzivatelID.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("konturace", serie.SerieID, "", serie.Name, serie.KonturaceUzivatelID.Value, "", "Lekar", serie.KonturaceDatumCas ?? DateTime.UtcNow), ct);
-        if (serie.PlanovaniUzivatelID.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("planovani", serie.SerieID, "", serie.Name, serie.PlanovaniUzivatelID.Value, "", "Fyzik", serie.PlanovaniDatumCas ?? DateTime.UtcNow), ct);
+        var notifier = new WorkflowAssignmentNotifier(_db, _notifications);
+        if (series.StazeniUzivatelID.HasValue)
+        {
+            await notifier.NotifyAsync(
+                WorkflowStepAction.Download, UzivatelRole.Fyzik, series, birthNumber, series.StazeniUzivatelID.Value, series.StazenoDatumCas, ct);
+        }
+
+        if (series.KonturaceUzivatelID.HasValue)
+        {
+            await notifier.NotifyAsync(
+                WorkflowStepAction.Contouring, UzivatelRole.Lekar, series, birthNumber, series.KonturaceUzivatelID.Value, series.KonturaceDatumCas, ct);
+        }
+
+        if (series.PlanovaniUzivatelID.HasValue)
+        {
+            await notifier.NotifyAsync(
+                WorkflowStepAction.Planning, UzivatelRole.Fyzik, series, birthNumber, series.PlanovaniUzivatelID.Value, series.PlanovaniDatumCas, ct);
+        }
     }
 
     private async Task<SerieDetailDto> LoadDetailAsync(int id, CancellationToken ct)
     {
-        var s = await _db.Serie
+        Serie series = await _db.Serie
             .Include(x => x.Pacient)
             .Include(x => x.StazeniUzivatel)
             .Include(x => x.KonturaceUzivatel)
@@ -70,6 +101,6 @@ public class CreateSerieHandler : IRequestHandler<CreateSerieCommand, SerieDetai
             .Include(x => x.Kurzy.Where(k => k.Aktivni))
                 .ThenInclude(k => k.Urychlovac)
             .FirstAsync(x => x.SerieID == id, ct);
-        return SerieMapper.ToDetail(s);
+        return SerieMapper.ToDetail(series);
     }
 }

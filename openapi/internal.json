@@ -1,0 +1,5249 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "RT-CareFlow Internal API",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/v1/auth/dev-token": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Development-only: issues a JWT, valid for eight hours, for an existing active worker.\r\nIn production, tokens come from the external identity provider.",
+        "operationId": "Auth_DevToken",
+        "requestBody": {
+          "description": "The identifier of the worker to sign in as.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevTokenRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevTokenRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevTokenResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevTokenResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevTokenResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/dev-users": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Returns active users (for the dev login picker). Development only.",
+        "operationId": "Auth_DevUsers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DevUserDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DevUserDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DevUserDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/codebooks/uzivatele": {
+      "get": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Returns the workers of the department, ordered by name.",
+        "operationId": "Codebooks_GetUzivatele",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "description": "Only workers of this profession (`Lekar` or `Fyzik`).",
+            "schema": {
+              "$ref": "#/components/schemas/UzivatelRole"
+            }
+          },
+          {
+            "name": "aktivni",
+            "in": "query",
+            "description": "Only active (or only inactive) workers.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UzivatelDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UzivatelDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UzivatelDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/codebooks/lokality": {
+      "get": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Returns the anatomical locations, ordered by name.",
+        "operationId": "Codebooks_GetLokality",
+        "parameters": [
+          {
+            "name": "aktivni",
+            "in": "query",
+            "description": "Only active (or only inactive) locations.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LokalitaDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LokalitaDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LokalitaDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Adds an anatomical location.",
+        "operationId": "Codebooks_CreateLokalita",
+        "requestBody": {
+          "description": "The values of the new location.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLokalitaCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLokalitaCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLokalitaCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LokalitaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LokalitaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LokalitaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/codebooks/lokality/{id}": {
+      "put": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Changes an anatomical location.",
+        "operationId": "Codebooks_UpdateLokalita",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the location; it overrides the identifier in the body.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The new values.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLokalitaCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLokalitaCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLokalitaCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LokalitaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LokalitaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LokalitaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/codebooks/techniky": {
+      "get": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Returns the irradiation techniques, ordered by name.",
+        "operationId": "Codebooks_GetTechniky",
+        "parameters": [
+          {
+            "name": "aktivni",
+            "in": "query",
+            "description": "Only active (or only inactive) techniques.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TechnikaDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TechnikaDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TechnikaDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Adds an irradiation technique.",
+        "operationId": "Codebooks_CreateTechnika",
+        "requestBody": {
+          "description": "The values of the new technique.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTechnikaCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTechnikaCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTechnikaCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnikaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnikaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnikaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/codebooks/techniky/{id}": {
+      "put": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Changes an irradiation technique.",
+        "operationId": "Codebooks_UpdateTechnika",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the technique; it overrides the identifier in the body.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The new values.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTechnikaCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTechnikaCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTechnikaCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnikaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnikaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TechnikaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/codebooks/urychlovace": {
+      "get": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Returns the accelerators, ordered by name.",
+        "operationId": "Codebooks_GetUrychlovace",
+        "parameters": [
+          {
+            "name": "aktivni",
+            "in": "query",
+            "description": "Only active (or only inactive) accelerators.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UrychlovacDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UrychlovacDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UrychlovacDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Adds an accelerator.",
+        "operationId": "Codebooks_CreateUrychlovac",
+        "requestBody": {
+          "description": "The values of the new accelerator.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUrychlovacCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUrychlovacCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUrychlovacCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrychlovacDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrychlovacDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrychlovacDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/codebooks/urychlovace/{id}": {
+      "put": {
+        "tags": [
+          "Codebooks"
+        ],
+        "summary": "Changes an accelerator.",
+        "operationId": "Codebooks_UpdateUrychlovac",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the accelerator; it overrides the identifier in the body.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The new values.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUrychlovacCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUrychlovacCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUrychlovacCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrychlovacDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrychlovacDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrychlovacDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/export/serie/csv": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Exports every series that is not deleted as a CSV file, newest first.",
+        "operationId": "Export_ExportSerieCsv",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/export/serie/xlsx": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Exports every series that is not deleted as an Excel workbook, newest first.",
+        "operationId": "Export_ExportSerieXlsx",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/export/pacienti/csv": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Exports every patient as a CSV file, ordered by name.",
+        "operationId": "Export_ExportPacientiCsv",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/export/pacienti/xlsx": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Exports every patient as an Excel workbook, ordered by name.",
+        "operationId": "Export_ExportPacientiXlsx",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/importy": {
+      "get": {
+        "tags": [
+          "Importy"
+        ],
+        "summary": "Import records, newest first. stav = Prijato (waiting), Zpracovano, Duplicita, Zamitnuto, Chyba; empty = all.",
+        "operationId": "Importy_GetList",
+        "parameters": [
+          {
+            "name": "stav",
+            "in": "query",
+            "description": "Only records in this state.",
+            "schema": {
+              "$ref": "#/components/schemas/ImportStav"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "The number of records on a page; at most 500.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "importDavkaId",
+            "in": "query",
+            "description": "Only records that arrived in this batch.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportZaznamDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportZaznamDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportZaznamDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/importy/davky": {
+      "get": {
+        "tags": [
+          "Importy"
+        ],
+        "summary": "History of received batches (CSV files and API requests) with their result and error.",
+        "operationId": "Importy_GetDavky",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "The number of batches on a page; at most 500.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDavkaDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDavkaDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDavkaDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/importy/davky/{id}/znovu": {
+      "post": {
+        "tags": [
+          "Importy"
+        ],
+        "summary": "Re-reads a failed CSV file on the next folder check (after its cause was resolved).",
+        "operationId": "Importy_ZnovuNacist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the batch.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDavkaDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDavkaDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportDavkaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/importy/zpracovat": {
+      "post": {
+        "tags": [
+          "Importy"
+        ],
+        "summary": "Confirms the selected records: creates patients and series according to the import rules.",
+        "operationId": "Importy_Zpracovat",
+        "requestBody": {
+          "description": "The identifiers of the selected records.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIdsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIdsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIdsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportZpracovaniVysledekDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportZpracovaniVysledekDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportZpracovaniVysledekDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/importy/zamitnout": {
+      "post": {
+        "tags": [
+          "Importy"
+        ],
+        "summary": "Rejects the selected records — nothing is created.",
+        "operationId": "Importy_Zamitnout",
+        "requestBody": {
+          "description": "The identifiers of the selected records.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIdsRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIdsRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportIdsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportZpracovaniVysledekDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportZpracovaniVysledekDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImportZpracovaniVysledekDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/serie/{serieId}/kurzy": {
+      "get": {
+        "tags": [
+          "Kurzy"
+        ],
+        "summary": "Returns the courses of the series.",
+        "operationId": "Kurzy_GetList",
+        "parameters": [
+          {
+            "name": "serieId",
+            "in": "path",
+            "description": "The identifier of the series.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "archived",
+            "in": "query",
+            "description": "When `true`, the deleted courses are returned instead of the active ones.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KurzDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KurzDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KurzDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Kurzy"
+        ],
+        "summary": "Adds a course to the series.",
+        "operationId": "Kurzy_Create",
+        "parameters": [
+          {
+            "name": "serieId",
+            "in": "path",
+            "description": "The identifier of the series; it has to match the one in the body.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The values of the new course.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKurzCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKurzCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKurzCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/serie/{serieId}/kurzy/{id}": {
+      "get": {
+        "tags": [
+          "Kurzy"
+        ],
+        "summary": "Returns one course.",
+        "operationId": "Kurzy_GetDetail",
+        "parameters": [
+          {
+            "name": "serieId",
+            "in": "path",
+            "description": "The identifier of the series from the route; the course is looked up by id only.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the course.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Kurzy"
+        ],
+        "summary": "Changes a course.",
+        "operationId": "Kurzy_Update",
+        "parameters": [
+          {
+            "name": "serieId",
+            "in": "path",
+            "description": "The identifier of the series from the route.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the course; it has to match the one in the body.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The new values.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateKurzCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateKurzCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateKurzCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KurzDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Kurzy"
+        ],
+        "summary": "Deletes a course. The course is only marked as inactive and can be restored.",
+        "operationId": "Kurzy_Delete",
+        "parameters": [
+          {
+            "name": "serieId",
+            "in": "path",
+            "description": "The identifier of the series from the route.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the course.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/serie/{serieId}/kurzy/{id}/restore": {
+      "post": {
+        "tags": [
+          "Kurzy"
+        ],
+        "summary": "Brings a deleted course back.",
+        "operationId": "Kurzy_Restore",
+        "parameters": [
+          {
+            "name": "serieId",
+            "in": "path",
+            "description": "The identifier of the series from the route.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the course.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/legacy-migration/runs": {
+      "get": {
+        "tags": [
+          "LegacyMigration"
+        ],
+        "summary": "Returns the history of migration runs, newest first.",
+        "operationId": "LegacyMigration_GetRuns",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegacyMigrationRunDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegacyMigrationRunDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LegacyMigrationRunDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "LegacyMigration"
+        ],
+        "summary": "Migrates legacy data from the uploaded files: either the Access database of the old application\r\n(one `.accdb` or `.mdb` file) or the SQL scripts exported from it (`.sql`, `.txt`).\r\nThe migration can be repeated; records already taken over are not duplicated.",
+        "operationId": "LegacyMigration_Run",
+        "parameters": [
+          {
+            "name": "dryRun",
+            "in": "query",
+            "description": "When `true`, nothing is saved and the response reports what would happen.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  }
+                }
+              },
+              "encoding": {
+                "files": {
+                  "style": "form"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyMigrationRunDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyMigrationRunDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyMigrationRunDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/pacienti": {
+      "get": {
+        "tags": [
+          "Pacienti"
+        ],
+        "summary": "Returns one page of patients, ordered by name.",
+        "operationId": "Pacienti_GetList",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "The number of patients on a page.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Text looked up in the surname, the first name and the birth number.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pacientId",
+            "in": "query",
+            "description": "Only this patient; when set, search is ignored.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pacienti"
+        ],
+        "summary": "Registers a new patient.",
+        "operationId": "Pacienti_Create",
+        "requestBody": {
+          "description": "The birth number and the name of the patient.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePacientCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePacientCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePacientCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/pacienti/{id}": {
+      "get": {
+        "tags": [
+          "Pacienti"
+        ],
+        "summary": "Returns one patient with the series that are not deleted.",
+        "operationId": "Pacienti_GetDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the patient.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Pacienti"
+        ],
+        "summary": "Corrects the name of a patient.",
+        "operationId": "Pacienti_Update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the patient; it has to match the one in the body.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The new name.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePacientCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePacientCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePacientCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PacientDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Pacienti"
+        ],
+        "summary": "Deletes a patient from the daily work: every series of the patient is marked as deleted.",
+        "operationId": "Pacienti_Delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the patient.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/serie": {
+      "get": {
+        "tags": [
+          "Serie"
+        ],
+        "summary": "Returns one page of the work list of series. All given filters have to match.",
+        "operationId": "Serie_GetList",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "The page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "description": "The number of series on a page.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Text looked up in the name of the patient, the birth number and the name of the series.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "description": "The sort column: \"pacient\" sorts by the surname of the patient; any other value puts the newest series first.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortDesc",
+            "in": "query",
+            "description": "Whether sortBy sorts in descending order.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "archivovano",
+            "in": "query",
+            "description": "Only archived (or only not archived) series; when left out, both are returned.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "odstraneno",
+            "in": "query",
+            "description": "Whether deleted series are returned instead of the existing ones.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "zahajeniOd",
+            "in": "query",
+            "description": "The earliest treatment start date.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "zahajeniDo",
+            "in": "query",
+            "description": "The latest treatment start date.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "planovaniUzivatelId",
+            "in": "query",
+            "description": "Only series planned by this physicist.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "stazeniUzivatelId",
+            "in": "query",
+            "description": "Only series downloaded by this physicist.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pacientId",
+            "in": "query",
+            "description": "Only series of this patient.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "kPlanovani",
+            "in": "query",
+            "description": "Only series waiting for planning: the contours are drawn but no planning physicist is assigned.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "urgentOvs",
+            "in": "query",
+            "description": "Only series whose planning deadline (OVS) falls on today or the next two days.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "konturaceUzivatelId",
+            "in": "query",
+            "description": "Only series contoured by this doctor.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ctSimOd",
+            "in": "query",
+            "description": "The earliest CT simulation date.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ctSimDo",
+            "in": "query",
+            "description": "The latest CT simulation date.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "zakresleniOd",
+            "in": "query",
+            "description": "The earliest date of drawing the contours.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "zakresleniDo",
+            "in": "query",
+            "description": "The latest date of drawing the contours.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Serie"
+        ],
+        "summary": "Opens a new series for a patient.",
+        "operationId": "Serie_Create",
+        "requestBody": {
+          "description": "The values of the new series.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSerieCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSerieCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSerieCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/serie/{id}": {
+      "get": {
+        "tags": [
+          "Serie"
+        ],
+        "summary": "Returns one series with its workflow and active courses.",
+        "operationId": "Serie_GetDetail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the series.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Serie"
+        ],
+        "summary": "Changes a series, typically to record the next workflow step.",
+        "operationId": "Serie_Update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the series; it overrides the identifier in the body.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The new values of the whole series.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSerieCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSerieCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSerieCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/serie/{id}/archive": {
+      "post": {
+        "tags": [
+          "Serie"
+        ],
+        "summary": "Moves a series to the archive.",
+        "operationId": "Serie_Archive",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the series.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/serie/{id}/restore": {
+      "post": {
+        "tags": [
+          "Serie"
+        ],
+        "summary": "Takes a series out of the archive.",
+        "operationId": "Serie_Restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The identifier of the series.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/statistics": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Returns the numbers of courses per accelerator and location and of series per physicist and doctor.",
+        "operationId": "Statistics_Get",
+        "parameters": [
+          {
+            "name": "zahajeniOd",
+            "in": "query",
+            "description": "The earliest treatment start date of the counted series.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "zahajeniDo",
+            "in": "query",
+            "description": "The latest treatment start date of the counted series.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatisticsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatisticsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatisticsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    },
+    "/api/v1/statistics/plany": {
+      "get": {
+        "tags": [
+          "Statistics"
+        ],
+        "summary": "Returns the table of plans: the series of every physicist (or doctor) split by irradiation technique.",
+        "operationId": "Statistics_GetPlany",
+        "parameters": [
+          {
+            "name": "od",
+            "in": "query",
+            "description": "The earliest treatment start date of the counted series.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "doDate",
+            "in": "query",
+            "description": "The latest treatment start date of the counted series.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "typ",
+            "in": "query",
+            "description": "Whose plans are counted: `Fyzici` for physicists (the default) or `Lekari` for doctors. The value is not case-sensitive.",
+            "schema": {
+              "$ref": "#/components/schemas/PlanStatisticsTyp"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanStatisticsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanStatisticsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanStatisticsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested record does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The access token is missing or not valid."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiErrorResponse": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Gets the kind of error; `ValidationError` for a failed validation."
+          },
+          "error": {
+            "type": "string",
+            "description": "Gets the message of an error that is not tied to particular fields."
+          },
+          "title": {
+            "type": "string",
+            "description": "Gets the summary of a request the framework rejected before it reached the application."
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Gets the validation messages keyed by the name of the invalid field."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Body of an error response. Which members are present depends on the kind of error:\r\na failed validation has RT_CareFlow.Api.Contracts.ApiErrorResponse.Type and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors, any other error has RT_CareFlow.Api.Contracts.ApiErrorResponse.Error,\r\nand a request the framework could not read has RT_CareFlow.Api.Contracts.ApiErrorResponse.Title and RT_CareFlow.Api.Contracts.ApiErrorResponse.Errors."
+      },
+      "CreateKurzCommand": {
+        "required": [
+          "name",
+          "naplanovano",
+          "overeno",
+          "serieId"
+        ],
+        "type": "object",
+        "properties": {
+          "serieId": {
+            "type": "integer",
+            "description": "The identifier of the series the course belongs to.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the course, for example \"C1.1\"."
+          },
+          "lokalitaId": {
+            "type": "integer",
+            "description": "The identifier of the irradiated anatomical location.",
+            "format": "int32",
+            "nullable": true
+          },
+          "technikaId": {
+            "type": "integer",
+            "description": "The identifier of the irradiation technique.",
+            "format": "int32",
+            "nullable": true
+          },
+          "urychlovacId": {
+            "type": "integer",
+            "description": "The identifier of the accelerator.",
+            "format": "int32",
+            "nullable": true
+          },
+          "naplanovano": {
+            "type": "boolean",
+            "description": "Whether the plan of the course is finished."
+          },
+          "overeno": {
+            "type": "boolean",
+            "description": "Whether the plan of the course was verified."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Adds a course to a series."
+      },
+      "CreateLokalitaCommand": {
+        "required": [
+          "aktivni",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the location."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note.",
+            "nullable": true
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the location is offered for new courses."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Adds an anatomical location to the codebook."
+      },
+      "CreatePacientCommand": {
+        "required": [
+          "firstName",
+          "lastName",
+          "rodneCislo"
+        ],
+        "type": "object",
+        "properties": {
+          "rodneCislo": {
+            "type": "string",
+            "description": "The national birth number: 10 digits without the slash."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "The surname."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "The first name."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Registers a new patient."
+      },
+      "CreateSerieCommand": {
+        "required": [
+          "name",
+          "pacientId"
+        ],
+        "type": "object",
+        "properties": {
+          "pacientId": {
+            "type": "integer",
+            "description": "The identifier of the patient.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the series, for example \"C1\"."
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "description": "The date of the CT simulation.",
+            "format": "date",
+            "nullable": true
+          },
+          "stazeniUzivatelId": {
+            "type": "integer",
+            "description": "The identifier of the physicist who downloaded the data.",
+            "format": "int32",
+            "nullable": true
+          },
+          "stazenoDatumCas": {
+            "type": "string",
+            "description": "The time when the data were downloaded.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "konturaceUzivatelId": {
+            "type": "integer",
+            "description": "The identifier of the doctor who contours the series.",
+            "format": "int32",
+            "nullable": true
+          },
+          "konturaceDatumCas": {
+            "type": "string",
+            "description": "The time of the contouring.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "zahajeniDatum": {
+            "type": "string",
+            "description": "The date when the treatment starts.",
+            "format": "date",
+            "nullable": true
+          },
+          "zakresleniDatum": {
+            "type": "string",
+            "description": "The date when the contours were drawn.",
+            "format": "date",
+            "nullable": true
+          },
+          "planovaniUzivatelId": {
+            "type": "integer",
+            "description": "The identifier of the physicist who plans the series.",
+            "format": "int32",
+            "nullable": true
+          },
+          "planovaniDatumCas": {
+            "type": "string",
+            "description": "The time of the planning.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Opens a new series for a patient. Workers assigned to the workflow steps are notified."
+      },
+      "CreateTechnikaCommand": {
+        "required": [
+          "aktivni",
+          "name",
+          "requiresVerification"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the technique."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note.",
+            "nullable": true
+          },
+          "planningDays": {
+            "type": "integer",
+            "description": "The number of days that planning with the technique usually takes.",
+            "format": "int32",
+            "nullable": true
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the technique is offered for new courses."
+          },
+          "requiresVerification": {
+            "type": "boolean",
+            "description": "Whether a plan made with the technique has to be verified."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Adds an irradiation technique to the codebook."
+      },
+      "CreateUrychlovacCommand": {
+        "required": [
+          "aktivni",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name of the accelerator, for example \"LU1\"."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note.",
+            "nullable": true
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the accelerator is offered for new courses."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Adds an accelerator to the codebook."
+      },
+      "DevTokenRequest": {
+        "required": [
+          "uzivatelId"
+        ],
+        "type": "object",
+        "properties": {
+          "uzivatelId": {
+            "type": "integer",
+            "description": "The identifier of the worker to sign in as.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The body of the development sign-in request."
+      },
+      "DevTokenResponse": {
+        "required": [
+          "expiresIn",
+          "token",
+          "user"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "The JWT to send as a bearer token."
+          },
+          "expiresIn": {
+            "type": "integer",
+            "description": "Lifetime of the token in seconds.",
+            "format": "int32"
+          },
+          "user": {
+            "$ref": "#/components/schemas/DevUserDto"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Result of the development sign-in."
+      },
+      "DevUserDto": {
+        "required": [
+          "fullName",
+          "role",
+          "uzivatelID"
+        ],
+        "type": "object",
+        "properties": {
+          "uzivatelID": {
+            "type": "integer",
+            "description": "Identifier of the worker.",
+            "format": "int32"
+          },
+          "externalID": {
+            "type": "string",
+            "description": "Identifier of the worker in the external identity system, when known."
+          },
+          "fullName": {
+            "type": "string",
+            "description": "Surname followed by the first name."
+          },
+          "role": {
+            "$ref": "#/components/schemas/UzivatelRole"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A worker offered by the development sign-in."
+      },
+      "ImportDavkaDto": {
+        "required": [
+          "davkaID",
+          "importDavkaID",
+          "pocetAktualizovanych",
+          "pocetCekajicich",
+          "pocetChyb",
+          "pocetIgnorovanych",
+          "pocetNovych",
+          "pocetZaznamu",
+          "prijatoDatumCas",
+          "stav",
+          "typ",
+          "zdroj"
+        ],
+        "type": "object",
+        "properties": {
+          "importDavkaID": {
+            "type": "integer",
+            "description": "The identifier of the batch.",
+            "format": "int32"
+          },
+          "zdroj": {
+            "type": "string",
+            "description": "The source system."
+          },
+          "typ": {
+            "$ref": "#/components/schemas/ImportDavkaTyp"
+          },
+          "davkaID": {
+            "type": "string",
+            "description": "The batch identifier: the file name or the request identifier."
+          },
+          "prijatoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp when the batch was received.",
+            "format": "date-time"
+          },
+          "stav": {
+            "$ref": "#/components/schemas/ImportDavkaStav"
+          },
+          "pocetZaznamu": {
+            "type": "integer",
+            "description": "The number of records the batch contained.",
+            "format": "int32"
+          },
+          "pocetNovych": {
+            "type": "integer",
+            "description": "The number of records stored as new rows.",
+            "format": "int32"
+          },
+          "pocetAktualizovanych": {
+            "type": "integer",
+            "description": "The number of records that refreshed a waiting row.",
+            "format": "int32"
+          },
+          "pocetIgnorovanych": {
+            "type": "integer",
+            "description": "The number of records ignored as already processed.",
+            "format": "int32"
+          },
+          "pocetChyb": {
+            "type": "integer",
+            "description": "The number of records with invalid data.",
+            "format": "int32"
+          },
+          "chyba": {
+            "type": "string",
+            "description": "The file-level error or the summary of the row errors."
+          },
+          "souborAkce": {
+            "type": "string",
+            "description": "What happened to the CSV file."
+          },
+          "pocetCekajicich": {
+            "type": "integer",
+            "description": "How many rows of this batch are still waiting for confirmation.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One received batch (CSV file or API request) in the history."
+      },
+      "ImportDavkaDtoPagedResult": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportDavkaDto"
+            },
+            "description": "The items of the requested page."
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items in the whole list, across all pages.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page number, starting at 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "The requested number of items on a page.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a longer list together with the size of the whole list."
+      },
+      "ImportDavkaStav": {
+        "enum": [
+          "Prijato",
+          "CastecneChyba",
+          "Chyba"
+        ],
+        "type": "string",
+        "description": "Outcomes of a received batch. The names are stored in the database and sent in the JSON."
+      },
+      "ImportDavkaTyp": {
+        "enum": [
+          "API",
+          "CSV"
+        ],
+        "type": "string",
+        "description": "Channels a batch can arrive through. The names are stored in the database and sent in the JSON."
+      },
+      "ImportIdsRequest": {
+        "required": [
+          "ids"
+        ],
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "The identifiers of the selected import records."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The body of the requests that confirm or reject import records."
+      },
+      "ImportStav": {
+        "enum": [
+          "Prijato",
+          "Zpracovano",
+          "Duplicita",
+          "Zamitnuto",
+          "Chyba"
+        ],
+        "type": "string",
+        "description": "Processing states of an import row. The names are stored in the database and sent in the JSON."
+      },
+      "ImportZaznamDto": {
+        "required": [
+          "courseId",
+          "davkaID",
+          "firstName",
+          "importZaznamID",
+          "kurzExistuje",
+          "lastName",
+          "pacientExistuje",
+          "prijatoDatumCas",
+          "rodneCislo",
+          "serieExistuje",
+          "stav",
+          "zdroj"
+        ],
+        "type": "object",
+        "properties": {
+          "importZaznamID": {
+            "type": "integer",
+            "description": "The identifier of the import row.",
+            "format": "int32"
+          },
+          "zdroj": {
+            "type": "string",
+            "description": "The source system."
+          },
+          "davkaID": {
+            "type": "string",
+            "description": "The batch or request identifier."
+          },
+          "importDavkaID": {
+            "type": "integer",
+            "description": "The identifier of the batch the row last arrived in.",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "description": "The birth number of the patient as received."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "The surname of the patient as received."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "The first name of the patient as received."
+          },
+          "courseId": {
+            "type": "string",
+            "description": "The course identifier in the external system."
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "description": "The date of the CT simulation.",
+            "format": "date"
+          },
+          "stav": {
+            "$ref": "#/components/schemas/ImportStav"
+          },
+          "vysledek": {
+            "type": "string",
+            "description": "The text that explains what happened to the row."
+          },
+          "prijatoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp when the row was received.",
+            "format": "date-time"
+          },
+          "zpracovanoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp when an operator confirmed or rejected the row.",
+            "format": "date-time"
+          },
+          "zpracovalKym": {
+            "type": "string",
+            "description": "The name of the operator who confirmed or rejected the row."
+          },
+          "pacientID": {
+            "type": "integer",
+            "description": "The identifier of the patient the row was matched to or created.",
+            "format": "int32"
+          },
+          "serieID": {
+            "type": "integer",
+            "description": "The identifier of the series the row created or matched.",
+            "format": "int32"
+          },
+          "pacientExistuje": {
+            "type": "boolean",
+            "description": "Preview for pending rows: a patient with this birth number already exists."
+          },
+          "serieExistuje": {
+            "type": "boolean",
+            "description": "Preview for pending rows: that patient already has a series with this name."
+          },
+          "kurzExistuje": {
+            "type": "boolean",
+            "description": "Preview for pending rows: confirming the row would create nothing, because that series already has this\r\ncourse (or the row names only the series). When the series exists and this is `false`, confirming\r\nadds the course to the series."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Row of the operator's import list (inbox + history)."
+      },
+      "ImportZaznamDtoPagedResult": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportZaznamDto"
+            },
+            "description": "The items of the requested page."
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items in the whole list, across all pages.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page number, starting at 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "The requested number of items on a page.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a longer list together with the size of the whole list."
+      },
+      "ImportZpracovaniStav": {
+        "enum": [
+          "Prijato",
+          "Zpracovano",
+          "Duplicita",
+          "Zamitnuto",
+          "Chyba",
+          "NotFound"
+        ],
+        "type": "string",
+        "description": "State of an import row after an operator confirmed or rejected it, or `NotFound` when there is no such row."
+      },
+      "ImportZpracovaniVysledekDto": {
+        "required": [
+          "importZaznamID",
+          "stav"
+        ],
+        "type": "object",
+        "properties": {
+          "importZaznamID": {
+            "type": "integer",
+            "description": "The identifier of the import row.",
+            "format": "int32"
+          },
+          "stav": {
+            "$ref": "#/components/schemas/ImportZpracovaniStav"
+          },
+          "vysledek": {
+            "type": "string",
+            "description": "The text that explains the outcome."
+          },
+          "pacientID": {
+            "type": "integer",
+            "description": "The identifier of the created or matched patient.",
+            "format": "int32"
+          },
+          "serieID": {
+            "type": "integer",
+            "description": "The identifier of the created or already existing series.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Per-item outcome of confirming (processing) or rejecting import rows."
+      },
+      "KurzDto": {
+        "required": [
+          "aktivni",
+          "kurzID",
+          "name",
+          "naplanovano",
+          "overeno",
+          "serieID",
+          "vytvorenoDatumCas",
+          "vytvorenoKym"
+        ],
+        "type": "object",
+        "properties": {
+          "kurzID": {
+            "type": "integer",
+            "description": "The identifier of the course.",
+            "format": "int32"
+          },
+          "serieID": {
+            "type": "integer",
+            "description": "The identifier of the series the course belongs to.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the course, for example \"C1.1\"."
+          },
+          "lokalitaID": {
+            "type": "integer",
+            "description": "The identifier of the irradiated anatomical location.",
+            "format": "int32"
+          },
+          "lokalitaName": {
+            "type": "string",
+            "description": "The name of the location."
+          },
+          "technikaID": {
+            "type": "integer",
+            "description": "The identifier of the irradiation technique.",
+            "format": "int32"
+          },
+          "technikaName": {
+            "type": "string",
+            "description": "The name of the technique."
+          },
+          "urychlovacID": {
+            "type": "integer",
+            "description": "The identifier of the accelerator.",
+            "format": "int32"
+          },
+          "urychlovacName": {
+            "type": "string",
+            "description": "The name of the accelerator."
+          },
+          "naplanovano": {
+            "type": "boolean",
+            "description": "Whether the plan of the course is finished."
+          },
+          "overeno": {
+            "type": "boolean",
+            "description": "Whether the plan of the course was verified."
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the course is in use; `false` for a deleted course."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note."
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "description": "Who created the course."
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the creation.",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "description": "Who last changed the course."
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the last change.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A course of a series, with the names of the referenced codebook items."
+      },
+      "LegacyEntitySummary": {
+        "required": [
+          "created",
+          "entity",
+          "read",
+          "skipped",
+          "unchanged",
+          "updated"
+        ],
+        "type": "object",
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/LegacyEntityType"
+          },
+          "read": {
+            "type": "integer",
+            "description": "Records found in the legacy data.",
+            "format": "int32"
+          },
+          "created": {
+            "type": "integer",
+            "description": "Records created in this system.",
+            "format": "int32"
+          },
+          "updated": {
+            "type": "integer",
+            "description": "Existing records brought up to date with the legacy data.",
+            "format": "int32"
+          },
+          "unchanged": {
+            "type": "integer",
+            "description": "Existing records that already matched the legacy data.",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "description": "Records that were not migrated or were left as they are.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Counters of one kind of record within a migration run."
+      },
+      "LegacyEntityType": {
+        "enum": [
+          "Urychlovac",
+          "Technika",
+          "Lokalita",
+          "Uzivatel",
+          "Pacient",
+          "Serie",
+          "Kurz"
+        ],
+        "type": "string",
+        "description": "Kinds of records handled by the legacy migration, named after the tables they end up in."
+      },
+      "LegacyIssueCode": {
+        "enum": [
+          "InvalidBirthNumber",
+          "MissingRequiredValue",
+          "MissingReference",
+          "OrphanedRecord",
+          "NameMismatch",
+          "ValueTruncated",
+          "KeptExistingValues",
+          "DuplicateLegacyId",
+          "InvalidValue",
+          "UnknownTable"
+        ],
+        "type": "string",
+        "description": "Stable identifiers of the problems the legacy migration can report."
+      },
+      "LegacyIssueSeverity": {
+        "enum": [
+          "Warning",
+          "Error"
+        ],
+        "type": "string",
+        "description": "How serious a migration issue is."
+      },
+      "LegacyMigrationIssue": {
+        "required": [
+          "code",
+          "entity",
+          "message",
+          "severity"
+        ],
+        "type": "object",
+        "properties": {
+          "severity": {
+            "$ref": "#/components/schemas/LegacyIssueSeverity"
+          },
+          "code": {
+            "$ref": "#/components/schemas/LegacyIssueCode"
+          },
+          "entity": {
+            "type": "string",
+            "description": "Kind of the affected record, or the name of the source table when no kind applies."
+          },
+          "legacyId": {
+            "type": "string",
+            "description": "Identifier of the affected record in the legacy system."
+          },
+          "message": {
+            "type": "string",
+            "description": "Explanation shown to the operator."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One problem found while reading or migrating legacy data."
+      },
+      "LegacyMigrationRunDto": {
+        "required": [
+          "dryRun",
+          "entities",
+          "issues",
+          "source",
+          "sourceFiles",
+          "sourceFormat",
+          "startedAt",
+          "startedBy",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "legacyMigrationRunID": {
+            "type": "integer",
+            "description": "Identifier of the stored run; `null` for a dry run.",
+            "format": "int32"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "Whether the run only reported what would happen without saving anything."
+          },
+          "source": {
+            "$ref": "#/components/schemas/LegacyMigrationSource"
+          },
+          "sourceFormat": {
+            "$ref": "#/components/schemas/LegacySourceFormat"
+          },
+          "sourceFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the processed files."
+          },
+          "status": {
+            "$ref": "#/components/schemas/LegacyMigrationStatus"
+          },
+          "startedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the run started.",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": "string",
+            "description": "UTC timestamp when the run finished.",
+            "format": "date-time"
+          },
+          "startedBy": {
+            "type": "string",
+            "description": "User or process that started the run."
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegacyEntitySummary"
+            },
+            "description": "Counters per kind of record."
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LegacyMigrationIssue"
+            },
+            "description": "Problems found in the legacy data."
+          },
+          "errorMessage": {
+            "type": "string",
+            "description": "Reason of a failed run."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Result of one legacy migration run as returned by the API."
+      },
+      "LegacyMigrationSource": {
+        "enum": [
+          "Upload",
+          "Startup"
+        ],
+        "type": "string",
+        "description": "Triggers of a legacy migration run."
+      },
+      "LegacyMigrationStatus": {
+        "enum": [
+          "Completed",
+          "CompletedWithIssues",
+          "Failed"
+        ],
+        "type": "string",
+        "description": "Outcomes of a legacy migration run."
+      },
+      "LegacySourceFormat": {
+        "enum": [
+          "AccessDatabase",
+          "SqlScripts"
+        ],
+        "type": "string",
+        "description": "Supported formats of legacy data."
+      },
+      "LokalitaDto": {
+        "required": [
+          "aktivni",
+          "lokalitaID",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "lokalitaID": {
+            "type": "integer",
+            "description": "The identifier of the location.",
+            "format": "int32"
+          },
+          "externalID": {
+            "type": "string",
+            "description": "The identifier of the location in an external system."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the location."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note."
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the location is offered for new courses."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An anatomical location from the codebook."
+      },
+      "PacientDetailDto": {
+        "required": [
+          "firstName",
+          "fullName",
+          "lastName",
+          "pacientID",
+          "rodneCislo",
+          "serie",
+          "vytvorenoDatumCas",
+          "vytvorenoKym"
+        ],
+        "type": "object",
+        "properties": {
+          "pacientID": {
+            "type": "integer",
+            "description": "The identifier of the patient.",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "description": "The national birth number, 10 digits."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "The surname."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "The first name."
+          },
+          "fullName": {
+            "type": "string",
+            "description": "The surname followed by the first name."
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "description": "Who created the patient."
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the creation.",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "description": "Who last changed the patient."
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the last change.",
+            "format": "date-time"
+          },
+          "serie": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SerieListItemDto"
+            },
+            "description": "The series of the patient that are not deleted."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A patient with the birth number and the series that are not deleted."
+      },
+      "PacientDto": {
+        "required": [
+          "firstName",
+          "fullName",
+          "lastName",
+          "pacientID",
+          "vytvorenoDatumCas",
+          "vytvorenoKym"
+        ],
+        "type": "object",
+        "properties": {
+          "pacientID": {
+            "type": "integer",
+            "description": "The identifier of the patient.",
+            "format": "int32"
+          },
+          "lastName": {
+            "type": "string",
+            "description": "The surname."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "The first name."
+          },
+          "fullName": {
+            "type": "string",
+            "description": "The surname followed by the first name."
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "description": "Who created the patient."
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the creation.",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "description": "Who last changed the patient."
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the last change.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A patient as shown in lists, without the birth number."
+      },
+      "PacientDtoPagedResult": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PacientDto"
+            },
+            "description": "The items of the requested page."
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items in the whole list, across all pages.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page number, starting at 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "The requested number of items on a page.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a longer list together with the size of the whole list."
+      },
+      "PlanStatRow": {
+        "required": [
+          "celkem",
+          "jmeno",
+          "nevyplneno",
+          "technikyCounts"
+        ],
+        "type": "object",
+        "properties": {
+          "jmeno": {
+            "type": "string",
+            "description": "The full name of the worker, or \"Celkem\" for the total row."
+          },
+          "technikyCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "The number of series per technique name; a series counts once for every technique its courses use."
+          },
+          "nevyplneno": {
+            "type": "integer",
+            "description": "The number of series that have no course with a technique.",
+            "format": "int32"
+          },
+          "celkem": {
+            "type": "integer",
+            "description": "The sum of all the counts of the row.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One row of the table of plans: the series of one worker split by irradiation technique."
+      },
+      "PlanStatisticsDto": {
+        "required": [
+          "rows",
+          "techniky"
+        ],
+        "type": "object",
+        "properties": {
+          "techniky": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the active techniques, which are the columns of the table."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanStatRow"
+            },
+            "description": "One row per worker, ordered by name."
+          },
+          "total": {
+            "$ref": "#/components/schemas/PlanStatRow"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The table of plans: workers in rows, irradiation techniques in columns."
+      },
+      "PlanStatisticsTyp": {
+        "enum": [
+          "Fyzici",
+          "Lekari"
+        ],
+        "type": "string",
+        "description": "Whose plans the table of plans counts."
+      },
+      "SerieDetailDto": {
+        "required": [
+          "archivovano",
+          "kurzy",
+          "name",
+          "odstraneno",
+          "pacientFullName",
+          "pacientID",
+          "rodneCislo",
+          "serieID",
+          "vytvorenoDatumCas",
+          "vytvorenoKym",
+          "workflow"
+        ],
+        "type": "object",
+        "properties": {
+          "serieID": {
+            "type": "integer",
+            "description": "The identifier of the series.",
+            "format": "int32"
+          },
+          "pacientID": {
+            "type": "integer",
+            "description": "The identifier of the patient.",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "description": "The birth number of the patient."
+          },
+          "pacientFullName": {
+            "type": "string",
+            "description": "The surname and first name of the patient."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the series, for example \"C1\"."
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "description": "The date of the CT simulation.",
+            "format": "date"
+          },
+          "zahajeniDatum": {
+            "type": "string",
+            "description": "The date when the treatment starts.",
+            "format": "date"
+          },
+          "ovs": {
+            "type": "string",
+            "description": "The planning deadline: the last working day before the treatment start.",
+            "format": "date"
+          },
+          "zakresleniDatum": {
+            "type": "string",
+            "description": "The date when the contours were drawn.",
+            "format": "date"
+          },
+          "archivovano": {
+            "type": "boolean",
+            "description": "Whether the series is archived."
+          },
+          "odstraneno": {
+            "type": "boolean",
+            "description": "Whether the series was deleted."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note."
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowDto"
+          },
+          "kurzy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KurzDto"
+            },
+            "description": "The active courses of the series."
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "description": "Who created the series."
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the creation.",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "description": "Who last changed the series."
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the last change.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A series with its note and active courses, as shown on the detail page."
+      },
+      "SerieListItemDto": {
+        "required": [
+          "archivovano",
+          "name",
+          "odstraneno",
+          "pacientFullName",
+          "pacientID",
+          "rodneCislo",
+          "serieID",
+          "vytvorenoDatumCas",
+          "vytvorenoKym",
+          "workflow"
+        ],
+        "type": "object",
+        "properties": {
+          "serieID": {
+            "type": "integer",
+            "description": "The identifier of the series.",
+            "format": "int32"
+          },
+          "pacientID": {
+            "type": "integer",
+            "description": "The identifier of the patient.",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "description": "The birth number of the patient."
+          },
+          "pacientFullName": {
+            "type": "string",
+            "description": "The surname and first name of the patient."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the series, for example \"C1\"."
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "description": "The date of the CT simulation.",
+            "format": "date"
+          },
+          "zahajeniDatum": {
+            "type": "string",
+            "description": "The date when the treatment starts.",
+            "format": "date"
+          },
+          "ovs": {
+            "type": "string",
+            "description": "The planning deadline: the last working day before the treatment start.",
+            "format": "date"
+          },
+          "zakresleniDatum": {
+            "type": "string",
+            "description": "The date when the contours were drawn.",
+            "format": "date"
+          },
+          "archivovano": {
+            "type": "boolean",
+            "description": "Whether the series is archived."
+          },
+          "odstraneno": {
+            "type": "boolean",
+            "description": "Whether the series was deleted."
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowDto"
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "description": "Who created the series."
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the creation.",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "description": "Who last changed the series."
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the last change.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A series as shown in the work list."
+      },
+      "SerieListItemDtoPagedResult": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SerieListItemDto"
+            },
+            "description": "The items of the requested page."
+          },
+          "totalCount": {
+            "type": "integer",
+            "description": "The number of items in the whole list, across all pages.",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "description": "The page number, starting at 1.",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "description": "The requested number of items on a page.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One page of a longer list together with the size of the whole list."
+      },
+      "StatItem": {
+        "required": [
+          "count",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "What is counted, for example the name of an accelerator or of a worker."
+          },
+          "count": {
+            "type": "integer",
+            "description": "The number of courses or series.",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "One bar of a statistics chart."
+      },
+      "StatisticsDto": {
+        "required": [
+          "fyzici",
+          "lekari",
+          "lokality",
+          "pristroje"
+        ],
+        "type": "object",
+        "properties": {
+          "pristroje": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatItem"
+            },
+            "description": "The number of active courses per accelerator."
+          },
+          "lokality": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatItem"
+            },
+            "description": "The number of active courses per anatomical location."
+          },
+          "fyzici": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatItem"
+            },
+            "description": "The number of series each physicist downloaded or planned."
+          },
+          "lekari": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatItem"
+            },
+            "description": "The number of series each doctor contoured."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The workload statistics of the department. Every list is ordered from the highest count."
+      },
+      "TechnikaDto": {
+        "required": [
+          "aktivni",
+          "name",
+          "requiresVerification",
+          "technikaID"
+        ],
+        "type": "object",
+        "properties": {
+          "technikaID": {
+            "type": "integer",
+            "description": "The identifier of the technique.",
+            "format": "int32"
+          },
+          "externalID": {
+            "type": "string",
+            "description": "The identifier of the technique in an external system."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the technique."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note."
+          },
+          "planningDays": {
+            "type": "integer",
+            "description": "The number of days that planning with the technique usually takes.",
+            "format": "int32"
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the technique is offered for new courses."
+          },
+          "requiresVerification": {
+            "type": "boolean",
+            "description": "Whether a plan made with the technique has to be verified."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An irradiation technique from the codebook."
+      },
+      "UpdateKurzCommand": {
+        "required": [
+          "kurzId",
+          "name",
+          "naplanovano",
+          "overeno"
+        ],
+        "type": "object",
+        "properties": {
+          "kurzId": {
+            "type": "integer",
+            "description": "The identifier of the course.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The new name."
+          },
+          "lokalitaId": {
+            "type": "integer",
+            "description": "The identifier of the irradiated anatomical location.",
+            "format": "int32",
+            "nullable": true
+          },
+          "technikaId": {
+            "type": "integer",
+            "description": "The identifier of the irradiation technique.",
+            "format": "int32",
+            "nullable": true
+          },
+          "urychlovacId": {
+            "type": "integer",
+            "description": "The identifier of the accelerator.",
+            "format": "int32",
+            "nullable": true
+          },
+          "naplanovano": {
+            "type": "boolean",
+            "description": "Whether the plan of the course is finished."
+          },
+          "overeno": {
+            "type": "boolean",
+            "description": "Whether the plan of the course was verified."
+          },
+          "note": {
+            "type": "string",
+            "description": "The new note.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Changes a course. Every value is replaced, so the caller sends the whole course."
+      },
+      "UpdateLokalitaCommand": {
+        "required": [
+          "aktivni",
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The identifier of the location; the API takes it from the route.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The new name."
+          },
+          "note": {
+            "type": "string",
+            "description": "The new note.",
+            "nullable": true
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the location is offered for new courses."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Changes an anatomical location in the codebook."
+      },
+      "UpdatePacientCommand": {
+        "required": [
+          "firstName",
+          "lastName",
+          "pacientId"
+        ],
+        "type": "object",
+        "properties": {
+          "pacientId": {
+            "type": "integer",
+            "description": "The identifier of the patient.",
+            "format": "int32"
+          },
+          "lastName": {
+            "type": "string",
+            "description": "The new surname."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "The new first name."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Corrects the name of a patient. The birth number cannot be changed."
+      },
+      "UpdateSerieCommand": {
+        "required": [
+          "name",
+          "serieId"
+        ],
+        "type": "object",
+        "properties": {
+          "serieId": {
+            "type": "integer",
+            "description": "The identifier of the series; the API takes it from the route.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The new name."
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "description": "The date of the CT simulation.",
+            "format": "date",
+            "nullable": true
+          },
+          "stazeniUzivatelId": {
+            "type": "integer",
+            "description": "The identifier of the physicist who downloaded the data.",
+            "format": "int32",
+            "nullable": true
+          },
+          "stazenoDatumCas": {
+            "type": "string",
+            "description": "The time when the data were downloaded.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "konturaceUzivatelId": {
+            "type": "integer",
+            "description": "The identifier of the doctor who contours the series.",
+            "format": "int32",
+            "nullable": true
+          },
+          "konturaceDatumCas": {
+            "type": "string",
+            "description": "The time of the contouring.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "zahajeniDatum": {
+            "type": "string",
+            "description": "The date when the treatment starts.",
+            "format": "date",
+            "nullable": true
+          },
+          "zakresleniDatum": {
+            "type": "string",
+            "description": "The date when the contours were drawn.",
+            "format": "date",
+            "nullable": true
+          },
+          "planovaniUzivatelId": {
+            "type": "integer",
+            "description": "The identifier of the physicist who plans the series.",
+            "format": "int32",
+            "nullable": true
+          },
+          "planovaniDatumCas": {
+            "type": "string",
+            "description": "The time of the planning.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "description": "The new note.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Changes a series, typically to record the next workflow step. Every value is replaced, so the caller\r\nsends the whole series. A worker newly assigned to a step is notified."
+      },
+      "UpdateTechnikaCommand": {
+        "required": [
+          "aktivni",
+          "id",
+          "name",
+          "requiresVerification"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The identifier of the technique; the API takes it from the route.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The new name."
+          },
+          "note": {
+            "type": "string",
+            "description": "The new note.",
+            "nullable": true
+          },
+          "planningDays": {
+            "type": "integer",
+            "description": "The number of days that planning with the technique usually takes.",
+            "format": "int32",
+            "nullable": true
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the technique is offered for new courses."
+          },
+          "requiresVerification": {
+            "type": "boolean",
+            "description": "Whether a plan made with the technique has to be verified."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Changes an irradiation technique in the codebook."
+      },
+      "UpdateUrychlovacCommand": {
+        "required": [
+          "aktivni",
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The identifier of the accelerator; the API takes it from the route.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The new name."
+          },
+          "note": {
+            "type": "string",
+            "description": "The new note.",
+            "nullable": true
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the accelerator is offered for new courses."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Changes an accelerator in the codebook."
+      },
+      "UrychlovacDto": {
+        "required": [
+          "aktivni",
+          "name",
+          "urychlovacID"
+        ],
+        "type": "object",
+        "properties": {
+          "urychlovacID": {
+            "type": "integer",
+            "description": "The identifier of the accelerator.",
+            "format": "int32"
+          },
+          "externalID": {
+            "type": "string",
+            "description": "The identifier of the accelerator in an external system."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the accelerator."
+          },
+          "note": {
+            "type": "string",
+            "description": "A free-text note."
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the accelerator is offered for new courses."
+          }
+        },
+        "additionalProperties": false,
+        "description": "An accelerator from the codebook."
+      },
+      "UzivatelDto": {
+        "required": [
+          "aktivni",
+          "firstName",
+          "fullName",
+          "lastName",
+          "role",
+          "uzivatelID",
+          "vytvorenoDatumCas",
+          "vytvorenoKym"
+        ],
+        "type": "object",
+        "properties": {
+          "uzivatelID": {
+            "type": "integer",
+            "description": "The identifier of the worker.",
+            "format": "int32"
+          },
+          "externalID": {
+            "type": "string",
+            "description": "The identifier of the worker in an external system."
+          },
+          "lastName": {
+            "type": "string",
+            "description": "The surname."
+          },
+          "firstName": {
+            "type": "string",
+            "description": "The first name."
+          },
+          "fullName": {
+            "type": "string",
+            "description": "The surname followed by the first name."
+          },
+          "role": {
+            "$ref": "#/components/schemas/UzivatelRole"
+          },
+          "aktivni": {
+            "type": "boolean",
+            "description": "Whether the worker can be assigned to new work."
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "description": "Who created the record."
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the creation.",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "description": "Who last changed the record."
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "description": "The UTC timestamp of the last change.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A worker of the department (a doctor or a physicist)."
+      },
+      "UzivatelRefDto": {
+        "required": [
+          "fullName",
+          "role",
+          "uzivatelID"
+        ],
+        "type": "object",
+        "properties": {
+          "uzivatelID": {
+            "type": "integer",
+            "description": "The identifier of the worker.",
+            "format": "int32"
+          },
+          "fullName": {
+            "type": "string",
+            "description": "The surname followed by the first name."
+          },
+          "role": {
+            "$ref": "#/components/schemas/UzivatelRole"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A short reference to a worker, used where only the name and the profession are shown."
+      },
+      "UzivatelRole": {
+        "enum": [
+          "Lekar",
+          "Fyzik"
+        ],
+        "type": "string",
+        "description": "Profession of a worker (RT_CareFlow.Domain.Entities.Uzivatel). It is stored in the database by name."
+      },
+      "WorkflowDateStepDto": {
+        "required": [
+          "done"
+        ],
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "description": "Whether the step is finished: the date is recorded."
+          },
+          "datum": {
+            "type": "string",
+            "description": "The date of the step.",
+            "format": "date"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A workflow step that is finished by recording its date."
+      },
+      "WorkflowDto": {
+        "required": [
+          "completedSteps",
+          "planovatChybi",
+          "step1CtSim",
+          "step2Stazeni",
+          "step3Konturace",
+          "step4Zakresleni",
+          "step5Planovani",
+          "totalSteps",
+          "zakresleniChybi"
+        ],
+        "type": "object",
+        "properties": {
+          "step1CtSim": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
+          "step2Stazeni": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "step3Konturace": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "step4Zakresleni": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
+          "step5Planovani": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "completedSteps": {
+            "type": "integer",
+            "description": "The number of finished steps.",
+            "format": "int32"
+          },
+          "totalSteps": {
+            "type": "integer",
+            "description": "The number of all steps.",
+            "format": "int32"
+          },
+          "zakresleniChybi": {
+            "type": "boolean",
+            "description": "Warning: the treatment start is set but the contours are not drawn yet."
+          },
+          "planovatChybi": {
+            "type": "boolean",
+            "description": "Warning: the contours are drawn but no planning physicist is assigned."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The preparation workflow of a series: five steps and the warnings shown in the work list."
+      },
+      "WorkflowUserStepDto": {
+        "required": [
+          "done"
+        ],
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "description": "Whether the step is finished: both the worker and the time are recorded."
+          },
+          "uzivatel": {
+            "$ref": "#/components/schemas/UzivatelRefDto"
+          },
+          "datumCas": {
+            "type": "string",
+            "description": "The time of the step.",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A workflow step carried out by a worker at a certain time."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "JWT Bearer token for internal API",
+        "scheme": "Bearer",
+        "bearerFormat": "JWT"
+      },
+      "ApiKey": {
+        "type": "apiKey",
+        "description": "API key for public API",
+        "name": "X-Api-Key",
+        "in": "header"
+      }
+    }
+  },
+  "security": [
+    {
+      "Bearer": [ ]
+    }
+  ]
+}

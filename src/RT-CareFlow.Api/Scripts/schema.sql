@@ -286,3 +286,89 @@ BEGIN
         CONSTRAINT FK_ImportZaznam_Davka REFERENCES dbo.ImportDavka (ImportDavkaID);
 END
 GO
+
+-- =========================================================
+-- Legacy migration: identifier of each record in the old system (makes the migration repeatable)
+-- and the history of migration runs.
+-- The unique indexes are filtered, so sessions that modify these tables need
+-- SET QUOTED_IDENTIFIER ON (the application default; with sqlcmd pass -I).
+-- =========================================================
+
+IF COL_LENGTH('dbo.Uzivatel', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Uzivatel ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Pacient', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Pacient ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Lokalita', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Lokalita ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Technika', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Technika ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Urychlovac', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Urychlovac ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Serie', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Serie ADD LegacyID INT NULL;
+GO
+
+IF COL_LENGTH('dbo.Kurz', 'LegacyID') IS NULL
+    ALTER TABLE dbo.Kurz ADD LegacyID INT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Pacient_LegacyID' AND object_id = OBJECT_ID('dbo.Pacient'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Pacient_LegacyID ON dbo.Pacient (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Lokalita_LegacyID' AND object_id = OBJECT_ID('dbo.Lokalita'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Lokalita_LegacyID ON dbo.Lokalita (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Technika_LegacyID' AND object_id = OBJECT_ID('dbo.Technika'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Technika_LegacyID ON dbo.Technika (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Urychlovac_LegacyID' AND object_id = OBJECT_ID('dbo.Urychlovac'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Urychlovac_LegacyID ON dbo.Urychlovac (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Serie_LegacyID' AND object_id = OBJECT_ID('dbo.Serie'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Serie_LegacyID ON dbo.Serie (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Kurz_LegacyID' AND object_id = OBJECT_ID('dbo.Kurz'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Kurz_LegacyID ON dbo.Kurz (LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'UX_Uzivatel_Role_LegacyID' AND object_id = OBJECT_ID('dbo.Uzivatel'))
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Uzivatel_Role_LegacyID ON dbo.Uzivatel (Role, LegacyID) WHERE LegacyID IS NOT NULL;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'LegacyMigrationRun' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE dbo.LegacyMigrationRun
+    (
+        LegacyMigrationRunID    INT IDENTITY(1,1)   NOT NULL,
+        Source                  NVARCHAR(20)        NOT NULL,
+        SourceFormat            NVARCHAR(20)        NOT NULL,
+        SourceFiles             NVARCHAR(MAX)       NOT NULL,
+        Status                  NVARCHAR(30)        NOT NULL,
+        StartedAt               DATETIME2(0)        NOT NULL,
+        FinishedAt              DATETIME2(0)        NULL,
+        StartedBy               NVARCHAR(100)       NOT NULL,
+        EntitySummary           NVARCHAR(MAX)       NOT NULL,
+        Issues                  NVARCHAR(MAX)       NOT NULL,
+        ErrorMessage            NVARCHAR(MAX)       NULL,
+        CONSTRAINT PK_LegacyMigrationRun PRIMARY KEY CLUSTERED (LegacyMigrationRunID),
+        CONSTRAINT CK_LegacyMigrationRun_Source CHECK (Source IN ('Upload', 'Startup')),
+        CONSTRAINT CK_LegacyMigrationRun_Status CHECK (Status IN ('Completed', 'CompletedWithIssues', 'Failed'))
+    );
+    CREATE NONCLUSTERED INDEX IX_LegacyMigrationRun_StartedAt ON dbo.LegacyMigrationRun (StartedAt);
+END
+GO
