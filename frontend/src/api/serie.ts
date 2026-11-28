@@ -12,10 +12,10 @@ export function useCreateSerie() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (data: CreateSerieRequest) => api.post<SerieDetailDto>('/serie', data).then(r => r.data),
-    onSuccess: (_, { pacientId }) => Promise.all([
-      qc.invalidateQueries({ queryKey: ['serie'] }),
-      qc.invalidateQueries({ queryKey: ['pacienti', String(pacientId)] })
-    ])
+    onSuccess: (_, { pacientId }) => {
+      void qc.invalidateQueries({ queryKey: ['serie'] })
+      void qc.invalidateQueries({ queryKey: ['pacienti', String(pacientId)] })
+    }
   })
 }
 

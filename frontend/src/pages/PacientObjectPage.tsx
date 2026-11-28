@@ -78,7 +78,7 @@ export default function PacientObjectPage() {
       <Dialog
         open={createOpen && editLock.ready}
         headerText="Nová série"
-        onBeforeClose={event => { if (createMutation.isPending) event.preventDefault() }}
+        onBeforeClose={event => { if (event.detail.escPressed && createMutation.isPending) event.preventDefault() }}
         onClose={closeCreate}
         footer={
           <FlexBox justifyContent="End" gap="8px" style={{ padding: '8px 16px' }}>
