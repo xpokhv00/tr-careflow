@@ -221,3 +221,33 @@ BEGIN
     );
 END
 GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'ImportZaznam' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    -- Patients/series received from external systems (API or CSV).
+    -- Inbox awaiting operator confirmation + processing log.
+    CREATE TABLE dbo.ImportZaznam
+    (
+        ImportZaznamID      INT IDENTITY(1,1)   NOT NULL,
+        Zdroj               NVARCHAR(100)       NOT NULL,
+        DavkaID             NVARCHAR(200)       NOT NULL,
+        RodneCislo          NVARCHAR(20)        NOT NULL,
+        Prijmeni            NVARCHAR(100)       NOT NULL,
+        Jmeno               NVARCHAR(100)       NOT NULL,
+        CourseId            NVARCHAR(255)       NOT NULL,
+        CtSimDatum          DATE                NULL,
+        Stav                NVARCHAR(20)        NOT NULL DEFAULT ('Prijato'),
+        Vysledek            NVARCHAR(MAX)       NULL,
+        PrijatoDatumCas     DATETIME2(0)        NOT NULL DEFAULT (SYSDATETIME()),
+        ZpracovanoDatumCas  DATETIME2(0)        NULL,
+        ZpracovalKym        NVARCHAR(100)       NULL,
+        PacientID           INT                 NULL,
+        SerieID             INT                 NULL,
+        Payload             NVARCHAR(MAX)       NOT NULL,
+        CONSTRAINT PK_ImportZaznam PRIMARY KEY CLUSTERED (ImportZaznamID),
+        CONSTRAINT CK_ImportZaznam_Stav CHECK (Stav IN ('Prijato', 'Zpracovano', 'Duplicita', 'Zamitnuto', 'Chyba'))
+    );
+    CREATE NONCLUSTERED INDEX IX_ImportZaznam_Stav ON dbo.ImportZaznam (Stav, PrijatoDatumCas);
+    CREATE NONCLUSTERED INDEX IX_ImportZaznam_RcCourse ON dbo.ImportZaznam (RodneCislo, CourseId);
+END
+GO

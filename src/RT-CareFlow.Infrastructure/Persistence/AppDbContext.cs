@@ -18,6 +18,7 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<OutboxZaznam> OutboxZaznamy => Set<OutboxZaznam>();
     public DbSet<LuAktivita> LuAktivity => Set<LuAktivita>();
     public DbSet<ApiKlic> ApiKlice => Set<ApiKlic>();
+    public DbSet<ImportZaznam> ImportZaznamy => Set<ImportZaznam>();
 
     public new Task<int> SaveChangesAsync(CancellationToken ct = default) => base.SaveChangesAsync(ct);
 
@@ -145,6 +146,25 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasKey(x => x.ApiKlicID);
             e.Property(x => x.Name).HasMaxLength(100).IsRequired();
             e.Property(x => x.KeyHash).HasMaxLength(64).IsRequired();
+        });
+
+        mb.Entity<ImportZaznam>(e =>
+        {
+            e.ToTable("ImportZaznam");
+            e.HasKey(x => x.ImportZaznamID);
+            e.Property(x => x.Zdroj).HasMaxLength(100).IsRequired();
+            e.Property(x => x.DavkaID).HasMaxLength(200).IsRequired();
+            e.Property(x => x.RodneCislo).HasMaxLength(20).IsRequired();
+            e.Property(x => x.LastName).HasColumnName("Prijmeni").HasMaxLength(100).IsRequired();
+            e.Property(x => x.FirstName).HasColumnName("Jmeno").HasMaxLength(100).IsRequired();
+            e.Property(x => x.CourseId).HasMaxLength(255).IsRequired();
+            e.Property(x => x.Stav).HasMaxLength(20).IsRequired();
+            e.Property(x => x.ZpracovalKym).HasMaxLength(100);
+            e.Property(x => x.Payload).IsRequired();
+            e.Property(x => x.PrijatoDatumCas).HasColumnType("DATETIME2(0)");
+            e.Property(x => x.ZpracovanoDatumCas).HasColumnType("DATETIME2(0)");
+            e.HasIndex(x => new { x.Stav, x.PrijatoDatumCas });
+            e.HasIndex(x => new { x.RodneCislo, x.CourseId });
         });
     }
 

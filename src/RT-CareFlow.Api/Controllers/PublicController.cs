@@ -1,7 +1,12 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using RT_CareFlow.Application.Commands;
 using RT_CareFlow.Application.Mapping;
 using RT_CareFlow.Application.DTOs;
+using RT_CareFlow.Infrastructure.Middleware;
 using RT_CareFlow.Infrastructure.Persistence;
 
 namespace RT_CareFlow.Api.Controllers;
@@ -88,6 +93,71 @@ public class PublicController : ControllerBase
 
         await _db.SaveChangesAsync(ct);
         return Accepted(new { count = payload.Length });
+    }
+
+    /// <summary>
+    /// Receives patients (with their serie / course) from an external system.
+    /// Body is one object or an array of objects:
+    /// { "patientId", "lastName", "firstName", "courseId", "ctSimDate" }.
+    /// Records are only stored for operator review — nothing is created until confirmed
+    /// via POST /api/v1/importy/zpracovat. Re-sending the same data does not create duplicates.
+    /// Optional header X-Request-Id identifies the batch/request in the import log.
+    /// </summary>
+    [HttpPost("import/pacienti")]
+    public async Task<ActionResult<ImportPrijemDto>> PostImportPacienti(
+        [FromBody] JsonElement body,
+        [FromServices] ISender sender,
+        [FromHeader(Name = "X-Request-Id")] string? requestId,
+        CancellationToken ct)
+    {
+        List<ImportPacientItem>? items;
+        try
+        {
+            items = body.ValueKind switch
+            {
+                JsonValueKind.Array => body.Deserialize<List<ImportPacientItem>>(JsonOptions),
+                JsonValueKind.Object => [body.Deserialize<ImportPacientItem>(JsonOptions)!],
+                _ => null
+            };
+        }
+        catch (JsonException ex)
+        {
+            return BadRequest(new { error = $"Neplatný formát dat: {ex.Message}" });
+        }
+
+        if (items is null || items.Count == 0)
+            return BadRequest(new { error = "Očekáván objekt pacienta nebo neprázdné pole pacientů" });
+
+        var zdroj = HttpContext.Items[ApiKeyMiddleware.ApiKeyNameItem] as string ?? "API";
+        var davkaId = string.IsNullOrWhiteSpace(requestId)
+            ? $"API-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..8]}"
+            : requestId.Trim();
+
+        var result = await sender.Send(new PrijmoutImportCommand(zdroj, davkaId, items), ct);
+        return Accepted(result);
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        // Accept numbers too, e.g. "patientId": 8611156316
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
+        Converters = { new LenientStringConverter() }
+    };
+
+    /// <summary>Reads JSON numbers into string properties (patientId may be sent as a number).</summary>
+    private sealed class LenientStringConverter : JsonConverter<string>
+    {
+        public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+            reader.TokenType switch
+            {
+                JsonTokenType.String => reader.GetString(),
+                JsonTokenType.Number => reader.TryGetInt64(out var l) ? l.ToString() : reader.GetDouble().ToString(System.Globalization.CultureInfo.InvariantCulture),
+                JsonTokenType.Null => null,
+                _ => throw new JsonException($"Neočekávaná hodnota {reader.TokenType}")
+            };
+
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(value);
     }
 }
 

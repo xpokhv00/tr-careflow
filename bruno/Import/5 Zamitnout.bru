@@ -1,0 +1,23 @@
+meta {
+  name: 5 Zamitnout
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/importy/zamitnout
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "ids": [1] }
+}
+
+docs {
+  Obsluha záznamy odmítne — nic se nezaloží, stav Zamitnuto.
+}

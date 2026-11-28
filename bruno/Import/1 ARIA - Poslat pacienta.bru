@@ -1,0 +1,34 @@
+meta {
+  name: 1 ARIA - Poslat pacienta
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/public/v1/import/pacienti
+  body: json
+  auth: none
+}
+
+headers {
+  X-Api-Key: {{apiKey}}
+  X-Request-Id: pacient.json
+}
+
+body:json {
+  {
+    "patientId": "8611156316",
+    "lastName": "Bondarenko",
+    "firstName": "Jitka",
+    "courseId": "C2.1",
+    "ctSimDate": "2026-09-17"
+  }
+}
+
+docs {
+  Simuluje externí systém (ARIA), který posílá pacienta k založení.
+  Tělo = pacient.json od mentora. Lze poslat i pole objektů (dávku).
+
+  Nic se nezakládá — záznam jen čeká na potvrzení obsluhou (stav Prijato).
+  Opakované odeslání nevytvoří duplicitu (Aktualizovano / Ignorovano).
+}

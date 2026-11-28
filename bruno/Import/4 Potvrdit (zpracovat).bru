@@ -1,0 +1,29 @@
+meta {
+  name: 4 Potvrdit (zpracovat)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/importy/zpracovat
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  { "ids": [1] }
+}
+
+docs {
+  Obsluha potvrdí vybrané záznamy (ID z "Seznam cekajicich").
+
+  - pacient neexistuje → založí pacienta + sérii + kurz
+  - pacient existuje → založí jen sérii + kurz
+  - série už existuje → nic nezaloží, stav Duplicita
+
+  courseId "C2.1" = série "C2", kurz "C2.1".
+}
