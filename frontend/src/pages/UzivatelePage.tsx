@@ -64,7 +64,7 @@ export default function UzivatelePage() {
   const chyba = ulozit.isError ? (chybaZOdpovedi(ulozit.error) ?? 'Uložení se nezdařilo') : undefined
 
   return (
-    <div style={{ height: '100%', overflow: 'auto', padding: 16, boxSizing: 'border-box' }}>
+    <div style={{ height: '100%', overflow: 'auto', padding: 16, boxSizing: 'border-box', background: 'var(--sapBackgroundColor)', color: 'var(--sapTextColor)' }}>
       <FlexBox direction="Column" gap="12px">
         <FlexBox justifyContent="SpaceBetween" alignItems="Center" wrap="Wrap" gap="12px">
           <div>
