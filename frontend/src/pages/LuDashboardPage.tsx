@@ -116,7 +116,7 @@ export default function LuDashboardPage() {
   return (
     <main className="lu-dashboard">
       <header className="lu-toolbar">
-        <h1>Provoz LU</h1>
+        <h1>Dashboard</h1>
         <div className="lu-date-controls" role="group" aria-label="Výběr data">
           <Button icon="slim-arrow-left" tooltip="Předchozí den" accessibleName="Předchozí den"
             disabled={date <= minDate} onClick={() => setDate(current => changeDay(current, -1))} />

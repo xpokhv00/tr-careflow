@@ -48,7 +48,7 @@ function AppShell() {
     { text: 'Serie', href: '/serie' },
     { text: 'Pacienti', href: '/pacienti' },
     { text: 'Statistika', href: '/statistika' },
-    { text: 'Provoz LU', href: '/provoz-lu' },
+    { text: 'Dashboard', href: '/provoz-lu' },
     { text: 'Číselníky', href: '/ciselniky' },
     { text: 'Import', href: '/import' },
   ]
