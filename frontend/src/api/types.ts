@@ -23,6 +23,7 @@ export interface WorkflowDto {
 export interface SerieListItemDto {
   serieID: number
   pacientID: number
+  rodneCislo: string
   pacientFullName: string
   name: string
   ctSimDatum?: string
@@ -81,9 +82,9 @@ export interface UzivatelDto {
   aktivni: boolean
 }
 
-export interface LokalitaDto { lokalitaID: number; name: string; aktivni: boolean }
-export interface TechnikaDto { technikaID: number; name: string; aktivni: boolean; requiresVerification: boolean }
-export interface UrychlovacDto { urychlovacID: number; name: string; aktivni: boolean }
+export interface LokalitaDto { lokalitaID: number; externalID?: string; name: string; note?: string; aktivni: boolean }
+export interface TechnikaDto { technikaID: number; externalID?: string; name: string; note?: string; planningDays?: number; aktivni: boolean; requiresVerification: boolean }
+export interface UrychlovacDto { urychlovacID: number; externalID?: string; name: string; note?: string; aktivni: boolean }
 
 export interface StatItem { label: string; count: number }
 export interface StatisticsDto {
@@ -91,4 +92,17 @@ export interface StatisticsDto {
   lokality: StatItem[]
   fyzici: StatItem[]
   lekari: StatItem[]
+}
+
+export interface PlanStatRow {
+  jmeno: string
+  technikyCounts: Record<string, number>
+  nevyplneno: number
+  celkem: number
+}
+
+export interface PlanStatisticsDto {
+  techniky: string[]
+  rows: PlanStatRow[]
+  total?: PlanStatRow
 }

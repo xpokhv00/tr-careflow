@@ -7,3 +7,10 @@ public record GetStatisticsQuery(
     DateOnly? ZahajeniOd = null,
     DateOnly? ZahajeniDo = null
 ) : IRequest<StatisticsDto>;
+
+public record GetPlanStatisticsQuery(
+    DateOnly? Od = null,
+    DateOnly? Do = null,
+    string Typ = "fyzici"
+) : IRequest<PlanStatisticsDto>;
+

@@ -3,6 +3,7 @@ namespace RT_CareFlow.Application.DTOs;
 public record SerieListItemDto(
     int SerieID,
     int PacientID,
+    string RodneCislo,
     string PacientFullName,
     string Name,
     DateOnly? CtSimDatum,
@@ -21,6 +22,7 @@ public record SerieListItemDto(
 public record SerieDetailDto(
     int SerieID,
     int PacientID,
+    string RodneCislo,
     string PacientFullName,
     string Name,
     DateOnly? CtSimDatum,

@@ -1,7 +1,9 @@
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using RT_CareFlow.Application.Commands;
 using RT_CareFlow.Application.DTOs;
 using RT_CareFlow.Application.Queries;
+using RT_CareFlow.Domain.Entities;
 using RT_CareFlow.Domain.Interfaces;
 
 namespace RT_CareFlow.Application.Handlers;
@@ -60,5 +62,83 @@ public class GetUrychlovacListHandler : IRequestHandler<GetUrychlovacListQuery, 
         if (q.Aktivni.HasValue) query = query.Where(u => u.Aktivni == q.Aktivni.Value);
         var items = await query.OrderBy(u => u.Name).ToListAsync(ct);
         return items.Select(u => new UrychlovacDto(u.UrychlovacID, u.ExternalID, u.Name, u.Note, u.Aktivni)).ToList();
+    }
+}
+
+public class CreateUrychlovacHandler : IRequestHandler<CreateUrychlovacCommand, UrychlovacDto>
+{
+    private readonly IAppDbContext _db;
+    public CreateUrychlovacHandler(IAppDbContext db) => _db = db;
+    public async Task<UrychlovacDto> Handle(CreateUrychlovacCommand cmd, CancellationToken ct)
+    {
+        var e = new Urychlovac { Name = cmd.Name, Note = cmd.Note, Aktivni = cmd.Aktivni };
+        _db.Urychlovace.Add(e);
+        await _db.SaveChangesAsync(ct);
+        return new UrychlovacDto(e.UrychlovacID, e.ExternalID, e.Name, e.Note, e.Aktivni);
+    }
+}
+
+public class UpdateUrychlovacHandler : IRequestHandler<UpdateUrychlovacCommand, UrychlovacDto>
+{
+    private readonly IAppDbContext _db;
+    public UpdateUrychlovacHandler(IAppDbContext db) => _db = db;
+    public async Task<UrychlovacDto> Handle(UpdateUrychlovacCommand cmd, CancellationToken ct)
+    {
+        var e = await _db.Urychlovace.FindAsync([cmd.Id], ct) ?? throw new KeyNotFoundException();
+        e.Name = cmd.Name; e.Note = cmd.Note; e.Aktivni = cmd.Aktivni;
+        await _db.SaveChangesAsync(ct);
+        return new UrychlovacDto(e.UrychlovacID, e.ExternalID, e.Name, e.Note, e.Aktivni);
+    }
+}
+
+public class CreateTechnikaHandler : IRequestHandler<CreateTechnikaCommand, TechnikaDto>
+{
+    private readonly IAppDbContext _db;
+    public CreateTechnikaHandler(IAppDbContext db) => _db = db;
+    public async Task<TechnikaDto> Handle(CreateTechnikaCommand cmd, CancellationToken ct)
+    {
+        var e = new Technika { Name = cmd.Name, Note = cmd.Note, PlanningDays = cmd.PlanningDays, Aktivni = cmd.Aktivni, RequiresVerification = cmd.RequiresVerification };
+        _db.Techniky.Add(e);
+        await _db.SaveChangesAsync(ct);
+        return new TechnikaDto(e.TechnikaID, e.ExternalID, e.Name, e.Note, e.PlanningDays, e.Aktivni, e.RequiresVerification);
+    }
+}
+
+public class UpdateTechnikaHandler : IRequestHandler<UpdateTechnikaCommand, TechnikaDto>
+{
+    private readonly IAppDbContext _db;
+    public UpdateTechnikaHandler(IAppDbContext db) => _db = db;
+    public async Task<TechnikaDto> Handle(UpdateTechnikaCommand cmd, CancellationToken ct)
+    {
+        var e = await _db.Techniky.FindAsync([cmd.Id], ct) ?? throw new KeyNotFoundException();
+        e.Name = cmd.Name; e.Note = cmd.Note; e.PlanningDays = cmd.PlanningDays; e.Aktivni = cmd.Aktivni; e.RequiresVerification = cmd.RequiresVerification;
+        await _db.SaveChangesAsync(ct);
+        return new TechnikaDto(e.TechnikaID, e.ExternalID, e.Name, e.Note, e.PlanningDays, e.Aktivni, e.RequiresVerification);
+    }
+}
+
+public class CreateLokalitaHandler : IRequestHandler<CreateLokalitaCommand, LokalitaDto>
+{
+    private readonly IAppDbContext _db;
+    public CreateLokalitaHandler(IAppDbContext db) => _db = db;
+    public async Task<LokalitaDto> Handle(CreateLokalitaCommand cmd, CancellationToken ct)
+    {
+        var e = new Lokalita { Name = cmd.Name, Note = cmd.Note, Aktivni = cmd.Aktivni };
+        _db.Lokality.Add(e);
+        await _db.SaveChangesAsync(ct);
+        return new LokalitaDto(e.LokalitaID, e.ExternalID, e.Name, e.Note, e.Aktivni);
+    }
+}
+
+public class UpdateLokalitaHandler : IRequestHandler<UpdateLokalitaCommand, LokalitaDto>
+{
+    private readonly IAppDbContext _db;
+    public UpdateLokalitaHandler(IAppDbContext db) => _db = db;
+    public async Task<LokalitaDto> Handle(UpdateLokalitaCommand cmd, CancellationToken ct)
+    {
+        var e = await _db.Lokality.FindAsync([cmd.Id], ct) ?? throw new KeyNotFoundException();
+        e.Name = cmd.Name; e.Note = cmd.Note; e.Aktivni = cmd.Aktivni;
+        await _db.SaveChangesAsync(ct);
+        return new LokalitaDto(e.LokalitaID, e.ExternalID, e.Name, e.Note, e.Aktivni);
     }
 }

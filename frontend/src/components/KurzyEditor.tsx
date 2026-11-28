@@ -67,7 +67,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, savi
           key={`lok-${draft.kurzID}-${draft.lokalitaID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
-            commit({ lokalitaID: v ? Number(v) : null })
+            commit({ lokalitaID: v ? Number(v) : undefined })
           }}
           style={{ width: '100%' }}
         >
@@ -84,7 +84,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, savi
           key={`tech-${draft.kurzID}-${draft.technikaID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
-            commit({ technikaID: v ? Number(v) : null })
+            commit({ technikaID: v ? Number(v) : undefined })
           }}
           style={{ width: '100%' }}
         >
@@ -101,7 +101,7 @@ function KurzRow({ kurz, lokality, techniky, urychlovace, onSave, onDelete, savi
           key={`ury-${draft.kurzID}-${draft.urychlovacID ?? ''}`}
           onChange={(e: any) => {
             const v = e.detail.selectedOption.value
-            commit({ urychlovacID: v ? Number(v) : null })
+            commit({ urychlovacID: v ? Number(v) : undefined })
           }}
           style={{ width: '100%' }}
         >

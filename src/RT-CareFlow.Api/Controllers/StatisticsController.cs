@@ -24,4 +24,16 @@ public class StatisticsController : ControllerBase
         var result = await _sender.Send(new GetStatisticsQuery(zahajeniOd, zahajeniDo), ct);
         return Ok(result);
     }
+
+    [HttpGet("plany")]
+    public async Task<ActionResult<PlanStatisticsDto>> GetPlany(
+        [FromQuery] DateOnly? od = null,
+        [FromQuery] DateOnly? doDate = null,
+        [FromQuery] string typ = "fyzici",
+        CancellationToken ct = default)
+    {
+        var result = await _sender.Send(new GetPlanStatisticsQuery(od, doDate, typ), ct);
+        return Ok(result);
+    }
 }
+
