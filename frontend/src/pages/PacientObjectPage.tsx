@@ -56,7 +56,7 @@ export default function PacientObjectPage() {
       accessor: 'workflow',
       width: 140,
       Cell: ({ value }: any) => (
-        <Tag colorScheme={value.completedSteps === value.totalSteps ? '8' : '1'}>
+        <Tag hideStateIcon colorScheme={value.completedSteps === value.totalSteps ? '8' : '1'}>
           {value.completedSteps}/{value.totalSteps}
         </Tag>
       )

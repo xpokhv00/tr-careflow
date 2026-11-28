@@ -55,7 +55,7 @@ export default function SerieListPage() {
       accessor: 'workflow',
       width: 140,
       Cell: ({ value }: any) => (
-        <Tag colorScheme={
+        <Tag hideStateIcon colorScheme={
           value.completedSteps === value.totalSteps ? '8' :
           value.zakresleniChybi || value.planovatChybi ? '2' : '1'
         }>
@@ -67,7 +67,7 @@ export default function SerieListPage() {
       Header: 'Stav',
       accessor: 'archivovano',
       width: 100,
-      Cell: ({ value }: any) => value ? <Tag colorScheme="1">Archiv</Tag> : <Tag colorScheme="8">Aktivní</Tag>
+      Cell: ({ value }: any) => value ? <Tag hideStateIcon colorScheme="1">Archiv</Tag> : <Tag hideStateIcon colorScheme="8">Aktivní</Tag>
     }
   ]
 

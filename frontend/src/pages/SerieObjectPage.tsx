@@ -267,8 +267,8 @@ export default function SerieObjectPage() {
             actionsBar={
               <FlexBox gap="8px" alignItems="Center">
                 {serie.archivovano
-                  ? <Tag colorScheme="1">Archivováno</Tag>
-                  : <Tag colorScheme="8">Aktivní</Tag>
+                  ? <Tag hideStateIcon colorScheme="1">Archivováno</Tag>
+                  : <Tag hideStateIcon colorScheme="8">Aktivní</Tag>
                 }
                 {serie.archivovano
                   ? <Button onClick={handleRestore} icon="refresh">Obnovit</Button>
@@ -328,8 +328,8 @@ export default function SerieObjectPage() {
                       <td style={{ padding: '8px 12px' }}>{k.lokalitaName ?? '–'}</td>
                       <td style={{ padding: '8px 12px' }}>{k.technikaName ?? '–'}</td>
                       <td style={{ padding: '8px 12px' }}>{k.urychlovacName ?? '–'}</td>
-                      <td style={{ padding: '8px 12px' }}><Tag colorScheme={k.naplanovano ? '8' : '1'}>{k.naplanovano ? 'Ano' : 'Ne'}</Tag></td>
-                      <td style={{ padding: '8px 12px' }}><Tag colorScheme={k.overeno ? '8' : '1'}>{k.overeno ? 'Ano' : 'Ne'}</Tag></td>
+                      <td style={{ padding: '8px 12px' }}><Tag hideStateIcon colorScheme={k.naplanovano ? '8' : '1'}>{k.naplanovano ? 'Ano' : 'Ne'}</Tag></td>
+                      <td style={{ padding: '8px 12px' }}><Tag hideStateIcon colorScheme={k.overeno ? '8' : '1'}>{k.overeno ? 'Ano' : 'Ne'}</Tag></td>
                       <td style={{ padding: '8px 12px' }}>{k.note ?? '–'}</td>
                     </tr>
                   ))}
