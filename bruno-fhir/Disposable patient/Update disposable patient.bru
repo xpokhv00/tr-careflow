@@ -1,0 +1,65 @@
+meta {
+  name: Update disposable patient
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/Patient/{{testPatientId}}
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/fhir+json
+  Prefer: return=representation
+  If-Match: W/"{{testPatientVersion}}"
+}
+
+body:json {
+  {
+    "resourceType": "Patient",
+    "id": "{{testPatientId}}",
+    "meta": {
+      "tag": [{ "system": "{{datasetSystem}}", "code": "{{testDataset}}" }]
+    },
+    "identifier": [
+      { "system": "{{recordIdSystem}}", "value": "{{testDataset}}:patient:1" },
+      { "system": "{{czechIdentifierSystem}}", "value": "000000/0000" }
+    ],
+    "name": [{ "family": "Bruno Smoke Test Updated", "given": ["Synthetic"] }],
+    "active": false
+  }
+}
+
+script:pre-request {
+  const dataset = bru.getVar("testDataset") || "";
+  if (!/^bruno-[0-9]{13}-[0-9a-f]{13}$/.test(dataset) ||
+      bru.getVar("testPatientId") !== dataset + "-patient-1" ||
+      !bru.getVar("testPatientVersion")) {
+    throw new Error("Run Create disposable patient successfully first");
+  }
+  bru.setVar("priorTestPatientVersion", bru.getVar("testPatientVersion"));
+}
+
+script:post-response {
+  if (res.getStatus() === 200 && res.getBody().id === bru.getVar("testPatientId")) {
+    bru.setVar("testPatientVersion", res.getBody().meta.versionId);
+  }
+}
+
+tests {
+  test("Updates the patient and advances its version", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.resourceType).to.equal("Patient");
+    expect(body.id).to.equal(bru.getVar("testPatientId"));
+    expect(body.active).to.equal(false);
+    expect(body.meta.tag).to.deep.include({
+      system: bru.getEnvVar("datasetSystem"),
+      code: bru.getVar("testDataset")
+    });
+    expect(body.meta.versionId).to.be.a("string").and.not.equal("");
+    expect(body.meta.versionId).to.not.equal(bru.getVar("priorTestPatientVersion"));
+  });
+}

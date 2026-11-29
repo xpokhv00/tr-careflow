@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Application.Commands;
 using RT_CareFlow.Application.DTOs;
+using RT_CareFlow.Application.Mapping;
 using RT_CareFlow.Application.Queries;
 using RT_CareFlow.Domain.Entities;
 using RT_CareFlow.Domain.Interfaces;
@@ -19,7 +20,7 @@ public class GetUzivatelListHandler : IRequestHandler<GetUzivatelListQuery, IRea
         if (q.Role.HasValue) query = query.Where(u => u.Role == q.Role.Value);
         if (q.Aktivni.HasValue) query = query.Where(u => u.Aktivni == q.Aktivni.Value);
         var items = await query.OrderBy(u => u.LastName).ThenBy(u => u.FirstName).ToListAsync(ct);
-        return items.Select(u => new UzivatelDto(u.UzivatelID, u.ExternalID, u.LastName, u.FirstName, u.FullName, u.Role, u.Aktivni, u.VytvorenoKym, u.VytvorenoDatumCas, u.ZmenenoKym, u.ZmenenoDatumCas)).ToList();
+        return items.Select(UzivatelMapper.ToDto).ToList();
     }
 }
 

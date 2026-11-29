@@ -11,6 +11,10 @@ public sealed class PatientEditLocks(AppDbContext db, IHttpContextAccessor http)
 
     internal static async Task EnterTransactionLockAsync(AppDbContext db, int patientId, CancellationToken ct)
     {
+        // SQLite begins these transactions with a database-wide write reservation.
+        if (db.Database.IsSqlite())
+            return;
+
         var resource = $"RT-CareFlow:Patient:{patientId}";
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             DECLARE @result int;
@@ -60,13 +64,21 @@ public sealed class PatientEditLocks(AppDbContext db, IHttpContextAccessor http)
                 throw new PatientLockedException();
 
             var expiry = now + LeaseDuration;
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE dbo.PatientEditLease SET Token = {token}, UserId = {userId}, Holder = {holder}, ExpiresAt = {expiry}
-                    WHERE PatientId = {patientId};
-                IF @@ROWCOUNT = 0
-                    INSERT INTO dbo.PatientEditLease (PatientId, Token, UserId, Holder, ExpiresAt)
-                    VALUES ({patientId}, {token}, {userId}, {holder}, {expiry});
-                """, cancellation);
+            FormattableString upsert = db.Database.IsSqlite()
+                ? (FormattableString)$"""
+                    INSERT INTO PatientEditLease (PatientId, Token, UserId, Holder, ExpiresAt)
+                    VALUES ({patientId}, {token}, {userId}, {holder}, {expiry})
+                    ON CONFLICT (PatientId) DO UPDATE SET Token = excluded.Token, UserId = excluded.UserId,
+                        Holder = excluded.Holder, ExpiresAt = excluded.ExpiresAt;
+                    """
+                : $"""
+                    UPDATE dbo.PatientEditLease SET Token = {token}, UserId = {userId}, Holder = {holder}, ExpiresAt = {expiry}
+                        WHERE PatientId = {patientId};
+                    IF @@ROWCOUNT = 0
+                        INSERT INTO dbo.PatientEditLease (PatientId, Token, UserId, Holder, ExpiresAt)
+                        VALUES ({patientId}, {token}, {userId}, {holder}, {expiry});
+                    """;
+            await db.Database.ExecuteSqlInterpolatedAsync(upsert, cancellation);
             await transaction.CommitAsync(cancellation);
         }, ct);
     }

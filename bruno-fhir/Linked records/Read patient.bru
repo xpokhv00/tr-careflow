@@ -1,0 +1,27 @@
+meta {
+  name: Read patient
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/Patient/{{linkedPatientId}}
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  if (!bru.getVar("linkedPatientId")) {
+    throw new Error("Run Find a linked course first");
+  }
+}
+
+tests {
+  test("Read patient returns the referenced resource", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.resourceType).to.equal("Patient");
+    expect(body.id).to.equal(bru.getVar("linkedPatientId"));
+    expect(body.identifier.some(item => item.system === bru.getEnvVar("czechIdentifierSystem") && item.value)).to.equal(true);
+  });
+}

@@ -241,7 +241,7 @@ export default function SerieListPage() {
               <FilterComboBox
                 key={`pacient-${createOpen}`}
                 label="Pacient"
-                emptyLabel="vyberte pacienta"
+                emptyLabel="— vyberte pacienta —"
                 options={pacienti.map(p => ({ value: String(p.pacientID), text: p.fullName }))}
                 value={form.pacientId}
                 onChange={pacientId => { void selectPatient(pacientId) }}
@@ -321,7 +321,7 @@ export default function SerieListPage() {
           </div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto' }}>
+        <div style={{ flex: 1, overflowY: 'auto', scrollbarWidth: 'thin' }}>
           {isLoading && <BusyIndicator active style={{ display: 'block', margin: '40px auto' }} />}
           {isError && <MessageStrip design="Negative" style={{ margin: 16 }}>Chyba při načítání dat</MessageStrip>}
           {data && (

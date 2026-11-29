@@ -11,12 +11,12 @@ public class WorkflowNotificationService : IWorkflowNotificationService
 
     public WorkflowNotificationService(IAppDbContext db) => _db = db;
 
-    public async Task EnqueueAsync(WorkflowStepAssignedEvent evt, CancellationToken ct = default)
+    public void Stage(Serie series, WorkflowStepAssignedEvent evt)
     {
         var outbox = new OutboxZaznam
         {
             Action = evt.Action,
-            SerieID = evt.SerieID,
+            Serie = series,
             UzivatelID = evt.UzivatelID,
             Payload = JsonSerializer.Serialize(evt),
             DeliveryAttempts = 0,
@@ -25,6 +25,5 @@ public class WorkflowNotificationService : IWorkflowNotificationService
         };
 
         _db.OutboxZaznamy.Add(outbox);
-        await _db.SaveChangesAsync(ct);
     }
 }

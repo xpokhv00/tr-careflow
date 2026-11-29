@@ -11,6 +11,7 @@ public record ArchivKurzDto(
     int? UrychlovacID,
     bool Naplanovano,
     bool Overeno,
+    int? PocetFrakci,
     string? Note);
 
 /// <summary>One archived serie with its patient, people, dates and courses — the old Access "Archiv pacientů".</summary>

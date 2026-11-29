@@ -17,5 +17,7 @@ public record KurzDto(
     string VytvorenoKym,
     DateTime VytvorenoDatumCas,
     string? ZmenenoKym,
-    DateTime? ZmenenoDatumCas
+    DateTime? ZmenenoDatumCas,
+    /// <summary>Prescribed number of fractions (treatment days); null = not decided yet.</summary>
+    int? PocetFrakci = null
 );

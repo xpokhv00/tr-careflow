@@ -16,14 +16,18 @@ public sealed class LuAppointmentBatchWriter(AppDbContext db) : ILuAppointmentBa
             // A retry must reload the rows after acquiring the transaction lock.
             db.ChangeTracker.Clear();
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-            await db.Database.ExecuteSqlRawAsync("""
-                DECLARE @result int;
-                EXEC @result = sys.sp_getapplock
-                    @Resource = N'RT-CareFlow:LU appointment batch',
-                    @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000;
-                IF @result < 0
-                    THROW 51000, 'Could not acquire the LU appointment batch lock.', 1;
-                """, cancellationToken);
+            // SQLite already reserves the write lock before querying the existing appointments.
+            if (db.Database.IsSqlServer())
+            {
+                await db.Database.ExecuteSqlRawAsync("""
+                    DECLARE @result int;
+                    EXEC @result = sys.sp_getapplock
+                        @Resource = N'RT-CareFlow:LU appointment batch',
+                        @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000;
+                    IF @result < 0
+                        THROW 51000, 'Could not acquire the LU appointment batch lock.', 1;
+                    """, cancellationToken);
+            }
 
             var registeredIds = await db.Urychlovace.AsNoTracking()
                 .Where(machine => machine.ExternalID != null && machine.ExternalID != "")
@@ -67,5 +71,6 @@ public sealed class LuAppointmentBatchWriter(AppDbContext db) : ILuAppointmentBa
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }, ct);
+        await db.FlushClinicalAsync(ct);
     }
 }

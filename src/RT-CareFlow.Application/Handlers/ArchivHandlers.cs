@@ -35,7 +35,7 @@ public class GetArchivHandler : IRequestHandler<GetArchivQuery, IReadOnlyList<Ar
             s.ZmenenoDatumCas,
             s.Kurzy.OrderBy(k => k.Name).Select(k => new ArchivKurzDto(
                 k.KurzID, k.Name, k.Lokalita?.Name, k.Technika?.Name, k.Urychlovac?.Name, k.UrychlovacID,
-                k.Naplanovano, k.Overeno, k.Note)).ToList()
+                k.Naplanovano, k.Overeno, k.PocetFrakci, k.Note)).ToList()
         )).ToList();
     }
 }

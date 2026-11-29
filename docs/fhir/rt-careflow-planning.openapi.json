@@ -1,0 +1,1113 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "RT-CareFlow planning workflow API",
+    "version": "1.0.0",
+    "description": "Planning-focused extract of the RT-CareFlow Development API on the FHIR backend branch."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5055",
+      "description": "Local RT-CareFlow FHIR backend branch"
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/dev-users": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "uzivatelID": {
+                        "type": "integer",
+                        "format": "int32"
+                      },
+                      "fullName": {
+                        "type": "string"
+                      },
+                      "externalID": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "role": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "uzivatelID",
+                      "fullName",
+                      "role"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "listDevelopmentUsers",
+        "summary": "List active users for local sign-in",
+        "description": "Available in Development.",
+        "security": []
+      }
+    },
+    "/api/v1/auth/dev-token": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevTokenRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevTokenRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "type": "string"
+                    },
+                    "expiresIn": {
+                      "type": "integer"
+                    },
+                    "user": {
+                      "type": "object",
+                      "properties": {
+                        "uzivatelID": {
+                          "type": "integer",
+                          "format": "int32"
+                        },
+                        "fullName": {
+                          "type": "string"
+                        },
+                        "externalID": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "role": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "uzivatelID",
+                        "fullName",
+                        "role"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "expiresIn",
+                    "user"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "issueDevelopmentToken",
+        "summary": "Issue a local bearer token",
+        "description": "Available in Development. Supply the numeric uzivatelId from the user list.",
+        "security": []
+      }
+    },
+    "/api/v1/codebooks/uzivatele": {
+      "get": {
+        "tags": [
+          "Codebooks"
+        ],
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/UzivatelRole"
+            }
+          },
+          {
+            "name": "aktivni",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UzivatelDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UzivatelDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UzivatelDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "listWorkflowUsers",
+        "summary": "Look up the intended assignee",
+        "description": "Use role=Fyzik and aktivni=true to list active physicists.",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/serie": {
+      "get": {
+        "tags": [
+          "Serie"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortDesc",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "archivovano",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "odstraneno",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "zahajeniOd",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "zahajeniDo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "planovaniUzivatelId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "stazeniUzivatelId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pacientId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "kPlanovani",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "urgentOvs",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "konturaceUzivatelId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "ctSimOd",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ctSimDo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "zakresleniOd",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "zakresleniDo",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieListItemDtoPagedResult"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "listPlanningSeries",
+        "summary": "Find series and view the planning queue",
+        "description": "Use kPlanovani=true for drawing completed with no assigned planner. Filter by pacientId to disambiguate a series name such as C1.",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/serie/{id}": {
+      "get": {
+        "tags": [
+          "Serie"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "readPlanningSeries",
+        "summary": "Read planning status for one series",
+        "description": "Inspect workflow.planovatChybi and workflow.step5Planovani. An assigned user and completion timestamp make the planning step complete.",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Serie"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Patient-Edit-Token",
+            "in": "header",
+            "required": false,
+            "description": "The UUID of the current patient edit lease when one is active.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSerieCommand"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSerieCommand"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSerieCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SerieDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid series update"
+          },
+          "403": {
+            "description": "Actor cannot edit this workflow stage"
+          },
+          "404": {
+            "description": "Series was not found"
+          },
+          "409": {
+            "description": "FHIR version conflict"
+          },
+          "423": {
+            "description": "Patient is locked for editing"
+          },
+          "503": {
+            "description": "Clinical data store unavailable"
+          }
+        },
+        "operationId": "updatePlanningSeries",
+        "summary": "Assign a planner or record planning completion",
+        "description": "Authenticate as Fyzik. This is a full series update. Carry over the existing series and download fields and use preserveZakresleni=true to preserve drawing data. Set planovaniDatumCas to null for assignment only, or supply the actual completion timestamp. With an active edit lease, include its X-Patient-Edit-Token.",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/pacienti/{patientId}/edit-lock/{token}": {
+      "put": {
+        "tags": [
+          "PatientEditLock"
+        ],
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "acquire",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Edit lease operation succeeded"
+          }
+        },
+        "operationId": "acquireOrRenewPatientLease",
+        "summary": "Acquire or renew the patient edit lease",
+        "description": "Use a client-generated UUID as token, and acquire=true when obtaining the lease.",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "PatientEditLock"
+        ],
+        "parameters": [
+          {
+            "name": "patientId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Edit lease operation succeeded"
+          }
+        },
+        "operationId": "releasePatientLease",
+        "summary": "Release the patient edit lease",
+        "description": "Use the same UUID and authenticated user as when acquiring the lease.",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DevTokenRequest": {
+        "type": "object",
+        "properties": {
+          "uzivatelId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "KurzDto": {
+        "type": "object",
+        "properties": {
+          "kurzID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serieID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "lokalitaID": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lokalitaName": {
+            "type": "string",
+            "nullable": true
+          },
+          "technikaID": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "technikaName": {
+            "type": "string",
+            "nullable": true
+          },
+          "urychlovacID": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "urychlovacName": {
+            "type": "string",
+            "nullable": true
+          },
+          "naplanovano": {
+            "type": "boolean"
+          },
+          "overeno": {
+            "type": "boolean"
+          },
+          "aktivni": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "nullable": true
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "nullable": true
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SerieDetailDto": {
+        "type": "object",
+        "properties": {
+          "serieID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pacientID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "nullable": true
+          },
+          "pacientFullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "zahajeniDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "ovs": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "zakresleniDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "archivovano": {
+            "type": "boolean"
+          },
+          "odstraneno": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowDto"
+          },
+          "kurzy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KurzDto"
+            },
+            "nullable": true
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "nullable": true
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "nullable": true
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SerieListItemDto": {
+        "type": "object",
+        "properties": {
+          "serieID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pacientID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rodneCislo": {
+            "type": "string",
+            "nullable": true
+          },
+          "pacientFullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "zahajeniDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "ovs": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "zakresleniDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "archivovano": {
+            "type": "boolean"
+          },
+          "odstraneno": {
+            "type": "boolean"
+          },
+          "workflow": {
+            "$ref": "#/components/schemas/WorkflowDto"
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "nullable": true
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "nullable": true
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SerieListItemDtoPagedResult": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SerieListItemDto"
+            },
+            "nullable": true
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateSerieCommand": {
+        "type": "object",
+        "properties": {
+          "serieId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "ctSimDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "stazeniUzivatelId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "stazenoDatumCas": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "konturaceUzivatelId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "konturaceDatumCas": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "zahajeniDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "zakresleniDatum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "planovaniUzivatelId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "planovaniDatumCas": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "preserveFyzikStages": {
+            "type": "boolean"
+          },
+          "preserveZakresleni": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UzivatelDto": {
+        "type": "object",
+        "properties": {
+          "uzivatelID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "externalID": {
+            "type": "string",
+            "nullable": true
+          },
+          "lastName": {
+            "type": "string",
+            "nullable": true
+          },
+          "firstName": {
+            "type": "string",
+            "nullable": true
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/UzivatelRole"
+          },
+          "aktivni": {
+            "type": "boolean"
+          },
+          "vytvorenoKym": {
+            "type": "string",
+            "nullable": true
+          },
+          "vytvorenoDatumCas": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "zmenenoKym": {
+            "type": "string",
+            "nullable": true
+          },
+          "zmenenoDatumCas": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UzivatelRefDto": {
+        "type": "object",
+        "properties": {
+          "uzivatelID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fullName": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "$ref": "#/components/schemas/UzivatelRole"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UzivatelRole": {
+        "enum": [
+          "Lekar",
+          "Fyzik"
+        ],
+        "type": "string"
+      },
+      "WorkflowDateStepDto": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "WorkflowDto": {
+        "type": "object",
+        "properties": {
+          "step1CtSim": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
+          "step2Stazeni": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "step3Konturace": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "step4Zakresleni": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
+          "step5Planovani": {
+            "$ref": "#/components/schemas/WorkflowUserStepDto"
+          },
+          "stepZahajeni": {
+            "$ref": "#/components/schemas/WorkflowDateStepDto"
+          },
+          "completedSteps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalSteps": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "zakresleniChybi": {
+            "type": "boolean"
+          },
+          "planovatChybi": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "WorkflowUserStepDto": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "uzivatel": {
+            "$ref": "#/components/schemas/UzivatelRefDto"
+          },
+          "datumCas": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "JWT Bearer token for internal API",
+        "scheme": "Bearer",
+        "bearerFormat": "JWT"
+      },
+      "ApiKey": {
+        "type": "apiKey",
+        "description": "API key for public API",
+        "name": "X-Api-Key",
+        "in": "header"
+      }
+    }
+  }
+}

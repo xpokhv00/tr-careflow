@@ -17,6 +17,10 @@ public record ImportPrijemVysledekDto(
     int? ImportZaznamID,
     string? RodneCislo,
     string? CourseId,
+    /// <summary>Serie the course belongs to ("C2.1" → "C2"); null when courseId is invalid.</summary>
+    string? Serie,
+    /// <summary>Course name as it will be stored ("C2.1"); null when courseId is invalid.</summary>
+    string? Kurz,
     string Vysledek,
     string? Zprava);
 
@@ -51,7 +55,11 @@ public record ImportZaznamDto(
     /// <summary>Preview for pending rows: patient with this rodné číslo already exists.</summary>
     bool PacientExistuje,
     /// <summary>Preview for pending rows: that patient already has a serie with this name.</summary>
-    bool SerieExistuje);
+    bool SerieExistuje,
+    /// <summary>Preview for pending rows: that serie already contains this course → confirming creates nothing.</summary>
+    bool KurzExistuje,
+    /// <summary>Serie the course belongs to ("C2.1" → "C2").</summary>
+    string Serie);
 
 /// <summary>One received batch (CSV file or API request) in the history.</summary>
 public record ImportDavkaDto(

@@ -2,17 +2,26 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using RT_CareFlow.Domain.Entities;
 using RT_CareFlow.Domain.Interfaces;
+using RT_CareFlow.Infrastructure.Fhir;
 
 namespace RT_CareFlow.Infrastructure.Persistence;
 
 public class AppDbContext : DbContext, IAppDbContext
 {
     private readonly IHttpContextAccessor _http;
+    private readonly ClinicalSync? _clinicalSync;
 
-    public AppDbContext(DbContextOptions<AppDbContext> options, IHttpContextAccessor http) : base(options)
-        => _http = http;
+    public AppDbContext(DbContextOptions<AppDbContext> options, IHttpContextAccessor http, ClinicalSync? clinicalSync = null) : base(options)
+    {
+        _http = http;
+        _clinicalSync = clinicalSync;
+    }
 
     internal DbSet<PatientEditLease> PatientEditLeases => Set<PatientEditLease>();
+    internal DbSet<FhirRecordVersion> FhirRecordVersions => Set<FhirRecordVersion>();
+    internal DbSet<FhirJournalEntry> FhirWriteJournal => Set<FhirJournalEntry>();
+    internal Task<int> SaveProjectionAsync(CancellationToken ct) => base.SaveChangesAsync(ct);
+    internal Task FlushClinicalAsync(CancellationToken ct) => _clinicalSync?.FlushAsync(ct) ?? Task.CompletedTask;
 
     public DbSet<Pacient> Pacienti => Set<Pacient>();
     public DbSet<Serie> Serie => Set<Serie>();
@@ -29,6 +38,7 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public override async Task<int> SaveChangesAsync(CancellationToken ct = default)
     {
+        var mutations = _clinicalSync?.Capture(this);
         var patientIds = ChangeTracker.Entries<Pacient>()
             .Where(e => e.State is EntityState.Modified or EntityState.Deleted)
             .Select(e => e.Entity.PacientID).ToHashSet();
@@ -48,7 +58,7 @@ public class AppDbContext : DbContext, IAppDbContext
                 : new[] { e.Entity.SerieID })
             .Where(id => id > 0).Distinct().ToArray();
         patientIds.RemoveWhere(id => id <= 0);
-        if (patientIds.Count == 0 && seriesIds.Length == 0)
+        if (patientIds.Count == 0 && seriesIds.Length == 0 && mutations is not { Count: > 0 })
             return await base.SaveChangesAsync(ct);
 
         async Task CheckPatientLocks(CancellationToken cancellation)
@@ -64,7 +74,20 @@ public class AppDbContext : DbContext, IAppDbContext
         if (Database.CurrentTransaction is not null)
         {
             await CheckPatientLocks(ct);
-            return await base.SaveChangesAsync(ct);
+            return await SaveAndStageAsync(ct);
+        }
+
+        if (mutations is { Count: > 0 })
+        {
+            int changes;
+            await using (var transaction = await Database.BeginTransactionAsync(ct))
+            {
+                await CheckPatientLocks(ct);
+                changes = await SaveAndStageAsync(ct);
+                await transaction.CommitAsync(ct);
+            }
+            await FlushClinicalAsync(ct);
+            return changes;
         }
 
         return await Database.CreateExecutionStrategy().ExecuteAsync(async cancellation =>
@@ -76,11 +99,31 @@ public class AppDbContext : DbContext, IAppDbContext
             ChangeTracker.AcceptAllChanges();
             return changes;
         }, ct);
+
+        async Task<int> SaveAndStageAsync(CancellationToken cancellation)
+        {
+            if (mutations is not { Count: > 0 })
+                return await base.SaveChangesAsync(cancellation);
+            var imports = ChangeTracker.Entries<ImportZaznam>()
+                .Where(entry => entry.State == EntityState.Modified && entry.Entity.Stav == ImportStav.Zpracovano && entry.Entity.SerieID == null)
+                .Select(entry => entry.Entity).ToList();
+            var notifications = ChangeTracker.Entries<OutboxZaznam>().Where(entry => entry.State == EntityState.Added).ToList();
+            var deferred = notifications.Select(entry => entry.Entity).ToList();
+            foreach (var notification in notifications)
+                notification.State = EntityState.Detached;
+            var changes = await base.SaveChangesAsync(cancellation);
+            await _clinicalSync!.StageAsync(this, mutations, imports, deferred, cancellation);
+            return changes;
+        }
     }
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
         base.OnModelCreating(mb);
+
+        mb.Entity<FhirRecordVersion>().ToTable("FhirRecordVersion").HasKey(row => row.Endpoint);
+        mb.Entity<FhirJournalEntry>().ToTable("FhirWriteJournal");
+        var isSqlite = Database.IsSqlite();
 
         mb.Entity<PatientEditLease>(entity =>
         {
@@ -89,6 +132,9 @@ public class AppDbContext : DbContext, IAppDbContext
             entity.Property(x => x.PatientId).ValueGeneratedNever();
             entity.Property(x => x.UserId).HasMaxLength(128);
             entity.Property(x => x.Holder).HasMaxLength(256);
+            if (isSqlite)
+                entity.HasOne<Pacient>().WithOne().HasForeignKey<PatientEditLease>(x => x.PatientId)
+                    .OnDelete(DeleteBehavior.Cascade);
         });
 
         mb.Entity<Uzivatel>(e =>
@@ -145,6 +191,8 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(100).IsRequired();
             e.Property(x => x.Note).HasColumnName("Poznamka");
             e.Property(x => x.ExternalID).HasMaxLength(50);
+            if (isSqlite)
+                e.Property(x => x.ExternalID).UseCollation("NOCASE");
             ConfigureAudit<Urychlovac>(e);
         });
 
@@ -154,6 +202,8 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasKey(x => x.SerieID);
             e.Property(x => x.Name).HasColumnName("Nazev").HasMaxLength(255).IsRequired();
             e.Property(x => x.Note).HasColumnName("Poznamka");
+            if (isSqlite)
+                e.Property(x => x.Name).UseCollation("NOCASE");
             e.Ignore(x => x.OVS);
 
             e.HasOne(x => x.Pacient).WithMany(p => p.Serie).HasForeignKey(x => x.PacientID).OnDelete(DeleteBehavior.Restrict);
@@ -205,6 +255,12 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.PatientFirstName).HasMaxLength(100);
             e.Property(x => x.AppointmentStatus).HasMaxLength(50);
             e.Property(x => x.VytvorenoDatumCas).HasColumnType("DATETIME2(0)");
+            if (isSqlite)
+            {
+                e.Property(x => x.ActivityName).IsRequired(false);
+                e.Property(x => x.MachineId).IsRequired(false).UseCollation("NOCASE");
+                e.Property(x => x.VytvorenoDatumCas).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            }
             e.HasIndex(x => new { x.AppointmentDateTime, x.ActivityName, x.DimPatientID, x.MachineId })
                 .HasDatabaseName("UX_LuAktivita_AriaAppointment")
                 .IsUnique()
@@ -217,6 +273,11 @@ public class AppDbContext : DbContext, IAppDbContext
             e.HasKey(x => x.ApiKlicID);
             e.Property(x => x.Name).HasMaxLength(100).IsRequired();
             e.Property(x => x.KeyHash).HasMaxLength(64).IsRequired();
+            if (isSqlite)
+            {
+                e.Property(x => x.KeyHash).UseCollation("NOCASE");
+                e.HasIndex(x => x.KeyHash).IsUnique();
+            }
         });
 
         mb.Entity<ImportZaznam>(e =>
@@ -234,6 +295,12 @@ public class AppDbContext : DbContext, IAppDbContext
             e.Property(x => x.Payload).IsRequired();
             e.Property(x => x.PrijatoDatumCas).HasColumnType("DATETIME2(0)");
             e.Property(x => x.ZpracovanoDatumCas).HasColumnType("DATETIME2(0)");
+            if (isSqlite)
+            {
+                e.Property(x => x.CourseId).UseCollation("NOCASE");
+                e.HasOne<ImportDavka>().WithMany().HasForeignKey(x => x.ImportDavkaID)
+                    .OnDelete(DeleteBehavior.Restrict);
+            }
             e.HasIndex(x => new { x.Stav, x.PrijatoDatumCas });
             e.HasIndex(x => new { x.RodneCislo, x.CourseId });
         });

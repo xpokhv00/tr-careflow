@@ -1,0 +1,13 @@
+.uzivatele-page {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: 16px;
+  background: var(--sapBackgroundColor);
+  color: var(--sapTextColor);
+}
+
+.uzivatele-page,
+.uzivatele-page [data-component-name="AnalyticalTableVerticalScrollbar"] {
+  scrollbar-width: none;
+}

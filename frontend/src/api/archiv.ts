@@ -11,6 +11,7 @@ export interface ArchivKurzDto {
   urychlovacID?: number
   naplanovano: boolean
   overeno: boolean
+  pocetFrakci?: number
   note?: string
 }
 

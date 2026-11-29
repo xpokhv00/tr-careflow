@@ -65,14 +65,14 @@ public class UpdateSerieHandler : IRequestHandler<UpdateSerieCommand, SerieDetai
             serie.ZakresleniDatum = cmd.ZakresleniDatum;
         }
 
-        await _db.SaveChangesAsync(ct);
-
         if (stazeniChanged && cmd.StazeniUzivatelId.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("stazeni", serie.SerieID, serie.Pacient.RodneCislo, serie.Name, cmd.StazeniUzivatelId.Value, "", "Fyzik", cmd.StazenoDatumCas ?? DateTime.UtcNow), ct);
+            _notifications.Stage(serie, new WorkflowStepAssignedEvent("stazeni", serie.SerieID, serie.Pacient.RodneCislo, serie.Name, cmd.StazeniUzivatelId.Value, "", "Fyzik", cmd.StazenoDatumCas ?? DateTime.UtcNow));
         if (lekarChanged && cmd.KonturaceUzivatelId.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("konturace", serie.SerieID, serie.Pacient.RodneCislo, serie.Name, cmd.KonturaceUzivatelId.Value, "", "Lekar", cmd.KonturaceDatumCas ?? DateTime.UtcNow), ct);
+            _notifications.Stage(serie, new WorkflowStepAssignedEvent("konturace", serie.SerieID, serie.Pacient.RodneCislo, serie.Name, cmd.KonturaceUzivatelId.Value, "", "Lekar", cmd.KonturaceDatumCas ?? DateTime.UtcNow));
         if (planovaniChanged && cmd.PlanovaniUzivatelId.HasValue)
-            await _notifications.EnqueueAsync(new WorkflowStepAssignedEvent("planovani", serie.SerieID, serie.Pacient.RodneCislo, serie.Name, cmd.PlanovaniUzivatelId.Value, "", "Fyzik", cmd.PlanovaniDatumCas ?? DateTime.UtcNow), ct);
+            _notifications.Stage(serie, new WorkflowStepAssignedEvent("planovani", serie.SerieID, serie.Pacient.RodneCislo, serie.Name, cmd.PlanovaniUzivatelId.Value, "", "Fyzik", cmd.PlanovaniDatumCas ?? DateTime.UtcNow));
+
+        await _db.SaveChangesAsync(ct);
 
         var updated = await _db.Serie
             .Include(s => s.Pacient)

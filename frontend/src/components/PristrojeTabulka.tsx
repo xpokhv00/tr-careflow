@@ -1,4 +1,12 @@
+import { Button, ObjectStatus, Tag } from '@ui5/webcomponents-react'
 import type { PristrojVytizeniDto } from '../api/pristroje'
+
+const th: React.CSSProperties = {
+  textAlign: 'left', padding: '6px 8px', fontSize: 12, fontWeight: 600,
+  color: 'var(--sapContent_LabelColor)', borderBottom: '1px solid var(--sapList_BorderColor)', whiteSpace: 'nowrap'
+}
+const td: React.CSSProperties = { padding: '8px', borderBottom: '1px solid var(--sapList_BorderColor)', verticalAlign: 'middle' }
+
 
 const DNY = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so']
 const den = (iso: string) => {
@@ -48,3 +56,81 @@ export function DenniGraf({ p, pocetFrakci, scale }: { p: PristrojVytizeniDto; p
     </div>
   )
 }
+
+interface Props {
+  pristroje: PristrojVytizeniDto[]
+  pocetFrakci: number
+  /** When set, suitable machines get a "Použít" button. */
+  onPick?: (urychlovacId: number) => void
+  vybranyId?: number
+}
+
+export default function PristrojeTabulka({ pristroje, pocetFrakci, onPick, vybranyId }: Props) {
+  return (
+    <div style={{ overflowX: 'auto' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <thead>
+          <tr>
+            <th style={th}>Přístroj</th>
+            <th style={th}>Vhodnost</th>
+            <th style={th}>Nejbližší začátek</th>
+            <th style={th} title="Nejmenší počet volných míst v některém dni kurzu">Volná místa (min.)</th>
+            <th style={th} title="Nejvíc pacientů za den v historii">Kapacita</th>
+            <th style={th}>Ø pacientů/den</th>
+            <th style={th}>Po dnech (orámováno = kurz)</th>
+            {onPick && <th style={th}></th>}
+          </tr>
+        </thead>
+        <tbody>
+          {pristroje.map(p => (
+            <tr key={p.machineId} style={{
+              opacity: p.vhodny ? 1 : 0.5,
+              background: p.doporuceno ? 'var(--sapSuccessBackground, #f1fdf6)' : undefined
+            }}>
+              <td style={td}>
+                <div style={{ fontWeight: 700 }}>{p.nazev}</div>
+                {p.doporuceno && <Tag colorScheme="8" hideStateIcon>⭐ Doporučeno</Tag>}
+              </td>
+              <td style={{ ...td, maxWidth: 260 }}>
+                <ObjectStatus state={p.doporuceno ? 'Positive' : p.vhodny ? 'None' : 'Negative'} showDefaultIcon={!p.vhodny || p.doporuceno}>
+                  {p.vhodny ? 'Vhodný' : 'Nevhodný'}
+                </ObjectStatus>
+                <div style={{ fontSize: 12, color: 'var(--sapContent_LabelColor)' }}>{p.duvod}</div>
+              </td>
+              <td style={{ ...td, whiteSpace: 'nowrap' }}>
+                {!p.vhodny ? '–' : p.nejblizsiStart ? (
+                  <>
+                    <div style={{ fontSize: 16, fontWeight: 700 }}>{den(p.nejblizsiStart)}</div>
+                    {p.cekaniPracDni === 0
+                      ? <ObjectStatus state="Positive">hned</ObjectStatus>
+                      : <ObjectStatus state={(p.cekaniPracDni ?? 0) > 5 ? 'Negative' : 'Critical'}>čekání {p.cekaniPracDni} prac. dní</ObjectStatus>}
+                  </>
+                ) : <ObjectStatus state="Negative">není volno</ObjectStatus>}
+              </td>
+              <td style={td}>{p.volnaMistaMin ?? '–'}</td>
+              <td style={td}>{p.kapacita ?? '–'}</td>
+              <td style={td}>{p.historickyPrumer ?? '–'}</td>
+              <td style={td}><DenniGraf p={p} pocetFrakci={pocetFrakci} /></td>
+              {onPick && (
+                <td style={td}>
+                  {p.urychlovacID !== undefined && p.vhodny && (
+                    <Button design={p.doporuceno ? 'Emphasized' : 'Default'} disabled={vybranyId === p.urychlovacID}
+                      onClick={() => onPick(p.urychlovacID!)}>
+                      {vybranyId === p.urychlovacID ? 'Vybráno' : 'Použít'}
+                    </Button>
+                  )}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div style={{ fontSize: 11, color: 'var(--sapContent_LabelColor)', marginTop: 6 }}>
+        Sloupečky po pracovních dnech: tmavá část = již rezervováno v ARIA (pacienti v léčbě), světlá = očekávaný zbytek
+        (obvyklý denní průměr — noví pacienti se teprve plánují), červeně = přístroj je plný. Orámované dny = kurz při
+        nejbližším možném začátku.
+      </div>
+    </div>
+  )
+}
+

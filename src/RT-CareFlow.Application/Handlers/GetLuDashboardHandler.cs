@@ -11,7 +11,6 @@ namespace RT_CareFlow.Application.Handlers;
 public sealed class GetLuDashboardHandler(IAppDbContext db) : IRequestHandler<GetLuDashboardQuery, LuDashboardDto>
 {
     private static readonly TimeZoneInfo Prague = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
-    private static readonly string[] DefaultMachines = ["LU1", "LU2", "LU3", "LU4", "LU5"];
 
     public async Task<LuDashboardDto> Handle(GetLuDashboardQuery request, CancellationToken cancellationToken)
     {
@@ -47,7 +46,7 @@ public sealed class GetLuDashboardHandler(IAppDbContext db) : IRequestHandler<Ge
                 .Select(row => (Date: day.Key, Row: row)))
             .ToLookup(item => (item.Date, item.Row.MachineName!.ToUpperInvariant()), item => item.Row);
 
-        var machineNames = DefaultMachines.Concat(byDate.SelectMany(day => day)
+        var machineNames = LuActivityCatalog.DefaultMachineNames.Concat(byDate.SelectMany(day => day)
             .Select(row => row.MachineName!)
             .OrderBy(name => name, StringComparer.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase);

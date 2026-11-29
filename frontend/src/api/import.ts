@@ -23,6 +23,9 @@ export interface ImportZaznamDto {
   serieID?: number
   pacientExistuje: boolean
   serieExistuje: boolean
+  kurzExistuje: boolean
+  /** Serie the course belongs to ("C2.1" → "C2"). */
+  serie: string
 }
 
 export interface ImportDavkaDto {

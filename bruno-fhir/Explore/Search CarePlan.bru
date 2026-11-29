@@ -1,0 +1,32 @@
+meta {
+  name: Search CarePlan
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/CarePlan?_tag={{datasetSystem}}|{{dataset}}&_count=10
+  body: none
+  auth: inherit
+}
+
+params:query {
+  _tag: {{datasetSystem}}|{{dataset}}
+  _count: 10
+}
+
+tests {
+  test("Search returns a Bundle scoped to the selected dataset", function () {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.resourceType).to.equal("Bundle");
+    expect(body.type).to.equal("searchset");
+    for (const {resource} of body.entry || []) {
+      expect(resource.resourceType).to.equal("CarePlan");
+      expect(resource.meta.tag).to.deep.include({
+        system: bru.getEnvVar("datasetSystem"),
+        code: bru.getEnvVar("dataset")
+      });
+    }
+  });
+}

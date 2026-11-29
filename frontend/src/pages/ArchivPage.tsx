@@ -61,6 +61,7 @@ const sloupce: ComponentProps<typeof AnalyticalTable>['columns'] = [
   { Header: 'Technologie', id: 'technologie', minWidth: 100, accessor: ({ kurz }) => kurz?.urychlovac },
   { Header: 'Technika', id: 'technika', minWidth: 100, accessor: ({ kurz }) => kurz?.technika },
   { Header: 'Lokalita', id: 'lokalita', minWidth: 120, accessor: ({ kurz }) => kurz?.lokalita },
+  { Header: 'Frakce', id: 'frakce', width: 70, accessor: ({ kurz }) => kurz?.pocetFrakci },
   { Header: 'Zahájení', id: 'zahajeni', width: 100, accessor: ({ serie }) => serie.zahajeniDatum,
     Cell: ({ value }) => datum(value), sortType: datumSort },
   { Header: 'Naplánováno', id: 'naplanovano', width: 105, accessor: ({ kurz }) => ano(kurz?.naplanovano) },

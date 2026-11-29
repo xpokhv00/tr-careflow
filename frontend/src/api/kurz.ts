@@ -11,6 +11,7 @@ export interface CreateKurzRequest {
   naplanovano: boolean
   overeno: boolean
   note?: string | null
+  pocetFrakci?: number | null
 }
 
 export interface UpdateKurzRequest {
@@ -22,6 +23,7 @@ export interface UpdateKurzRequest {
   naplanovano: boolean
   overeno: boolean
   note?: string | null
+  pocetFrakci?: number | null
 }
 
 export function useKurzList(serieId: number, archived = false) {

@@ -309,7 +309,6 @@ BEGIN
 END
 GO
 
-GO
 IF OBJECT_ID(N'dbo.PatientEditLease', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.PatientEditLease (
@@ -330,11 +329,21 @@ IF COL_LENGTH(N'dbo.Serie', N'ZahajeniUzivatelID') IS NULL
 
 IF COL_LENGTH(N'dbo.Serie', N'ZahajeniDatumCas') IS NULL
     ALTER TABLE dbo.Serie ADD ZahajeniDatumCas DATETIME2 NULL;
+GO
 
 -- Prescribed number of fractions (treatment days) of a course; NULL = not decided yet.
 IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Kurz') AND name = 'PocetFrakci')
 BEGIN
     ALTER TABLE dbo.Kurz ADD PocetFrakci INT NULL
         CONSTRAINT CK_Kurz_PocetFrakci CHECK (PocetFrakci BETWEEN 1 AND 60);
+END
+GO
+
+-- Allow the Admin role (user administration). Re-creates the role check only when it does not know Admin yet.
+IF EXISTS (SELECT 1 FROM sys.check_constraints
+           WHERE name = 'CK_Uzivatel_Role' AND parent_object_id = OBJECT_ID('dbo.Uzivatel') AND definition NOT LIKE '%Admin%')
+BEGIN
+    ALTER TABLE dbo.Uzivatel DROP CONSTRAINT CK_Uzivatel_Role;
+    ALTER TABLE dbo.Uzivatel ADD CONSTRAINT CK_Uzivatel_Role CHECK (Role IN ('Lekar', 'Fyzik', 'Admin'));
 END
 GO

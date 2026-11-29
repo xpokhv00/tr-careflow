@@ -1,0 +1,1226 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "RT-CareFlow clinical FHIR API",
+    "version": "1.0.0",
+    "description": "Integration subset of the local IRIS for Health FHIR R4 (4.0.1) repository. Schemas describe the envelope and fields used by RT-CareFlow. Use the capability statement and the HL7 resource definitions for the full FHIR contract."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:52773/fhir/r4",
+      "description": "Local IRIS FHIR R4"
+    }
+  ],
+  "externalDocs": {
+    "description": "HL7 FHIR R4 HTTP API",
+    "url": "https://hl7.org/fhir/R4/http.html"
+  },
+  "security": [
+    {
+      "localBasic": []
+    }
+  ],
+  "paths": {
+    "/metadata": {
+      "get": {
+        "operationId": "readFhirCapabilities",
+        "tags": [
+          "Repository"
+        ],
+        "summary": "Read the FHIR capability statement",
+        "responses": {
+          "200": {
+            "description": "Repository capabilities",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/": {
+      "post": {
+        "operationId": "submitFhirTransaction",
+        "tags": [
+          "Repository"
+        ],
+        "summary": "Commit a FHIR transaction",
+        "description": "Send a transaction Bundle. Use relative resource URLs and entry.request.ifMatch when replacing an existing version.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/fhir+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Transaction"
+              },
+              "example": {
+                "resourceType": "Bundle",
+                "type": "transaction",
+                "entry": [
+                  {
+                    "resource": {
+                      "resourceType": "Patient",
+                      "id": "rtcf-demo-patient-1",
+                      "meta": {
+                        "tag": [
+                          {
+                            "system": "urn:rt-careflow:dataset",
+                            "code": "rtcf-demo"
+                          }
+                        ]
+                      },
+                      "identifier": [
+                        {
+                          "system": "urn:rt-careflow:record-id",
+                          "value": "rtcf-demo:patient:1"
+                        },
+                        {
+                          "system": "urn:rt-careflow:rodne-cislo",
+                          "value": "9001010001"
+                        }
+                      ],
+                      "name": [
+                        {
+                          "use": "official",
+                          "family": "Demo",
+                          "given": [
+                            "Synthetic"
+                          ]
+                        }
+                      ]
+                    },
+                    "request": {
+                      "method": "PUT",
+                      "url": "Patient/rtcf-demo-patient-1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transaction-response Bundle with each entry outcome",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bundle"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/VersionConflict"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/Patient": {
+      "get": {
+        "operationId": "searchPatient",
+        "tags": [
+          "Patient"
+        ],
+        "summary": "Search Patient resources",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DatasetTag"
+          },
+          {
+            "$ref": "#/components/parameters/Count"
+          },
+          {
+            "$ref": "#/components/parameters/Summary"
+          },
+          {
+            "$ref": "#/components/parameters/Identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search result Bundle",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bundle"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The search exceeded the local match limit. Narrow the query or request a count.",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/Patient/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ResourceId"
+        }
+      ],
+      "get": {
+        "operationId": "readPatient",
+        "tags": [
+          "Patient"
+        ],
+        "summary": "Read a Patient",
+        "responses": {
+          "200": {
+            "description": "Current resource",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/FhirError"
+          },
+          "410": {
+            "$ref": "#/components/responses/FhirError"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putPatient",
+        "tags": [
+          "Patient"
+        ],
+        "summary": "Write a Patient resource",
+        "description": "Send the complete intended resource with the same logical ID as the path. Use If-Match for edits. Preserve the dataset tag and app identifiers and references.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/fhir+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Patient"
+              },
+              "example": {
+                "resourceType": "Patient",
+                "id": "rtcf-demo-patient-1",
+                "meta": {
+                  "tag": [
+                    {
+                      "system": "urn:rt-careflow:dataset",
+                      "code": "rtcf-demo"
+                    }
+                  ]
+                },
+                "identifier": [
+                  {
+                    "system": "urn:rt-careflow:record-id",
+                    "value": "rtcf-demo:patient:1"
+                  },
+                  {
+                    "system": "urn:rt-careflow:rodne-cislo",
+                    "value": "9001010001"
+                  }
+                ],
+                "name": [
+                  {
+                    "use": "official",
+                    "family": "Demo",
+                    "given": [
+                      "Synthetic"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resource updated",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Resource created",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/VersionConflict"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDisposablePatient",
+        "tags": [
+          "Patient"
+        ],
+        "summary": "Delete a disposable patient used for testing",
+        "description": "Use this workflow for a synthetic test patient with no dependent records.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Patient deleted"
+          },
+          "412": {
+            "$ref": "#/components/responses/VersionConflict"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/CarePlan": {
+      "get": {
+        "operationId": "searchCarePlan",
+        "tags": [
+          "CarePlan"
+        ],
+        "summary": "Search CarePlan resources",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DatasetTag"
+          },
+          {
+            "$ref": "#/components/parameters/Count"
+          },
+          {
+            "$ref": "#/components/parameters/Summary"
+          },
+          {
+            "$ref": "#/components/parameters/PatientReference"
+          },
+          {
+            "$ref": "#/components/parameters/Identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search result Bundle",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bundle"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The search exceeded the local match limit. Narrow the query or request a count.",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/CarePlan/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ResourceId"
+        }
+      ],
+      "get": {
+        "operationId": "readCarePlan",
+        "tags": [
+          "CarePlan"
+        ],
+        "summary": "Read a CarePlan",
+        "responses": {
+          "200": {
+            "description": "Current resource",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlan"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/FhirError"
+          },
+          "410": {
+            "$ref": "#/components/responses/FhirError"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putCarePlan",
+        "tags": [
+          "CarePlan"
+        ],
+        "summary": "Write a CarePlan resource",
+        "description": "Send the complete intended resource with the same logical ID as the path. Use If-Match for edits. Preserve the dataset tag and app identifiers and references.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/fhir+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarePlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resource updated",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlan"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Resource created",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarePlan"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/VersionConflict"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/ServiceRequest": {
+      "get": {
+        "operationId": "searchServiceRequest",
+        "tags": [
+          "ServiceRequest"
+        ],
+        "summary": "Search ServiceRequest resources",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DatasetTag"
+          },
+          {
+            "$ref": "#/components/parameters/Count"
+          },
+          {
+            "$ref": "#/components/parameters/Summary"
+          },
+          {
+            "$ref": "#/components/parameters/PatientReference"
+          },
+          {
+            "$ref": "#/components/parameters/SeriesReference"
+          },
+          {
+            "$ref": "#/components/parameters/Identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search result Bundle",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bundle"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The search exceeded the local match limit. Narrow the query or request a count.",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/ServiceRequest/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ResourceId"
+        }
+      ],
+      "get": {
+        "operationId": "readServiceRequest",
+        "tags": [
+          "ServiceRequest"
+        ],
+        "summary": "Read a ServiceRequest",
+        "responses": {
+          "200": {
+            "description": "Current resource",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequest"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/FhirError"
+          },
+          "410": {
+            "$ref": "#/components/responses/FhirError"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putServiceRequest",
+        "tags": [
+          "ServiceRequest"
+        ],
+        "summary": "Write a ServiceRequest resource",
+        "description": "Send the complete intended resource with the same logical ID as the path. Use If-Match for edits. Preserve the dataset tag and app identifiers and references.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/fhir+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resource updated",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequest"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Resource created",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceRequest"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/VersionConflict"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/Appointment": {
+      "get": {
+        "operationId": "searchAppointment",
+        "tags": [
+          "Appointment"
+        ],
+        "summary": "Search Appointment resources",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DatasetTag"
+          },
+          {
+            "$ref": "#/components/parameters/Count"
+          },
+          {
+            "$ref": "#/components/parameters/Summary"
+          },
+          {
+            "$ref": "#/components/parameters/PatientReference"
+          },
+          {
+            "$ref": "#/components/parameters/Identifier"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search result Bundle",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bundle"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The search exceeded the local match limit. Narrow the query or request a count.",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationOutcome"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    },
+    "/Appointment/{id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ResourceId"
+        }
+      ],
+      "get": {
+        "operationId": "readAppointment",
+        "tags": [
+          "Appointment"
+        ],
+        "summary": "Read a Appointment",
+        "responses": {
+          "200": {
+            "description": "Current resource",
+            "content": {
+              "application/fhir+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Appointment"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/FhirError"
+          },
+          "410": {
+            "$ref": "#/components/responses/FhirError"
+          },
+          "default": {
+            "$ref": "#/components/responses/FhirError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "localBasic": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Use the credentials configured for the local IRIS instance."
+      }
+    },
+    "parameters": {
+      "ResourceId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "FHIR logical ID. App-managed records use the dataset and resource type in the ID.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9.\\-]{1,64}$"
+        }
+      },
+      "DatasetTag": {
+        "name": "_tag",
+        "in": "query",
+        "description": "Scope the search to resources carrying the dataset tag.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "urn:rt-careflow:dataset|rtcareflow-local"
+      },
+      "Count": {
+        "name": "_count",
+        "in": "query",
+        "description": "Page size. Follow the next Bundle link. The local repository can reject searches with more than 1,000 matches.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "example": 10
+      },
+      "Summary": {
+        "name": "_summary",
+        "in": "query",
+        "description": "Use count to return the total without the matching resources.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "count"
+          ]
+        },
+        "example": "count"
+      },
+      "Identifier": {
+        "name": "identifier",
+        "in": "query",
+        "description": "FHIR token in system|value form.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "PatientReference": {
+        "name": "patient",
+        "in": "query",
+        "description": "Reference to the patient, in Patient/{id} form.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SeriesReference": {
+        "name": "based-on",
+        "in": "query",
+        "description": "Reference to the linked series, in CarePlan/{id} form.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "description": "Supply the weak ETag from the current resource for a versioned change. Use a fresh unused ID when creating a disposable record.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "W/\"3\""
+      }
+    },
+    "headers": {
+      "ETag": {
+        "description": "Weak ETag for the current version of the resource, when returned by IRIS.",
+        "schema": {
+          "type": "string"
+        },
+        "example": "W/\"3\""
+      }
+    },
+    "responses": {
+      "FhirError": {
+        "description": "FHIR request failed. FHIR errors can include an OperationOutcome.",
+        "content": {
+          "application/fhir+json": {
+            "schema": {
+              "$ref": "#/components/schemas/OperationOutcome"
+            }
+          }
+        }
+      },
+      "VersionConflict": {
+        "description": "The supplied version does not match the current resource.",
+        "content": {
+          "application/fhir+json": {
+            "schema": {
+              "$ref": "#/components/schemas/OperationOutcome"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Resource": {
+        "type": "object",
+        "required": [
+          "resourceType"
+        ],
+        "properties": {
+          "resourceType": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "versionId": {
+                "type": "string"
+              },
+              "lastUpdated": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "tag": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "code": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "identifier": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "system": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "extension": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "url"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Bundle": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Resource"
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "Bundle"
+                ]
+              },
+              "type": {
+                "type": "string"
+              },
+              "total": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "link": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "relation": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              },
+              "entry": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "resource": {
+                      "$ref": "#/components/schemas/Resource"
+                    },
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string"
+                        },
+                        "etag": {
+                          "type": "string"
+                        },
+                        "location": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Transaction": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Resource"
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "entry"
+            ],
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "Bundle"
+                ]
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "transaction"
+                ]
+              },
+              "entry": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "request"
+                  ],
+                  "properties": {
+                    "resource": {
+                      "$ref": "#/components/schemas/Resource"
+                    },
+                    "request": {
+                      "type": "object",
+                      "required": [
+                        "method",
+                        "url"
+                      ],
+                      "properties": {
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "POST",
+                            "PUT",
+                            "DELETE"
+                          ]
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "ifMatch": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CapabilityStatement": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Resource"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "CapabilityStatement"
+                ]
+              },
+              "fhirVersion": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "OperationOutcome": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Resource"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "OperationOutcome"
+                ]
+              },
+              "issue": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "severity": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "diagnostics": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Patient": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Resource"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "Patient"
+                ]
+              },
+              "name": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "family": {
+                      "type": "string"
+                    },
+                    "given": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CarePlan": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Resource"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "CarePlan"
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "intent": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "ServiceRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Resource"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "ServiceRequest"
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "intent": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "object",
+                "properties": {
+                  "reference": {
+                    "type": "string"
+                  }
+                }
+              },
+              "basedOn": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "reference": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Appointment": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Resource"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "resourceType": {
+                "type": "string",
+                "enum": [
+                  "Appointment"
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

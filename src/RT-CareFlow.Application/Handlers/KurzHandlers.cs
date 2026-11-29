@@ -49,7 +49,8 @@ public class CreateKurzHandler : IRequestHandler<CreateKurzCommand, KurzDto>
         {
             SerieID = cmd.SerieId, Name = cmd.Name,
             LokalitaID = cmd.LokalitaId, TechnikaID = cmd.TechnikaId, UrychlovacID = cmd.UrychlovacId,
-            Naplanovano = cmd.Naplanovano, Overeno = cmd.Overeno, Note = cmd.Note
+            Naplanovano = cmd.Naplanovano, Overeno = cmd.Overeno, Note = cmd.Note,
+            PocetFrakci = cmd.PocetFrakci
         };
         _db.Kurzy.Add(k);
         await _db.SaveChangesAsync(ct);
@@ -71,7 +72,7 @@ public class UpdateKurzHandler : IRequestHandler<UpdateKurzCommand, KurzDto>
             ?? throw new KeyNotFoundException($"Kurz {cmd.KurzId} not found");
         k.Name = cmd.Name; k.LokalitaID = cmd.LokalitaId; k.TechnikaID = cmd.TechnikaId;
         k.UrychlovacID = cmd.UrychlovacId; k.Naplanovano = cmd.Naplanovano;
-        k.Overeno = cmd.Overeno; k.Note = cmd.Note;
+        k.Overeno = cmd.Overeno; k.Note = cmd.Note; k.PocetFrakci = cmd.PocetFrakci;
         await _db.SaveChangesAsync(ct);
         var loaded = await _db.Kurzy
             .Include(x => x.Lokalita).Include(x => x.Technika).Include(x => x.Urychlovac)

@@ -10,6 +10,7 @@ import StatisticsPage from './pages/StatisticsPage'
 import LuDashboardPage from './pages/LuDashboardPage'
 import CodebooksPage from './pages/CodebooksPage'
 import ImportPage from './pages/ImportPage'
+import UzivatelePage from './pages/UzivatelePage'
 import ArchivPage from './pages/ArchivPage'
 import LoginPage from './pages/LoginPage'
 import api from './api/client'
@@ -55,9 +56,10 @@ function AppShell() {
     { text: 'Dashboard', href: '/provoz-lu' },
     { text: 'Číselníky', href: '/ciselniky' },
     { text: 'Import', href: '/import' },
+    ...(user?.role === 'Admin' ? [{ text: 'Uživatelé', href: '/uzivatele' }] : []),
   ]
 
-  const ROLE: Record<string, string> = { Lekar: 'lékař', Fyzik: 'fyzik' }
+  const ROLE: Record<string, string> = { Lekar: 'lékař', Fyzik: 'fyzik', Admin: 'administrátor' }
 
   return (
     <div className="app-shell">
@@ -120,6 +122,7 @@ function AppShell() {
             <Route path="/ciselniky" element={<RequireAuth><CodebooksPage /></RequireAuth>} />
             <Route path="/import" element={<RequireAuth><ImportPage /></RequireAuth>} />
             <Route path="/archiv" element={<RequireAuth><ArchivPage /></RequireAuth>} />
+            <Route path="/uzivatele" element={<RequireAuth>{user?.role === 'Admin' ? <UzivatelePage /> : <Navigate to="/serie" replace />}</RequireAuth>} />
           </Routes>
         </div>
       </div>
