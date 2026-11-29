@@ -1,18 +1,26 @@
 # Migration Tools
 
-## AccessMigration — Access → FHIR
+## AccessMigration — Access → MSSQL / FHIR
 
 Reads a legacy `.accdb` database (the original Access-based radiotherapy planning app),
-transforms the data to domain entities, and writes them directly to InterSystems IRIS FHIR R4.
-A SQLite read-projection is populated in the same run so the main app is immediately usable
-without a separate sync step.
+transforms the data to domain entities, and writes them to the target database.
+
+Two write modes are supported — set at least one with `--apply`:
+
+| Mode | What to set | FHIR/IRIS required? |
+|------|-------------|---------------------|
+| **MSSQL** (recommended) | `ConnectionStrings__DefaultConnection` | No |
+| **SQLite + FHIR** (legacy) | `ConnectionStrings__Sqlite` | Yes |
+
+Both variables can be set together to populate both targets in the same run.
 
 ### Prerequisites
 
 1. **Windows only.** The tool uses `System.Data.OleDb` which requires the Windows ACE driver.
 2. **Microsoft Access Database Engine 2016 Redistributable (64-bit)** must be installed.
    Download: <https://www.microsoft.com/en-us/download/details.aspx?id=54920>
-3. **IRIS FHIR R4** instance must be reachable (local dev container works out of the box).
+3. **MSSQL mode:** SQL Server must be reachable (the main app's container is sufficient).
+4. **SQLite+FHIR mode:** IRIS FHIR R4 instance must also be reachable.
 
 ---
 
@@ -21,11 +29,12 @@ without a separate sync step.
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `RTCAREFLOW_ACCESS_SOURCE` | **Yes** | — | Absolute path to the `.accdb` file |
-| `ConnectionStrings__Sqlite` | For `--apply` only | — | SQLite connection string, e.g. `Data Source=C:\path\to\rt-careflow.db` |
-| `Fhir__BaseUrl` | No | `http://127.0.0.1:52773/fhir/r4` | IRIS FHIR R4 base URL |
-| `Fhir__Dataset` | No | `rtcareflow-local` | Dataset tag written to every resource |
-| `Fhir__Username` | No | `SuperUser` | IRIS basic-auth username |
-| `Fhir__Password` | No | `SYS` | IRIS basic-auth password |
+| `ConnectionStrings__DefaultConnection` | For MSSQL mode | — | SQL Server connection string (same format as `appsettings.Development.json`) |
+| `ConnectionStrings__Sqlite` | For SQLite+FHIR mode | — | SQLite connection string, e.g. `Data Source=C:\path\to\rt-careflow.db` |
+| `Fhir__BaseUrl` | No | `http://127.0.0.1:52773/fhir/r4` | IRIS FHIR R4 base URL *(SQLite mode only)* |
+| `Fhir__Dataset` | No | `rtcareflow-local` | Dataset tag written to every resource *(SQLite mode only)* |
+| `Fhir__Username` | No | `SuperUser` | IRIS basic-auth username *(SQLite mode only)* |
+| `Fhir__Password` | No | `SYS` | IRIS basic-auth password *(SQLite mode only)* |
 
 ---
 
@@ -41,10 +50,31 @@ set RTCAREFLOW_ACCESS_SOURCE=C:\path\to\Plánování radioterapie hackathon.accd
 dotnet run
 ```
 
-Prints source counts and reports how many FHIR resources are missing vs already present.
-Nothing is written to FHIR or SQLite.
+Prints source counts. In SQLite+FHIR mode it also reports how many FHIR resources are
+missing vs already present. Nothing is written.
 
-#### Apply (write to FHIR + SQLite)
+#### Apply — MSSQL mode (recommended)
+
+Writes all data directly to the SQL Server database. No FHIR/IRIS container needed.
+
+```bat
+set RTCAREFLOW_ACCESS_SOURCE=C:\path\to\Plánování radioterapie hackathon.accdb
+set ConnectionStrings__DefaultConnection=Server=127.0.0.1,1433;Database=RTCareFlow;User Id=sa;Password=RTCareFlow_Pass1!;TrustServerCertificate=True;
+
+dotnet run -- --apply
+```
+
+What happens on `--apply` (MSSQL mode):
+
+1. All Access tables are read via OleDb.
+2. The MSSQL database schema is created if it doesn't exist yet (`EnsureCreated`).
+3. Codebook rows (`Uzivatel`, `Lokalita`, `Technika`, `Urychlovac`) are written first.
+4. `Pacient` rows are written next.
+5. `Serie` rows (FK → `Pacient`, `Uzivatel`) are written.
+6. `Kurz` rows (FK → `Serie`, codebooks) are written last.
+7. All writes are idempotent — rows that already exist in MSSQL are skipped.
+
+#### Apply — SQLite + FHIR mode (legacy)
 
 ```bat
 set RTCAREFLOW_ACCESS_SOURCE=C:\path\to\Plánování radioterapie hackathon.accdb
@@ -53,7 +83,7 @@ set ConnectionStrings__Sqlite=Data Source=C:\path\to\rt-careflow.db
 dotnet run -- --apply
 ```
 
-What happens on `--apply`:
+What happens on `--apply` (SQLite+FHIR mode):
 
 1. All Access tables are read via OleDb.
 2. Codebook rows (`Uzivatel`, `Lokalita`, `Technika`, `Urychlovac`) are written directly to SQLite.

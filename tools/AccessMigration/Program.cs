@@ -1,10 +1,13 @@
 // AccessMigration — reads from a .accdb file, pushes to IRIS FHIR, populates SQLite.
 //
+// Apply target env (set at least one with --apply):
+//   ConnectionStrings__DefaultConnection  MSSQL connection string (direct write, no FHIR needed)
+//   ConnectionStrings__Sqlite             path for the target SQLite file (SQLite+FHIR mode)
+//
 // Required env:
 //   RTCAREFLOW_ACCESS_SOURCE   path to the .accdb file
-//   ConnectionStrings__Sqlite  path for the target SQLite file  (--apply only)
 //
-// Optional env (FHIR defaults match the local dev IRIS container):
+// Optional env (FHIR defaults match the local dev IRIS container; only used in SQLite mode):
 //   Fhir__BaseUrl    http://127.0.0.1:52773/fhir/r4
 //   Fhir__Dataset    rtcareflow-local
 //   Fhir__Username   SuperUser
@@ -12,7 +15,7 @@
 //
 // Usage:
 //   AccessMigration           # preview — print counts, write nothing
-//   AccessMigration --apply   # write to FHIR and SQLite
+//   AccessMigration --apply   # write to MSSQL and/or SQLite+FHIR
 //
 // Prerequisite: Microsoft Access Database Engine 2016 Redistributable (64-bit)
 //   https://www.microsoft.com/en-us/download/details.aspx?id=54920
@@ -74,21 +77,68 @@ try
         $" {kurzy.Count} kurzy");
 
     // ── Encode FHIR resources ────────────────────────────────────────────────
-    var parentBySeries = serie.ToDictionary(s => s.SerieID, s => s.PacientID);
-    var fhirResources = pacienti.Cast<object>().Concat(serie).Concat(kurzy)
-        .Select(entity => new FhirChange("PUT", codec.Endpoint(entity), codec.Encode(entity,
-            entity is Kurz course ? parentBySeries[course.SerieID] : null))).ToArray();
-    var existing = await ReadDataset(fhir, codec);
-    var pending   = fhirResources.Where(r => !existing.ContainsKey(r.Endpoint)).ToArray();
-    var conflicts = fhirResources.Count(r => existing.TryGetValue(r.Endpoint, out var res)
-        && !FhirClient.HasSameContent(res, r.Resource!));
-    Console.WriteLine($"FHIR dataset {codec.Dataset}: {fhirResources.Length} source resources," +
-        $" {pending.Length} missing, {conflicts} existing differences.");
+    var mssqlConnStr = Setting("ConnectionStrings__DefaultConnection", null);
+    FhirChange[] pending = [];
+    if (string.IsNullOrEmpty(mssqlConnStr))
+    {
+        var parentBySeries = serie.ToDictionary(s => s.SerieID, s => s.PacientID);
+        var fhirResources = pacienti.Cast<object>().Concat(serie).Concat(kurzy)
+            .Select(entity => new FhirChange("PUT", codec.Endpoint(entity), codec.Encode(entity,
+                entity is Kurz course ? parentBySeries[course.SerieID] : null))).ToArray();
+        var existing = await ReadDataset(fhir, codec);
+        pending = fhirResources.Where(r => !existing.ContainsKey(r.Endpoint)).ToArray();
+        var conflicts = fhirResources.Count(r => existing.TryGetValue(r.Endpoint, out var res)
+            && !FhirClient.HasSameContent(res, r.Resource!));
+        Console.WriteLine($"FHIR dataset {codec.Dataset}: {fhirResources.Length} source resources," +
+            $" {pending.Length} missing, {conflicts} existing differences.");
+    }
     if (!apply)
         return 0;
 
+    // ── Write to MSSQL ───────────────────────────────────────────────────────────
+    var sqlitePath = Setting("ConnectionStrings__Sqlite", null);
+    if (string.IsNullOrEmpty(mssqlConnStr) && string.IsNullOrEmpty(sqlitePath))
+        throw new InvalidOperationException(
+            "Set ConnectionStrings__DefaultConnection (MSSQL) or ConnectionStrings__Sqlite (SQLite+FHIR) before running with --apply.");
+    if (!string.IsNullOrEmpty(mssqlConnStr))
+    {
+        var mssqlDbOptions = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(mssqlConnStr, sql => sql.EnableRetryOnFailure(3))
+            .Options;
+        await using var mssqlDb = new AppDbContext(mssqlDbOptions, new HttpContextAccessor());
+        await mssqlDb.Database.EnsureCreatedAsync();
+        var mssqlWritten = 0;
+        foreach (var entity in uzivatele.Cast<object>()
+            .Concat(lokality).Concat(techniky).Concat(urychlovace).Concat(pacienti))
+        {
+            var entityType = entity.GetType();
+            var entityModel = mssqlDb.Model.FindEntityType(entityType)!;
+            var key = entityModel.FindPrimaryKey()!.Properties
+                .Select(p => p.GetGetter().GetClrValue(entity)).ToArray();
+            if (await mssqlDb.FindAsync(entityType, key) is null) { mssqlDb.Add(entity); mssqlWritten++; }
+        }
+        await mssqlDb.SaveChangesAsync();
+        foreach (var entity in serie)
+        {
+            if (await mssqlDb.FindAsync(typeof(Serie), entity.SerieID) is null)
+            { mssqlDb.Add(entity); mssqlWritten++; }
+        }
+        await mssqlDb.SaveChangesAsync();
+        foreach (var entity in kurzy)
+        {
+            if (await mssqlDb.FindAsync(typeof(Kurz), entity.KurzID) is null)
+            { mssqlDb.Add(entity); mssqlWritten++; }
+        }
+        await mssqlDb.SaveChangesAsync();
+        Console.WriteLine($"MSSQL: wrote {mssqlWritten} new rows.");
+    }
+    if (string.IsNullOrEmpty(sqlitePath))
+    {
+        Console.WriteLine("Done.");
+        return 0;
+    }
+
     // ── Initialise target SQLite ─────────────────────────────────────────────
-    var sqlitePath = RequiredEnvironment("ConnectionStrings__Sqlite");
     var sqliteConnStr = new SqliteConnectionStringBuilder(sqlitePath) { ForeignKeys = true }.ToString();
     var dbOptions = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(sqliteConnStr).Options;
     await using var db = new AppDbContext(dbOptions, new HttpContextAccessor());
