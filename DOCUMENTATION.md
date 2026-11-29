@@ -1058,6 +1058,127 @@ A `Serie` (treatment series) progresses through the following workflow steps:
 
 ## 9. Domain entities
 
+### Entity-relationship diagram
+
+```mermaid
+erDiagram
+    Pacient {
+        int PacientID PK
+        string RodneCislo
+        string Prijmeni
+        string Jmeno
+    }
+    Uzivatel {
+        int UzivatelID PK
+        string Prijmeni
+        string Jmeno
+        string Role
+        string Email
+        bool Aktivni
+    }
+    Serie {
+        int SerieID PK
+        int PacientID FK
+        string Nazev
+        date CtSimDatum
+        int StazeniUzivatelID FK
+        int KonturaceUzivatelID FK
+        int PlanovaniUzivatelID FK
+        int ZahajeniUzivatelID FK
+        bool Archivovano
+        bool Odstraneno
+    }
+    Kurz {
+        int KurzID PK
+        int SerieID FK
+        string Nazev
+        int LokalitaID FK
+        int TechnikaID FK
+        int UrychlovacID FK
+        int PocetFrakci
+        bool Naplanovano
+        bool Overeno
+        bool Aktivni
+    }
+    Lokalita {
+        int LokalitaID PK
+        string ExternalID
+        string Nazev
+        bool Aktivni
+    }
+    Technika {
+        int TechnikaID PK
+        string ExternalID
+        string Nazev
+        bool VyzadujeOvereni
+        bool Aktivni
+    }
+    Urychlovac {
+        int UrychlovacID PK
+        string ExternalID
+        string Nazev
+        bool Aktivni
+    }
+    LuAktivita {
+        int LuAktivitaID PK
+        datetime AppointmentDateTime
+        int DimPatientID
+        string MachineId
+        string AppointmentStatus
+        bool IsAriaFeedAppointment
+    }
+    OutboxZaznam {
+        int OutboxID PK
+        int SerieID FK
+        int UzivatelID FK
+        string Action
+        bool Delivered
+    }
+    ImportZaznam {
+        int ImportZaznamID PK
+        int ImportDavkaID FK
+        string Zdroj
+        int PacientID
+        int SerieID
+        string Stav
+    }
+    ImportDavka {
+        int ImportDavkaID PK
+        string Zdroj
+        string Typ
+        string DavkaID
+        string Stav
+    }
+    PatientEditLease {
+        int PatientId PK
+        string Token
+        string Holder
+        datetime ExpiresAt
+    }
+    ApiKlic {
+        int ApiKlicID PK
+        string Name
+        bool Aktivni
+    }
+
+    Pacient ||--o{ Serie : "1:N"
+    Pacient ||--o| PatientEditLease : "1:1"
+    Uzivatel ||--o{ Serie : "Stazeni"
+    Uzivatel ||--o{ Serie : "Konturace"
+    Uzivatel ||--o{ Serie : "Planovani"
+    Uzivatel ||--o{ Serie : "Zahajeni"
+    Uzivatel ||--o{ OutboxZaznam : ""
+    Serie ||--o{ Kurz : "1:N"
+    Serie ||--o{ OutboxZaznam : "1:N"
+    Serie ||--o{ ImportZaznam : "1:N"
+    Lokalita ||--o{ Kurz : "1:N"
+    Technika ||--o{ Kurz : "1:N"
+    Urychlovac ||--o{ Kurz : "1:N"
+    ImportDavka ||--o{ ImportZaznam : "1:N"
+```
+
+---
+
 ### Pacient
 
 | Field | Type | Notes |
