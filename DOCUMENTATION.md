@@ -1152,6 +1152,22 @@ To use the static spec files in Bruno: **Import Collection → OpenAPI**. To bro
 
 ## 11. Bruno API collections
 
+### What is Bruno?
+
+[Bruno](https://www.usebruno.com/) is an open-source desktop API client (similar to Postman or Insomnia) that stores collections as plain `.bru` files on disk — no cloud sync, no account required. Collections live alongside the code and can be version-controlled normally.
+
+**Install:** Download from [usebruno.com](https://www.usebruno.com/) or `winget install Bruno.Bruno`.
+
+**Open a collection:** Launch Bruno → **Open Collection** → select the `bruno/` or `bruno-fhir/` folder.
+
+**Select an environment:** Every collection has a **Local** environment (top-right dropdown) that pre-fills base URLs and variables. Always select it before running requests.
+
+**Running a folder:** Right-click any folder → **Run** to execute all requests in sequence. Bruno shows pass/fail for each assertion defined in the `.bru` file.
+
+**Variables:** Each request can read and write collection-level variables (`bru.setVar`, `bru.getVar`). Auth flows use this to pass the token between the login request and subsequent calls automatically.
+
+---
+
 Two Bruno collections are included for interactive API exploration.
 
 ### RT-CareFlow REST — `bruno/`

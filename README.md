@@ -2,6 +2,8 @@
 
 Radiotherapy planning workflow app. Patients, series, courses, and LU scheduling activities are stored in InterSystems IRIS for Health as standard FHIR R4 resources. SQLite holds application state and a rebuildable read projection for the dashboard and existing queries. The app runs without an MSSQL connection in FHIR mode.
 
+**Full documentation:** [DOCUMENTATION.md](DOCUMENTATION.md) — architecture, all API endpoints, FHIR integration, frontend screens, Bruno collections, migration, tests.
+
 ---
 
 ## Running the app
