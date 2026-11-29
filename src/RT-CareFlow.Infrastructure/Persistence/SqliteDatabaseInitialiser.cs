@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using RT_CareFlow.Domain.Entities;
 using RT_CareFlow.Domain.Enums;
+using RT_CareFlow.Infrastructure.Middleware;
 
 namespace RT_CareFlow.Infrastructure.Persistence;
 
@@ -90,6 +91,19 @@ internal sealed class SqliteDatabaseInitialiser(AppDbContext db, ILogger<SqliteD
         }
 
         await db.SaveChangesAsync(ct);
+
+        if (!await db.ApiKlice.AnyAsync(ct))
+        {
+            // Default API key for FHIR/SQLite mode — value: "local-aria-key"
+            db.ApiKlice.Add(new ApiKlic
+            {
+                Name = "AriaLocal",
+                KeyHash = ApiKeyMiddleware.HashKey("local-aria-key"),
+                Aktivni = true
+            });
+            await db.SaveChangesAsync(ct);
+        }
+
         await transaction.CommitAsync(ct);
         logger.LogInformation("SQLite schema and seed data ensured");
     }

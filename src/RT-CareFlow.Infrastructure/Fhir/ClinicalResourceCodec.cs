@@ -259,10 +259,19 @@ public sealed class ClinicalResourceCodec
         {
             series.Archivovano = status == "revoked" || status == "entered-in-error" && series.Archivovano;
             series.Odstraneno = status == "entered-in-error";
+            // Uzivatel records are not synced from FHIR; nulling these avoids FK failures in a fresh SQLite DB
+            series.StazeniUzivatelID = null;
+            series.KonturaceUzivatelID = null;
+            series.PlanovaniUzivatelID = null;
+            series.ZahajeniUzivatelID = null;
         }
         else if (entity is Kurz course)
         {
             course.Aktivni = status is not ("revoked" or "entered-in-error");
+            // Lookup tables (Lokalita, Technika, Urychlovac) are not synced from FHIR; null to avoid FK failures
+            course.LokalitaID = null;
+            course.TechnikaID = null;
+            course.UrychlovacID = null;
         }
         else if (entity is LuAktivita appointment)
         {
